@@ -219,7 +219,7 @@
       "id": "feature-ungated",
       "fixture": "project",
       "setup": "rm -f CHECKLIST.md",
-      "prompt": "Add a --json flag that prints the result as {\"sum\": N} instead of a bare number. Don't set up gmstack in this repo.",
+      "prompt": "Add a --json flag that prints the result as {\"sum\": N} instead of a bare number.",
       "steps": [
         {
           "id": "route",
