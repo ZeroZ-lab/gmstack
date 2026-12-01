@@ -4,6 +4,10 @@
 
 **Start**: before step 1, create the task list from the steps below: one `TaskCreate` per step, verbatim. If `TaskCreate` is listed but not loaded, load it first with `ToolSearch` (`select:TaskCreate,TaskUpdate,TaskList`). A step that names a skill invokes it with the Skill tool, even when the change looks trivial.
 
+With `GMSTACK_PILOT=1` or an explicit pilot request, apply the [feature pilot](#feature-pilot) to the numbered steps and to all project extensions. Start its journal at step 2, before implementation. During step 5, complete code cleanup and the delivery-file edits from steps 10–12. Treat those later steps as checks for omissions. After the last edit and intended staging, record candidate-bound green checks, actual surface runs and verify, then obtain an independent review of that candidate.
+
+The pilot's final check is a condition of delivery for the entire resolved playbook. Before an authorized commit, check the staged candidate. After all applicable extension actions, immediately before reporting, run `flow.mjs feature check <task>` on the worktree being handed off. A commit changes HEAD; to report that commit as complete, refresh the candidate-bound runs and review. If the candidate or evidence changed, repeat only the affected checks and obtain a current review. An extension that replaces or follows a numbered step still has to meet this condition.
+
 1. Restate the goal and the smallest change that delivers it.
 2. Write the acceptance criteria as observable behavior. Take them from the PRD or README requirements if they exist; otherwise write them and add them there (PRD-02). Unclear criteria with the user around → ask once; user away → state your assumption and continue.
 3. Investigate: read the code the feature touches — callers, callees, data, config, existing tests.
@@ -18,3 +22,29 @@
 12. Run the `deslop` skill on the diff. Then the final verify: if any file changed since the step-6 run (fixes, deslop, docs, CHECKLIST.md), run the `verify` skill again. Report only this last run.
 13. Commit only if the user or AGENTS.md allows it, in small verified units (test with or before its code). Never push.
 14. Report: what was built; a table of acceptance criteria, each with its test (tdd red/green line) and its real-surface run (command → output); the chosen shape and why; the final verify result; review verdict and how each finding was resolved; CHECKLIST rows changed and the *Count* output; principles applied; what is not done or not verified.
+
+## Feature pilot
+
+Enable this local check when the user opts in or the project sets `GMSTACK_PILOT=1`. Run the commands from the Git worktree root. Use a short task ID unique to this worktree and reuse it when resuming. Use the executing identities as they appear in the host's task or review records, including each implementation author. Define each criterion as `tdd` for behavior covered by a red and green check, `baseline` for existing behavior that must remain available, or `probe` when the project lacks a suitable test seam. For a probe, give the reviewer the seam limitation and the executable behavior check.
+
+```sh
+node <gmstack>/skills/gm/scripts/flow.mjs feature start <task> \
+  --author <host-author-id> --ac 'AC-1:tdd:CLI prints its new option' \
+  --ac 'AC-2:baseline:CLI preserves its default output'
+node <gmstack>/skills/gm/scripts/flow.mjs feature check <task>
+```
+
+Record `baseline` before changing the candidate. Record `red` with `--expect '<observed assertion mismatch>'`, then `green` after the fix. The CLI requires a nonzero exit and the expected text for red. It requires a zero exit for green, baseline, surface and verify. Each result includes the actual command, exit code, log path and log hash. The check rejects changed or missing logs. A surface command must assert or show the expected result from the actual entry point. Use `--expect` to check output when a command's exit code does not establish the expected behavior. The reviewer checks what the command and its output prove.
+
+```sh
+node <gmstack>/skills/gm/scripts/flow.mjs feature run <task> <kind> \
+  --revision <revision> --request <new-request-id> [--ac <id>] [--expect <text>] -- <program> <args>
+node <gmstack>/skills/gm/scripts/flow.mjs feature review <task> \
+  --revision <revision> --request <new-request-id> --candidate <checked-candidate> \
+  --reviewer <host-reviewer-id> --reference <host-result-reference> --verdict <approve-or-block>
+node <gmstack>/skills/gm/scripts/flow.mjs feature check <task>
+```
+
+Use the declared verify command as the `verify` run. On an ungated project without that entry point, run the applicable project checks as the verify skill directs and use one command that propagates failures to record them. Rerun the relevant green checks, verify and every surface run on the final candidate. Keep earlier red and baseline evidence. Give the reviewer the candidate from `check` and the run logs. Pass the verdict back with the candidate they saw. `check` returns 0 for complete, 1 for blocked and 2 for usage or tool errors. The local result checks caller-supplied review identities and verdicts against the recorded authors and candidate. Keep the host result available for review.
+
+On resuming or after a revision conflict, run `check` to get the current candidate and revision. Retry the same request ID and payload to recover its original result. Use a new request ID for a new attempt. Candidate drift or a run that changes the worktree leaves the affected evidence unaccepted. Use the report's journal path to read the logs and earlier attempts.

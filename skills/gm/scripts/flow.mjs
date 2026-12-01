@@ -1,0 +1,290 @@
+#!/usr/bin/env node
+// Local feature evidence. The runner observes command results; review is supplied by the host caller.
+import { execFileSync, spawnSync } from "node:child_process";
+import { createHash, randomUUID } from "node:crypto";
+import { closeSync, linkSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, unlinkSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { candidateId } from "./candidate.mjs";
+
+const USAGE = "flow.mjs feature start|run|review|check <task-id> [options]";
+const ID = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/;
+const MODES = new Set(["tdd", "baseline", "probe"]);
+const RUNS = new Set(["verify", "surface", "red", "green", "baseline"]);
+const STRING = { type: "string" };
+const REPEATED = { type: "string", multiple: true };
+const VERSION = 1;
+
+function reject(message, exitCode = 2) {
+  throw Object.assign(new Error(message), { exitCode });
+}
+
+function identifier(value, name) {
+  if (!ID.test(value ?? "")) reject(`${name} must be 1–80 letters, digits, dots, underscores, or hyphens and start with a letter or digit`);
+  return value;
+}
+
+function required(value, name) {
+  if (!value?.trim()) reject(`${name} is required`);
+  return value.trim();
+}
+
+function git(cwd, args) {
+  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trimEnd();
+}
+
+function readHistory(dir) {
+  let names;
+  try {
+    names = readdirSync(dir);
+  } catch (error) {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  }
+  return names.filter((name) => /^\d{10}\.json$/.test(name)).sort().map((name, revision) => {
+    const event = JSON.parse(readFileSync(join(dir, name), "utf8"));
+    if (event.revision !== revision || (revision === 0 && event.schemaVersion !== VERSION)) {
+      reject("feature history is incomplete or uses a different schema version");
+    }
+    return event;
+  });
+}
+
+function append(dir, event) {
+  const temporary = join(dir, `.pending-${randomUUID()}`);
+  const path = join(dir, `${String(event.revision).padStart(10, "0")}.json`);
+  writeFileSync(temporary, JSON.stringify(event), { flag: "wx", mode: 0o600 });
+  try {
+    // Publishing a fully written revision never replaces an earlier writer's record.
+    linkSync(temporary, path);
+    return true;
+  } catch (error) {
+    if (error.code === "EEXIST") return false;
+    throw error;
+  } finally {
+    unlinkSync(temporary);
+  }
+}
+
+function start(dir, root, args) {
+  const { values } = parseArgs({ args, options: { author: REPEATED, ac: REPEATED } });
+  const authors = (values.author ?? []).map((author) => required(author, "--author"));
+  const criteria = (values.ac ?? []).map((value) => {
+    const match = /^([^:]+):([^:]+):([\s\S]+)$/.exec(value);
+    if (!match || !MODES.has(match[2])) reject("--ac requires ID:tdd|baseline|probe:observable acceptance criterion");
+    return { id: identifier(match[1], "criterion ID"), mode: match[2], goal: required(match[3], "criterion goal") };
+  });
+  if (!authors.length || !criteria.length) reject("start requires --author and at least one --ac");
+  if (new Set(criteria.map(({ id }) => id)).size !== criteria.length) reject("acceptance criterion IDs must be unique");
+  const definition = { authors, criteria };
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const prior = readHistory(dir)[0];
+  if (!prior) {
+    const event = { schemaVersion: VERSION, revision: 0, ...definition, candidate: candidateId(root) };
+    if (append(dir, event)) return { exitCode: 0, body: { ...event, replayed: false } };
+  }
+  const first = prior ?? readHistory(dir)[0];
+  if (JSON.stringify(definition) !== JSON.stringify({ authors: first.authors, criteria: first.criteria })) {
+    reject("task ID already has a different definition", 1);
+  }
+  return { exitCode: 0, body: { ...first, replayed: true } };
+}
+
+function scanLog(path, expected) {
+  if (!lstatSync(path).isFile()) throw new Error("run log is not a regular file");
+  const hash = createHash("sha256");
+  const buffer = Buffer.allocUnsafe(64 * 1024);
+  const needle = expected === undefined ? null : Buffer.from(expected);
+  let matched = needle === null;
+  let tail = Buffer.alloc(0);
+  const fd = openSync(path, "r");
+  try {
+    let count;
+    while ((count = readSync(fd, buffer)) > 0) {
+      const chunk = buffer.subarray(0, count);
+      hash.update(chunk);
+      if (!matched) {
+        const window = Buffer.concat([tail, chunk]);
+        matched = window.includes(needle);
+        tail = window.subarray(Math.max(0, window.length - needle.length + 1));
+      }
+    }
+  } finally {
+    closeSync(fd);
+  }
+  return { hash: hash.digest("hex"), matched };
+}
+
+function validLog(event) {
+  try {
+    return scanLog(event.log).hash === event.logSha256;
+  } catch {
+    return false;
+  }
+}
+
+function blockersFor(history, candidate, includeReview) {
+  const [definition, ...events] = history;
+  const blockers = [];
+  let lastEvidenceRevision = 0;
+  const latest = (kind, ac, version) => events.findLast((event) =>
+    event.kind === kind && event.ac === ac && (version === undefined || event.candidate === version));
+  const checkRun = (kind, ac, version) => {
+    const current = latest(kind, ac, version);
+    if (!current?.accepted) {
+      const why = current ? "failed" : latest(kind, ac) ? "stale" : "missing";
+      blockers.push({ code: `${kind}_${why}`, ...(ac ? { ac } : {}) });
+    } else if (!validLog(current)) {
+      blockers.push({ code: `${kind}_log_invalid`, ...(ac ? { ac } : {}) });
+    }
+    if (current) lastEvidenceRevision = Math.max(lastEvidenceRevision, current.revision);
+    return current;
+  };
+  checkRun("verify", undefined, candidate);
+  for (const { id, mode } of definition.criteria) {
+    if (mode === "tdd") {
+      const red = events.findLast((event) => event.kind === "red" && event.ac === id && event.accepted);
+      if (!red) blockers.push({ code: "red_missing", ac: id });
+      else {
+        if (!validLog(red)) blockers.push({ code: "red_log_invalid", ac: id });
+        lastEvidenceRevision = Math.max(lastEvidenceRevision, red.revision);
+      }
+      const green = checkRun("green", id, candidate);
+      if (red && green && green.revision < red.revision) blockers.push({ code: "green_before_red", ac: id });
+    }
+    if (mode === "baseline") {
+      const baseline = checkRun("baseline", id, definition.candidate);
+      const green = checkRun("green", id, candidate);
+      if (baseline && green && green.revision < baseline.revision) blockers.push({ code: "green_before_baseline", ac: id });
+    }
+    checkRun("surface", id, candidate);
+  }
+  if (includeReview) {
+    const review = latest("review", undefined, candidate);
+    if (!review) blockers.push({ code: latest("review") ? "review_stale" : "review_missing" });
+    else if (review.verdict !== "approve") blockers.push({ code: "review_blocked" });
+    else if (review.revision < lastEvidenceRevision) blockers.push({ code: "review_stale" });
+  }
+  return blockers;
+}
+
+function run(root, dir, candidate, kind, ac, expectedOutput, command) {
+  const log = join(dir, `run-${randomUUID()}.log`);
+  const fd = openSync(log, "wx", 0o600);
+  let result;
+  try {
+    result = spawnSync(command[0], command.slice(1), { cwd: root, stdio: ["ignore", fd, fd], shell: false });
+    if (result.error) writeFileSync(fd, `${result.error.message}\n`);
+  } finally {
+    closeSync(fd);
+  }
+  const stable = candidateId(root) === candidate;
+  const { hash: logSha256, matched: matchingOutput } = scanLog(log, expectedOutput);
+  const matchingExit = kind === "red" ? result.status !== 0 : result.status === 0;
+  return {
+    kind, ac, candidate, command, log, logSha256, exitCode: result.status, signal: result.signal,
+    stable, accepted: stable && result.status !== null && matchingExit && matchingOutput,
+  };
+}
+
+function record(dir, history, values, payload, create) {
+  const request = identifier(values.request, "--request");
+  if (!/^\d{1,10}$/.test(values.revision ?? "")) reject("--revision must be an integer returned by check or the previous write");
+  const fingerprint = JSON.stringify(payload);
+  const response = (event, replayed) => ({
+    exitCode: event.accepted === false ? 1 : 0,
+    body: { revision: event.revision, replayed, evidence: event },
+  });
+  const replay = (records) => {
+    const old = records.find((event) => event.request === request);
+    if (!old) return;
+    if (old.fingerprint !== fingerprint) reject(`request ${request} already recorded with a different payload`, 1);
+    return response(old, true);
+  };
+  const previous = replay(history);
+  if (previous) return previous;
+  const revision = Number(values.revision);
+  if (revision !== history.at(-1).revision) reject("revision conflict; run check and retry if still applicable", 1);
+  const event = { ...create(), revision: revision + 1, request, fingerprint };
+  if (!append(dir, event)) {
+    const retry = replay(readHistory(dir));
+    if (retry) return retry;
+    reject("revision conflict; run check and retry if still applicable", 1);
+  }
+  return response(event, false);
+}
+
+function runCommand(dir, root, history, kind, args) {
+  if (!RUNS.has(kind)) reject("run kind must be verify, surface, red, green, or baseline");
+  const split = args.indexOf("--");
+  if (split === -1 || !args[split + 1]) reject("run requires -- <program> [args]");
+  const command = args.slice(split + 1);
+  const { values } = parseArgs({ args: args.slice(0, split), options: {
+    revision: STRING, request: STRING, ac: STRING, expect: STRING,
+  } });
+  const ac = values.ac;
+  const criterion = history[0].criteria.find(({ id }) => id === ac);
+  if (kind === "verify" && ac !== undefined) reject("verify applies to the whole candidate; omit --ac");
+  if (kind !== "verify" && !criterion) reject("--ac must name a configured acceptance criterion");
+  if (kind === "red" && criterion.mode !== "tdd") reject("red requires a tdd criterion");
+  if (kind === "green" && criterion.mode === "probe") reject("green requires a tdd or baseline criterion");
+  if (kind === "baseline" && criterion.mode !== "baseline") reject("baseline requires a baseline criterion");
+  if (kind === "red" || values.expect !== undefined) required(values.expect, "--expect");
+  return record(dir, history, values, { kind, ac, command, expected: values.expect }, () => {
+    const candidate = candidateId(root);
+    if (kind === "baseline" && candidate !== history[0].candidate) reject("baseline must run against the original candidate", 1);
+    return run(root, dir, candidate, kind, ac, values.expect, command);
+  });
+}
+
+function reviewCommand(dir, root, history, args) {
+  const { values } = parseArgs({ args, options: {
+    revision: STRING, request: STRING, candidate: STRING, reviewer: STRING, reference: STRING, verdict: STRING,
+  } });
+  const candidate = required(values.candidate, "--candidate");
+  const reviewer = required(values.reviewer, "--reviewer");
+  const reference = required(values.reference, "--reference");
+  const verdict = values.verdict;
+  if (!["approve", "block"].includes(verdict)) reject("--verdict must be approve or block");
+  const review = { kind: "review", candidate, reviewer, reference, verdict, source: "caller-supplied" };
+  return record(dir, history, values, review, () => {
+    if (candidate !== candidateId(root)) reject("candidate changed since review", 1);
+    if (history[0].authors.some((author) => author.toLowerCase() === reviewer.toLowerCase())) reject("reviewer must differ from all authors", 1);
+    if (verdict === "approve" && blockersFor(history, candidate, false).length) {
+      reject("approval requires the candidate's behavior evidence, surface runs and verify first; run check", 1);
+    }
+    return review;
+  });
+}
+
+function main(argv) {
+  const [flow, command, id, ...args] = argv;
+  if (flow !== "feature" || !["start", "run", "review", "check"].includes(command)) reject(USAGE);
+  identifier(id, "task ID");
+  const root = git(process.cwd(), ["rev-parse", "--show-toplevel"]);
+  const dir = resolve(root, git(root, ["rev-parse", "--git-path", "gmstack/flow"]), id);
+  if (command === "start") return start(dir, root, args);
+  const history = readHistory(dir);
+  if (!history.length) reject(`no feature task ${id}; run start first`, 1);
+  if (command === "run") return runCommand(dir, root, history, args[0], args.slice(1));
+  if (command === "review") return reviewCommand(dir, root, history, args);
+  if (args.length) reject("check takes only a task ID");
+  const candidate = candidateId(root);
+  const blockers = blockersFor(history, candidate, true);
+  return {
+    exitCode: blockers.length ? 1 : 0,
+    body: {
+      task: id, status: blockers.length ? "blocked" : "complete", scope: "local",
+      candidate, revision: history.at(-1).revision, criteria: history[0].criteria, blockers, journal: dir,
+    },
+  };
+}
+
+try {
+  const { exitCode, body } = main(process.argv.slice(2));
+  console.log(JSON.stringify(body));
+  process.exitCode = exitCode;
+} catch (error) {
+  console.log(JSON.stringify({ status: "error", message: error.message }));
+  process.exitCode = error.exitCode ?? 2;
+}

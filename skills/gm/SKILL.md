@@ -21,9 +21,7 @@ Skills in this plugin sit beside this one: `../init/`, `../checklist/`, `../veri
 
 ## Routing
 
-1. Does the repo root have `CHECKLIST.md`?
-   - No, and the task is to create or set up a project → **init** playbook.
-   - No, and the task is anything else → *ungated mode*. Route and run the playbook exactly as below: task list, every named skill, verify, independent review, deslop. Only the steps that write or count `CHECKLIST.md` become `skip: no CHECKLIST.md`. If the repo has no verify entry point, the `verify` skill still runs the project's own build and test commands. In the report, say the repo is ungated and suggest the **init** playbook once.
+1. Select by the requested outcome. A new or onboarding project uses **init**. With no root `CHECKLIST.md`, **gate** returns *not releasable: no CHECKLIST.md* and **progress** reports *not onboarded*; both stop there. For other tasks use the selected playbook in ungated mode and mark only its inapplicable checklist operations skipped. When it calls for verification, use the project's own checks if it has no verify entry point. State the ungated status once.
 2. Match the task to a playbook:
 
 Read [references/playbook-index.md](references/playbook-index.md) and pick the playbook whose *Use when* fits the task.
@@ -80,7 +78,7 @@ Write it, and any docs, PR description, or commit message, per the `unslop` skil
 
 **The verify result you report must come from a run after your last edit**, including edits to CHECKLIST.md, CHANGELOG, and docs. Changed anything after the last run? Run verify again before reporting.
 
-Include:
+Follow the selected playbook's report and stopping conditions. For a delivered software change include the applicable items below.
 
 - What changed, and files touched
 - verify result (table or one line with exit code and log path)

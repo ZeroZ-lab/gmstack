@@ -49,6 +49,17 @@ when: the change adds or changes a command-line flag
 
 Principles (in `skills/gm/references/principles.md`): 12 short rules the playbooks cite — smallest change, data shape first, prove it works, fix root causes, and more.
 
+## Feature and release-gate pilots
+
+Set `GMSTACK_PILOT=1` in the session running gmstack to opt into the feature and gate checks. You can also run either checker directly from a project. The switch guides the agent through the playbooks. A required CI check is a separate project configuration.
+
+- The [feature playbook](skills/gm/playbooks/feature.md) records acceptance criteria, actual command outcomes and a candidate-bound review. Use its final check before calling the feature complete.
+- The [gate playbook](skills/gm/playbooks/gate.md) takes evidence supplied by the project's trusted host or CI. The release command returns 0 for releasable, 1 for a blocked release and 2 for a checker or input error. Missing trusted evidence keeps the pilot gate closed. The existing `count.mjs` command continues to report checklist counts with its original exit codes.
+
+Both pilots use the same [candidate ID](skills/gm/scripts/candidate.mjs). Run `node <plugin>/skills/gm/scripts/candidate.mjs` at the Git worktree root to inspect it. It includes the branch (or detached HEAD), commit, index, working files and non-ignored new files. Untracked `reports/` and `.gm/trail/` are reserved for evidence; tracked files there remain included. Use the same checkout state when comparing evidence. Submodules, nested repositories and unresolved merges need a separate check and currently block these pilots. Projects using external inputs, ignored source files or dependencies reached through symlinks must verify those inputs separately in their trusted build.
+
+The [upgrade plan](docs/plans/2026-12-01-gmstack-workflow-upgrade.md) describes the rollout and acceptance criteria.
+
 ## Install from GitHub
 
 In Claude Code, add this repo as a plugin marketplace and install the plugin:
@@ -106,7 +117,7 @@ npm run validate
 npm test
 ```
 
-`validate` checks the manifest, skill frontmatter, every relative link, that `gm` lists every playbook and principle, checklist item IDs, the hook config, that every bundled playbook has numbered steps, and the eval suites' shape. `npm test` runs the unit tests for `check-playbooks.mjs`. CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs both on Node 20, 22, and 24, plus a syntax check of the hook scripts.
+`validate` checks the manifest, skill frontmatter, every relative link, that `gm` lists every playbook and principle, checklist item IDs, the hook config, that every bundled playbook has numbered steps, and the eval suites' shape. `npm test` runs the playbook and pilot CLI tests. CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs both on Node 20, 22, and 24, plus a syntax check of the hook scripts.
 
 ```bash
 node scripts/eval-routing.mjs --fixture /path/to/a/gmstack-managed/project

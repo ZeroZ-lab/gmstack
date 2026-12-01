@@ -1,0 +1,202 @@
+import assert from "node:assert/strict";
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
+
+const script = fileURLToPath(new URL("../skills/gm/scripts/flow.mjs", import.meta.url));
+
+function fixture(t) {
+  const root = mkdtempSync(join(tmpdir(), "gm-feature-"));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  const write = (path, data) => writeFileSync(join(root, path), data);
+  const git = (...args) => {
+    const result = spawnSync("git", args, { cwd: root, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+  };
+  const flow = (status, ...args) => {
+    const result = spawnSync(process.execPath, [script, "feature", ...args], { cwd: root, encoding: "utf8" });
+    assert.equal(result.status, status, result.stdout + result.stderr);
+    return JSON.parse(result.stdout);
+  };
+  git("init", "-q");
+  write("cli.js", 'console.log("old")\n');
+  git("add", "cli.js");
+  git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.com", "commit", "-qm", "initial");
+  return { flow, git, root, write };
+}
+
+const node = (code) => [process.execPath, "-e", code];
+const runArgs = (kind, revision, request, options, command) => [
+  "run", "test-flow", kind, "--revision", String(revision), "--request", request, ...options, "--", ...command,
+];
+const reviewArgs = (revision, request, candidate, reviewer, verdict = "approve") => [
+  "review", "test-flow", "--revision", String(revision), "--request", request,
+  "--candidate", candidate, "--reviewer", reviewer, "--reference", `host:${request}`, "--verdict", verdict,
+];
+
+test("feature completion needs behavior evidence, an actual surface run, verify and independent review", (t) => {
+  const { flow, write } = fixture(t);
+  const start = flow(0, "start", "test-flow", "--author", "author-1", "--ac", "AC-1:tdd:CLI prints new");
+  assert.equal(start.revision, 0);
+  assert.deepEqual(flow(1, "check", "test-flow").blockers.map(({ code }) => code), [
+    "verify_missing", "red_missing", "green_missing", "surface_missing", "review_missing",
+  ]);
+
+  const negativeCheck = node('const out = require("node:child_process").execFileSync(process.execPath, ["cli.js"], { encoding: "utf8" }).trim(); if (out !== "new") { console.error(`expected new, got ${out}`); process.exitCode = 1; }');
+  const wrongFailure = flow(1, ...runArgs("red", 0, "wrong", ["--ac", "AC-1", "--expect", "expected new, got old"], node('require("absent-module")')));
+  assert.equal(wrongFailure.evidence.accepted, false);
+  const redArgs = runArgs("red", 1, "red", ["--ac", "AC-1", "--expect", "expected new, got old"], negativeCheck);
+  const red = flow(0, ...redArgs);
+  assert.equal(red.evidence.exitCode, 1);
+  assert.equal(flow(0, ...redArgs).replayed, true);
+
+  write("cli.js", 'console.log("new")\n');
+  flow(0, ...runArgs("green", 2, "green", ["--ac", "AC-1"], negativeCheck));
+  flow(0, ...runArgs("verify", 3, "verify", [], negativeCheck));
+  const incomplete = flow(1, "check", "test-flow");
+  assert.ok(incomplete.blockers.some(({ code }) => code === "surface_missing"));
+  flow(1, ...reviewArgs(4, "preemptive", incomplete.candidate, "reviewer-1"));
+  flow(0, ...runArgs("surface", 4, "surface", ["--ac", "AC-1", "--expect", "new"], [process.execPath, "cli.js"]));
+  const ready = flow(1, "check", "test-flow");
+  assert.deepEqual(ready.blockers.map(({ code }) => code), ["review_missing"]);
+  flow(1, ...reviewArgs(5, "self-review", ready.candidate, "author-1"));
+  flow(1, ...reviewArgs(5, "self-review-case", ready.candidate, "Author-1"));
+  flow(0, ...reviewArgs(5, "review", ready.candidate, "reviewer-1"));
+  const done = flow(0, "check", "test-flow");
+  assert.equal(done.status, "complete");
+  assert.equal(done.scope, "local");
+  assert.equal(done.revision, 6);
+  flow(0, ...reviewArgs(6, "block", ready.candidate, "reviewer-2", "block"));
+  assert.equal(flow(1, "check", "test-flow").blockers.at(-1).code, "review_blocked");
+});
+
+test("adopted behavior needs a baseline and newly recorded evidence needs a new review", (t) => {
+  const { flow, write } = fixture(t);
+  const start = flow(0, "start", "test-flow", "--author", "author-1", "--ac", "AC-1:baseline:Original output stays available");
+  const unchanged = [process.execPath, "cli.js"];
+  flow(0, ...runArgs("baseline", 0, "before", ["--ac", "AC-1", "--expect", "old"], unchanged));
+  write("notes.md", "New usage notes\n");
+  flow(0, ...runArgs("green", 1, "regression", ["--ac", "AC-1", "--expect", "old"], unchanged));
+  flow(0, ...runArgs("surface", 2, "surface", ["--ac", "AC-1", "--expect", "old"], unchanged));
+  flow(0, ...runArgs("verify", 3, "verify", [], unchanged));
+  const ready = flow(1, "check", "test-flow");
+  assert.notEqual(ready.candidate, start.candidate);
+  flow(0, ...reviewArgs(4, "review", ready.candidate, "reviewer-1"));
+  flow(0, "check", "test-flow");
+  flow(0, ...runArgs("surface", 5, "different-surface", ["--ac", "AC-1", "--expect", "old"], node('console.log("old")')));
+  assert.equal(flow(1, "check", "test-flow").blockers.at(-1).code, "review_stale");
+});
+
+test("a feature resumes against the current candidate after untracked edits and branch drift", (t) => {
+  const { flow, write, git } = fixture(t);
+  flow(0, "start", "test-flow", "--author", "author-1", "--ac", "AC-1:probe:CLI prints the expected output");
+  const command = [process.execPath, "cli.js"];
+  flow(0, ...runArgs("verify", 0, "verify", [], command));
+  flow(0, ...runArgs("surface", 1, "surface", ["--ac", "AC-1"], command));
+  const ready = flow(1, "check", "test-flow");
+  flow(0, ...reviewArgs(2, "review", ready.candidate, "reviewer-1"));
+  flow(0, "check", "test-flow");
+
+  write("new-input.json", '{}\n');
+  const changed = flow(1, "check", "test-flow");
+  assert.notEqual(changed.candidate, ready.candidate);
+  assert.equal(changed.revision, 3);
+  assert.deepEqual(changed.blockers.map(({ code }) => code), ["verify_stale", "surface_stale", "review_stale"]);
+  flow(1, ...reviewArgs(3, "delayed-review", ready.candidate, "reviewer-2"));
+  flow(0, ...runArgs("verify", 3, "new-verify", [], command));
+  flow(0, ...runArgs("surface", 4, "new-surface", ["--ac", "AC-1"], command));
+  flow(0, ...reviewArgs(5, "new-review", changed.candidate, "reviewer-2"));
+  flow(0, "check", "test-flow");
+  git("switch", "-c", "another-branch");
+  assert.notEqual(flow(1, "check", "test-flow").candidate, changed.candidate);
+});
+
+test("a command that edits the candidate cannot supply passing evidence", (t) => {
+  const { flow } = fixture(t);
+  flow(0, "start", "test-flow", "--author", "author-1", "--ac", "AC-1:probe:CLI prints the expected output");
+  const run = flow(1, ...runArgs("verify", 0, "changing", [], node('require("node:fs").writeFileSync("cli.js", "")')));
+  assert.equal(run.evidence.exitCode, 0);
+  assert.equal(run.evidence.stable, false);
+  assert.equal(run.evidence.accepted, false);
+  assert.ok(flow(1, "check", "test-flow").blockers.some(({ code }) => code === "verify_stale"));
+});
+
+test("changed or missing logs invalidate an otherwise complete feature", (t) => {
+  const { flow } = fixture(t);
+  flow(0, "start", "test-flow", "--author", "author-1", "--ac", "AC-1:probe:CLI prints the expected output");
+  const verify = flow(0, ...runArgs("verify", 0, "verify", [], [process.execPath, "cli.js"]));
+  const surface = flow(0, ...runArgs("surface", 1, "surface", ["--ac", "AC-1", "--expect", "boundary"], node(
+    'process.stdout.write("a".repeat(65533) + "boundary")',
+  )));
+  const ready = flow(1, "check", "test-flow");
+  flow(0, ...reviewArgs(2, "review", ready.candidate, "reviewer-1"));
+  flow(0, "check", "test-flow");
+
+  const original = readFileSync(verify.evidence.log);
+  writeFileSync(verify.evidence.log, "tampered\n");
+  assert.ok(flow(1, "check", "test-flow").blockers.some(({ code }) => code === "verify_log_invalid"));
+  flow(1, ...reviewArgs(3, "new-review", ready.candidate, "reviewer-2"));
+  writeFileSync(verify.evidence.log, original);
+  flow(0, "check", "test-flow");
+
+  rmSync(surface.evidence.log);
+  assert.ok(flow(1, "check", "test-flow").blockers.some(({ code }) => code === "surface_log_invalid"));
+});
+
+test("a red run after green requires a new green, even after an interrupted journal write", (t) => {
+  const { flow } = fixture(t);
+  flow(0, "start", "test-flow", "--author", "author-1", "--ac", "AC-1:tdd:CLI prints new");
+  const ac = ["--ac", "AC-1"];
+  flow(0, ...runArgs("green", 0, "early-green", ac, node('console.log("new")')));
+  const incomplete = flow(1, "check", "test-flow");
+  writeFileSync(join(incomplete.journal, ".pending-interrupted"), '{"revision":');
+  flow(0, ...runArgs("red", 1, "red", [...ac, "--expect", "expected new"], node(
+    'console.error("expected new"); process.exitCode = 1;',
+  )));
+  const blocked = flow(1, "check", "test-flow");
+  assert.equal(blocked.revision, 2);
+  assert.ok(blocked.blockers.some(({ code }) => code === "green_before_red"));
+  flow(0, ...runArgs("green", 2, "later-green", ac, node('console.log("new")')));
+  assert.ok(!flow(1, "check", "test-flow").blockers.some(({ code }) => code === "green_before_red"));
+});
+
+test("concurrent writers cannot overwrite evidence and committed retries do not rerun a command", async (t) => {
+  const { flow, root, write } = fixture(t);
+  flow(0, "start", "test-flow", "--author", "author-1", "--ac", "AC-1:probe:CLI prints the expected output");
+  const argumentsFor = (id) => runArgs("verify", 0, id, [], node(`
+    const fs = require("node:fs");
+    fs.appendFileSync(".git/${id}", "observed\\n");
+    const deadline = Date.now() + 5000;
+    const wait = new Int32Array(new SharedArrayBuffer(4));
+    while (!fs.existsSync(".git/release") && Date.now() < deadline) Atomics.wait(wait, 0, 0, 20);
+  `));
+  const launch = (id) => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [script, "feature", ...argumentsFor(id)], { cwd: root });
+    let out = "";
+    child.stdout.on("data", (data) => { out += data; });
+    child.once("error", reject);
+    child.once("close", (status) => resolve({ status, id, body: JSON.parse(out) }));
+  });
+  const pending = Promise.all([launch("first"), launch("second")]);
+  const deadline = Date.now() + 4000;
+  while ((!existsSync(join(root, ".git/first")) || !existsSync(join(root, ".git/second"))) && Date.now() < deadline) {
+    await delay(20);
+  }
+  assert.ok(existsSync(join(root, ".git/first")) && existsSync(join(root, ".git/second")));
+  write(".git/release", "go\n");
+  const results = await pending;
+  assert.deepEqual(results.map(({ status }) => status).sort(), [0, 1]);
+  const winner = results.find(({ status }) => status === 0);
+  const loser = results.find(({ status }) => status === 1);
+  assert.match(loser.body.message, /revision conflict/);
+  assert.equal(flow(1, "check", "test-flow").revision, 1);
+  const replay = flow(0, ...argumentsFor(winner.id));
+  assert.deepEqual(replay, { ...winner.body, replayed: true });
+  assert.equal(readFileSync(join(root, `.git/${winner.id}`), "utf8"), "observed\n");
+  const conflict = flow(1, ...runArgs("verify", 1, winner.id, [], [process.execPath, "cli.js"]));
+  assert.match(conflict.message, /different payload/);
+});

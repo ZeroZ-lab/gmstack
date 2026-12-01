@@ -6,6 +6,8 @@
 
 The answer is **releasable** or **not releasable**, with the blockers. There is no "mostly releasable".
 
+When the project enables `GMSTACK_PILOT=1` or the user requests the [gate pilot](#gate-pilot), settle the checklist edits in step 8 before the final verify and independent review. Compare the Count output against the checklist's blocking row statuses. For this pilot the final release verdict comes from `gate.mjs`: even six PASS rows require current verify and review evidence. Run it after all applicable project-extension actions and immediately before reporting. Changes after evidence collection require a new candidate check. An unavailable required project extension or trusted evidence source blocks the pilot.
+
 1. Restate the goal: decide whether `<project>` at `<commit>` can be released.
 2. Read CHECKLIST.md. Missing → the answer is **not releasable: no CHECKLIST.md**; offer the init playbook and stop.
 3. Run the `verify` skill. Keep the exit code and log path; GATE-03 depends on it.
@@ -22,3 +24,66 @@ The answer is **releasable** or **not releasable**, with the blockers. There is 
    - verify summary
    - Protected-file changes found in step 5
    - Independent review verdict
+
+## Gate pilot
+
+Update `CHECKLIST.md` before collecting evidence for the final candidate. The `Release gate — GATE` section uses the [v1.2 checklist format](../../checklist/SKILL.md#file-format). Its `Blocking` cells use `Yes` or `No`. GATE-01 through GATE-06 require `Yes`. Every row marked `Yes` requires PASS with a dated evidence reference and a separate confirmation from the reviewer.
+
+Check protected verification files from the release baseline through the candidate, including staged, unstaged, and new files. The reviewer checks this audit and the verify result for GATE-03. When a required project gate extension could not be applied, resolve it before accepting a review. Keep release evidence outside the checkout or in untracked, excluded report directories. Changes to the checklist after collection require evidence for the new candidate.
+
+The trusted launcher should capture the candidate before and after verify. Set `gmstack_dir` to the trusted gmstack installation and `release_artifacts` to a host-controlled artifact directory. Run from the candidate worktree root. Replace `./scripts/verify.sh` with the project's approved verify entry point when it differs.
+
+```sh
+candidate_before=$(node "$gmstack_dir/skills/gm/scripts/candidate.mjs") || exit 2
+verify_exit=0
+./scripts/verify.sh > "$release_artifacts/verify-console.log" 2>&1 || verify_exit=$?
+candidate_after=$(node "$gmstack_dir/skills/gm/scripts/candidate.mjs") || exit 2
+test "$candidate_before" = "$candidate_after" || exit 1
+```
+
+The host or CI exporter records the observed exit code, the actual command arguments, a unique run identifier, and the retained verify log and its SHA-256 digest. Use the verify entry point's own log when it writes one. Obtain an independent review of that exact candidate and verify run after the final checklist update. The host records the reviewer and all candidate authors using canonical identities from one namespace. Each finding and cited artifact remains available through the source reference.
+
+The gate accepts a version 1 JSON file from the trusted exporter. The candidate and digest values below are placeholders. Use the candidate ID captured at each observation, including the independent review. For `source.kind`, use `host` or `ci`.
+
+```json
+{
+  "version": 1,
+  "verify": {
+    "candidate": "sha256:<candidate hex>",
+    "source": { "kind": "ci", "reference": "ci:project/verify/42" },
+    "runId": "project/verify/42",
+    "command": ["./scripts/verify.sh"],
+    "exitCode": 0,
+    "log": { "path": "verify.log", "digest": "sha256:<verify log hex>" }
+  },
+  "review": {
+    "candidate": "sha256:<candidate hex>",
+    "source": { "kind": "host", "reference": "host:reviews/77" },
+    "verifyRunId": "project/verify/42",
+    "verifyLogDigest": "sha256:<verify log hex>",
+    "identities": { "source": "host:project", "authors": ["author-id"], "reviewer": "reviewer-id" },
+    "verdict": "pass",
+    "blockingFindings": [],
+    "gates": {
+      "GATE-01": { "verdict": "pass", "reference": "host:reviews/77#GATE-01" },
+      "GATE-02": { "verdict": "pass", "reference": "host:reviews/77#GATE-02" },
+      "GATE-03": { "verdict": "pass", "reference": "host:reviews/77#GATE-03" },
+      "GATE-04": { "verdict": "pass", "reference": "host:reviews/77#GATE-04" },
+      "GATE-05": { "verdict": "pass", "reference": "host:reviews/77#GATE-05" },
+      "GATE-06": { "verdict": "pass", "reference": "host:reviews/77#GATE-06" }
+    }
+  }
+}
+```
+
+The verify log path can be absolute or relative to the evidence file's directory. The checkout used by the reviewer must match the candidate fingerprint, which includes the branch, HEAD, Git index and delivery files. If the checkout changes during collection, restart the affected checks. Reuse earlier evidence only where both records still match.
+
+```sh
+node "$gmstack_dir/skills/checklist/scripts/count.mjs" CHECKLIST.md
+node "$gmstack_dir/skills/checklist/scripts/gate.mjs" --json \
+  --evidence "$release_artifacts/gate.json"
+```
+
+Run the commands from the worktree root or pass `--root <worktree-root>` to `gate.mjs`. The gate returns `0` for `releasable`, `1` for `not_releasable`, and `2` for `indeterminate` on usage or evaluation errors. Both nonzero exits close the gate. JSON includes the verdict, evaluated candidate when available, and blockers with reasons. Keep the `count.mjs` output for the checklist summary.
+
+The launcher supplies `--evidence` directly and authenticates the exporter and identity data before calling the gate. Keep the export under host control outside the candidate process's write access. The CLI checks evidence structure, candidate and run bindings, and the retained verify log's contents against its digest. When the trusted host or CI cannot supply the records, run the gate without evidence and report the resulting blocker. An active pilot closes on missing records or an indeterminate result. Release authorization stays with the release system.
