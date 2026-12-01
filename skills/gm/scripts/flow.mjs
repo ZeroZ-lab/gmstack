@@ -5,7 +5,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { closeSync, linkSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, unlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { candidateId } from "./candidate.mjs";
+import { candidateId, verificationRuntime } from "./candidate.mjs";
 
 const USAGE = "flow.mjs feature start|run|review|check <task-id> [options]";
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/;
@@ -13,7 +13,18 @@ const MODES = new Set(["tdd", "baseline", "probe"]);
 const RUNS = new Set(["verify", "surface", "red", "green", "baseline"]);
 const STRING = { type: "string" };
 const REPEATED = { type: "string", multiple: true };
-const VERSION = 1;
+function checkProfile(profile) {
+  if (profile !== undefined && process.env.GMSTACK_VERIFY_PROFILE !== profile) {
+    reject("The current GMSTACK_VERIFY_PROFILE must match the task profile. Use a new task for different verification conditions.", 1);
+  }
+}
+
+function reviewHead(root) {
+  const result = spawnSync("git", ["rev-parse", "--verify", "--quiet", "HEAD"], { cwd: root, encoding: "utf8" });
+  if (result.status === 0) return result.stdout.trim();
+  if (result.status === 1) return "unborn";
+  throw result.error ?? new Error("cannot resolve review HEAD");
+}
 
 function reject(message, exitCode = 2) {
   throw Object.assign(new Error(message), { exitCode });
@@ -43,7 +54,7 @@ function readHistory(dir) {
   }
   return names.filter((name) => /^\d{10}\.json$/.test(name)).sort().map((name, revision) => {
     const event = JSON.parse(readFileSync(join(dir, name), "utf8"));
-    if (event.revision !== revision || (revision === 0 && event.schemaVersion !== VERSION)) {
+    if (event.revision !== revision || (revision === 0 && ![1, 2].includes(event.schemaVersion))) {
       reject("feature history is incomplete or uses a different schema version");
     }
     return event;
@@ -67,7 +78,7 @@ function append(dir, event) {
 }
 
 function start(dir, root, args) {
-  const { values } = parseArgs({ args, options: { author: REPEATED, ac: REPEATED } });
+  const { values } = parseArgs({ args, options: { author: REPEATED, ac: REPEATED, profile: STRING } });
   const authors = (values.author ?? []).map((author) => required(author, "--author"));
   const criteria = (values.ac ?? []).map((value) => {
     const match = /^([^:]+):([^:]+):([\s\S]+)$/.exec(value);
@@ -76,15 +87,18 @@ function start(dir, root, args) {
   });
   if (!authors.length || !criteria.length) reject("start requires --author and at least one --ac");
   if (new Set(criteria.map(({ id }) => id)).size !== criteria.length) reject("acceptance criterion IDs must be unique");
-  const definition = { authors, criteria };
+  const profile = values.profile === undefined ? undefined : required(values.profile, "--profile");
+  checkProfile(profile);
+  const runtime = profile ? verificationRuntime().join("/") : undefined;
+  const definition = { authors, criteria, profile, runtime };
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const prior = readHistory(dir)[0];
   if (!prior) {
-    const event = { schemaVersion: VERSION, revision: 0, ...definition, candidate: candidateId(root) };
+    const event = { schemaVersion: profile ? 2 : 1, revision: 0, ...definition, candidate: candidateId(root, { profile }) };
     if (append(dir, event)) return { exitCode: 0, body: { ...event, replayed: false } };
   }
   const first = prior ?? readHistory(dir)[0];
-  if (JSON.stringify(definition) !== JSON.stringify({ authors: first.authors, criteria: first.criteria })) {
+  if (JSON.stringify(definition) !== JSON.stringify({ authors: first.authors, criteria: first.criteria, profile: first.profile, runtime: first.runtime })) {
     reject("task ID already has a different definition", 1);
   }
   return { exitCode: 0, body: { ...first, replayed: true } };
@@ -123,7 +137,7 @@ function validLog(event) {
   }
 }
 
-function blockersFor(history, candidate, includeReview) {
+function blockersFor(history, candidate, includeReview, head) {
   const [definition, ...events] = history;
   const blockers = [];
   let lastEvidenceRevision = 0;
@@ -163,12 +177,12 @@ function blockersFor(history, candidate, includeReview) {
     const review = latest("review", undefined, candidate);
     if (!review) blockers.push({ code: latest("review") ? "review_stale" : "review_missing" });
     else if (review.verdict !== "approve") blockers.push({ code: "review_blocked" });
-    else if (review.revision < lastEvidenceRevision) blockers.push({ code: "review_stale" });
+    else if (review.head !== head || review.revision < lastEvidenceRevision) blockers.push({ code: "review_stale" });
   }
   return blockers;
 }
 
-function run(root, dir, candidate, kind, ac, expectedOutput, command) {
+function run(root, dir, candidate, kind, ac, expectedOutput, command, profile) {
   const log = join(dir, `run-${randomUUID()}.log`);
   const fd = openSync(log, "wx", 0o600);
   let result;
@@ -178,7 +192,7 @@ function run(root, dir, candidate, kind, ac, expectedOutput, command) {
   } finally {
     closeSync(fd);
   }
-  const stable = candidateId(root) === candidate;
+  const stable = candidateId(root, { profile }) === candidate;
   const { hash: logSha256, matched: matchingOutput } = scanLog(log, expectedOutput);
   const matchingExit = kind === "red" ? result.status !== 0 : result.status === 0;
   return {
@@ -231,24 +245,28 @@ function runCommand(dir, root, history, kind, args) {
   if (kind === "baseline" && criterion.mode !== "baseline") reject("baseline requires a baseline criterion");
   if (kind === "red" || values.expect !== undefined) required(values.expect, "--expect");
   return record(dir, history, values, { kind, ac, command, expected: values.expect }, () => {
-    const candidate = candidateId(root);
+    const candidate = candidateId(root, history[0]);
     if (kind === "baseline" && candidate !== history[0].candidate) reject("baseline must run against the original candidate", 1);
-    return run(root, dir, candidate, kind, ac, values.expect, command);
+    return run(root, dir, candidate, kind, ac, values.expect, command, history[0].profile);
   });
 }
 
 function reviewCommand(dir, root, history, args) {
   const { values } = parseArgs({ args, options: {
-    revision: STRING, request: STRING, candidate: STRING, reviewer: STRING, reference: STRING, verdict: STRING,
+    revision: STRING, request: STRING, candidate: STRING, head: STRING, reviewer: STRING, reference: STRING, verdict: STRING,
   } });
   const candidate = required(values.candidate, "--candidate");
   const reviewer = required(values.reviewer, "--reviewer");
   const reference = required(values.reference, "--reference");
   const verdict = values.verdict;
   if (!["approve", "block"].includes(verdict)) reject("--verdict must be approve or block");
-  const review = { kind: "review", candidate, reviewer, reference, verdict, source: "caller-supplied" };
+  const portable = history[0].schemaVersion === 2;
+  const head = portable ? required(values.head, "--head from feature check") : undefined;
+  if (!portable && values.head !== undefined) reject("--head applies only to portable reviews");
+  const review = { kind: "review", candidate, head, reviewer, reference, verdict, source: "caller-supplied" };
   return record(dir, history, values, review, () => {
-    if (candidate !== candidateId(root)) reject("candidate changed since review", 1);
+    if (candidate !== candidateId(root, history[0])) reject("candidate changed since review", 1);
+    if (portable && head !== reviewHead(root)) reject("HEAD changed since review", 1);
     if (history[0].authors.some((author) => author.toLowerCase() === reviewer.toLowerCase())) reject("reviewer must differ from all authors", 1);
     if (verdict === "approve" && blockersFor(history, candidate, false).length) {
       reject("approval requires the candidate's behavior evidence, surface runs and verify first; run check", 1);
@@ -266,16 +284,23 @@ function main(argv) {
   if (command === "start") return start(dir, root, args);
   const history = readHistory(dir);
   if (!history.length) reject(`no feature task ${id}; run start first`, 1);
+  if (history[0].schemaVersion === 2) {
+    checkProfile(required(history[0].profile, "recorded profile"));
+    if (history[0].runtime !== verificationRuntime().join("/")) {
+      reject("The task runtime changed. Start a new task to record evidence under the current runtime.", 1);
+    }
+  }
   if (command === "run") return runCommand(dir, root, history, args[0], args.slice(1));
   if (command === "review") return reviewCommand(dir, root, history, args);
   if (args.length) reject("check takes only a task ID");
-  const candidate = candidateId(root);
-  const blockers = blockersFor(history, candidate, true);
+  const candidate = candidateId(root, history[0]);
+  const head = history[0].profile ? reviewHead(root) : undefined;
+  const blockers = blockersFor(history, candidate, true, head);
   return {
     exitCode: blockers.length ? 1 : 0,
     body: {
       task: id, status: blockers.length ? "blocked" : "complete", scope: "local",
-      candidate, revision: history.at(-1).revision, criteria: history[0].criteria, blockers, journal: dir,
+      candidate, reviewHead: head, revision: history.at(-1).revision, criteria: history[0].criteria, blockers, journal: dir,
     },
   };
 }

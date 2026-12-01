@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const script = fileURLToPath(new URL("../skills/gm/scripts/flow.mjs", import.meta.url));
 
-function fixture(t) {
+function fixture(t, env = process.env) {
   const root = mkdtempSync(join(tmpdir(), "gm-feature-"));
   t.after(() => rmSync(root, { force: true, recursive: true }));
   const write = (path, data) => writeFileSync(join(root, path), data);
@@ -18,7 +18,7 @@ function fixture(t) {
     assert.equal(result.status, 0, result.stderr);
   };
   const flow = (status, ...args) => {
-    const result = spawnSync(process.execPath, [script, "feature", ...args], { cwd: root, encoding: "utf8" });
+    const result = spawnSync(process.execPath, [script, "feature", ...args], { cwd: root, encoding: "utf8", env });
     assert.equal(result.status, status, result.stdout + result.stderr);
     return JSON.parse(result.stdout);
   };
@@ -199,4 +199,39 @@ test("concurrent writers cannot overwrite evidence and committed retries do not 
   assert.equal(readFileSync(join(root, `.git/${winner.id}`), "utf8"), "observed\n");
   const conflict = flow(1, ...runArgs("verify", 1, winner.id, [], [process.execPath, "cli.js"]));
   assert.match(conflict.message, /different payload/);
+});
+
+test("portable runs survive staging and commit, while review follows the task and commit", (t) => {
+  const env = { ...process.env, GMSTACK_VERIFY_PROFILE: "fixture-conditions-v1" };
+  const { root, flow, git, write } = fixture(t, env);
+  flow(0, "start", "test-flow", "--profile", env.GMSTACK_VERIFY_PROFILE, "--author", "dev",
+    "--ac", "AC-1:probe:CLI prints new");
+  write("cli.js", 'console.log("new")\n');
+  flow(0, ...runArgs("surface", 0, "surface", ["--ac", "AC-1", "--expect", "new"], [process.execPath, "cli.js"]));
+  flow(0, ...runArgs("verify", 1, "verify", [], [process.execPath, "--check", "cli.js"]));
+  const checked = flow(1, "check", "test-flow");
+  const review = reviewArgs(2, "approve", checked.candidate, "reviewer");
+  flow(2, ...review);
+  flow(0, ...review, "--head", checked.reviewHead);
+  git("add", ".");
+  flow(0, "check", "test-flow");
+  git("-c", "user.name=Fixture", "-c", "user.email=test@example.test", "commit", "-qm", "feature");
+  const committed = flow(1, "check", "test-flow");
+  assert.equal(committed.candidate, checked.candidate);
+  assert.deepEqual(committed.blockers, [{ code: "review_stale" }]);
+  const updated = reviewArgs(3, "approve-commit", committed.candidate, "reviewer");
+  flow(1, ...updated, "--head", checked.reviewHead);
+  flow(0, ...updated, "--head", committed.reviewHead);
+  git("checkout", "--detach", "-q", "HEAD");
+  flow(0, "check", "test-flow");
+  // Emulate a different Node worker without changing the delivered files.
+  const runtimeOverride = join(root, ".git", "worker.cjs");
+  writeFileSync(runtimeOverride, 'Object.defineProperty(process, "version", {value: "v0.0.1"})');
+  env.NODE_OPTIONS = "--require " + JSON.stringify(runtimeOverride);
+  assert.match(flow(1, "check", "test-flow").message, /runtime/i);
+  delete env.NODE_OPTIONS;
+  env.GMSTACK_VERIFY_PROFILE = "other-conditions";
+  assert.match(flow(1, "check", "test-flow").message, /profile/i);
+  delete env.GMSTACK_VERIFY_PROFILE;
+  assert.match(flow(1, "check", "test-flow").message, /profile/i);
 });

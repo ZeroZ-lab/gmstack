@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -49,6 +49,7 @@ function git(root, ...args) {
   const result = spawnSync("git", args, { cwd: root, encoding: "utf8" });
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
+  return result.stdout.trim();
 }
 
 function withEvidence(t, { content = checklist(), commit = true } = {}) {
@@ -234,4 +235,96 @@ test("a supplied evidence file with invalid JSON and invalid CLI arguments retur
     assert.equal(judged.status, 2);
     assert.equal(judged.verdict, "indeterminate");
   }
+});
+
+function portableEvidence(t) {
+  const { root, path, evidence } = withEvidence(t);
+  const profile = "node-toolchain-and-lockfile-v1";
+  const context = "project:release/main:baseline/42";
+  const commit = git(root, "rev-parse", "HEAD");
+  function identify(worktree, conditions = profile) {
+    const result = run(candidateScript, worktree, ["--profile", conditions]);
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  }
+  const candidate = identify(root);
+  Object.assign(evidence.verify, { candidate, profile });
+  Object.assign(evidence.review, { candidate, commit, context });
+  function judge(worktree = root, conditions = profile, expectedContext = context) {
+    writeFileSync(path, JSON.stringify(evidence));
+    return gate(root, "--root", worktree, "--profile", conditions, "--review-context", expectedContext, "--evidence", path);
+  }
+  return { root, path, evidence, profile, context, commit, identify, judge };
+}
+
+test("portable evidence releases the same commit from an attached or detached checkout", (t) => {
+  const { root, path, commit, evidence, judge } = portableEvidence(t);
+  const detached = join(dirname(path), "detached");
+  git(root, "worktree", "add", "--quiet", "--detach", detached, commit);
+  mkdirSync(join(detached, "reports"));
+  writeFileSync(join(detached, "reports", "verify-output.log"), "Untracked verification output\n");
+  for (const checkout of [root, detached]) {
+    const judged = judge(checkout);
+    assert.equal(judged.status, 0, JSON.stringify(judged));
+    assert.equal(judged.candidate, evidence.verify.candidate);
+    assert.equal(judged.commit, commit);
+  }
+});
+
+test("portable verify may carry across equivalent commits but release needs a review of the new commit", (t) => {
+  const { root, evidence, identify, judge } = portableEvidence(t);
+  git(root, "-c", "user.name=Second", "-c", "user.email=second@example.test", "commit", "--allow-empty", "-qm", "Same tree");
+  assert.equal(identify(root), evidence.verify.candidate);
+  const judged = judge();
+  blockedBy(judged, "REVIEW", /current release commit/);
+  assert.ok(!judged.blockers.some(({ id }) => id === "VERIFY"));
+
+  evidence.review.commit = git(root, "rev-parse", "HEAD");
+  evidence.review.identities.authors.push("second-author");
+  assert.equal(judge().status, 0);
+});
+
+test("changed verification conditions or review context require matching portable evidence", (t) => {
+  const { root, profile, judge } = portableEvidence(t);
+  const reconfigured = judge(root, "different-verification-conditions");
+  blockedBy(reconfigured, "VERIFY", /different candidate/);
+  blockedBy(reconfigured, "VERIFY", /expected verification profile/);
+  blockedBy(judge(root, profile, "project:other-pr:baseline/42"), "REVIEW", /expected review context/);
+});
+
+test("portable release rejects dirty source even with evidence for that content", (t) => {
+  const { root, evidence, identify, judge } = portableEvidence(t);
+  writeFileSync(join(root, "README.md"), "Changed source\n");
+  const judged = judge();
+  blockedBy(judged, "VERIFY", /different candidate/);
+  blockedBy(judged, "CANDIDATE", /clean checkout/);
+  evidence.verify.candidate = evidence.review.candidate = identify(root);
+  blockedBy(judge(), "CANDIDATE", /clean checkout/);
+  git(root, "update-index", "--assume-unchanged", "README.md");
+  blockedBy(judge(), "CANDIDATE", /clean checkout/);
+});
+
+test("portable release checks executable bits even when checkout config ignores them",
+  { skip: process.platform === "win32" }, (t) => {
+    const { root, evidence, identify, judge } = portableEvidence(t);
+    git(root, "config", "core.filemode", "false");
+    chmodSync(join(root, "README.md"), 0o755);
+    evidence.verify.candidate = evidence.review.candidate = identify(root);
+    blockedBy(judge(), "CANDIDATE", /clean checkout/);
+  });
+
+test("portable gate requires a host-supplied context and the portable evidence bindings", (t) => {
+  const { root, path, profile, evidence, judge } = portableEvidence(t);
+  const missingContext = gate(root, "--profile", profile, "--evidence", path);
+  assert.equal(missingContext.status, 2);
+  assert.match(missingContext.blockers[0].reason, /--profile and --review-context must be supplied together/);
+  assert.equal(judge().status, 0);
+  blockedBy(gate(root, "--evidence", path), "VERIFY", /different candidate/);
+  delete evidence.verify.profile;
+  delete evidence.review.commit;
+  delete evidence.review.context;
+  const judged = judge();
+  blockedBy(judged, "VERIFY", /expected verification profile/);
+  blockedBy(judged, "REVIEW", /current release commit/);
+  blockedBy(judged, "REVIEW", /expected review context/);
 });

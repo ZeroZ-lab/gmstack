@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { closeSync, lstatSync, openSync, readlinkSync, readSync, realpathSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { closeSync, existsSync, lstatSync, openSync, readlinkSync, readSync, realpathSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 function records(output) {
@@ -10,49 +10,78 @@ function records(output) {
   return text ? text.slice(0, -1).split("\0") : [];
 }
 
-function hashFile(path, chunk) {
+function hashFile(path, chunk, blob) {
   const hash = createHash("sha256");
   const fd = openSync(path, "r");
   try {
     let count;
-    while ((count = readSync(fd, chunk)) > 0) hash.update(chunk.subarray(0, count));
+    while ((count = readSync(fd, chunk)) > 0) {
+      const bytes = chunk.subarray(0, count);
+      hash.update(bytes);
+      blob?.update(bytes);
+    }
     return hash.digest();
   } finally {
     closeSync(fd);
   }
 }
 
+export function verificationRuntime() {
+  return [process.platform, process.arch, process.version];
+}
+
 // Identify the Git candidate inspected by both pilots, including staged-only changes.
-export function candidateId(root = process.cwd()) {
+export function candidateId(root = process.cwd(), { profile } = {}) {
+  const portable = profile !== undefined;
+  if (portable && (typeof profile !== "string" || !profile.trim())) {
+    throw new Error("portable candidate requires a nonempty verification profile");
+  }
   const cwd = realpathSync(root);
   const options = { cwd, maxBuffer: 128 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] };
   const git = (...args) => execFileSync("git", args, options);
   if (git("rev-parse", "--show-prefix").toString() !== "\n") {
     throw new Error("run from the Git worktree root");
   }
-  const branch = spawnSync("git", ["symbolic-ref", "-q", "HEAD"], options);
-  if (![0, 1].includes(branch.status)) throw new Error("cannot read the current branch");
-  const head = spawnSync("git", ["rev-parse", "--verify", "--quiet", "HEAD"], options);
-  if (head.status !== 0 && !(head.status === 1 && branch.status === 0)) throw new Error("cannot resolve HEAD");
-
   const hash = createHash("sha256");
   // Length framing keeps file names, bytes, types and boundaries unambiguous.
   function field(value) {
     const size = Buffer.isBuffer(value) ? value.length : Buffer.byteLength(value);
     hash.update(String(size) + ":").update(value);
   }
-  field("gmstack/candidate/v1");
-  field(branch.stdout);
-  field(head.stdout);
+  if (portable) {
+    field("gmstack/candidate/portable-v1");
+    for (const component of verificationRuntime()) field(component);
+    field(profile);
+  } else {
+    const branch = spawnSync("git", ["symbolic-ref", "-q", "HEAD"], options);
+    if (![0, 1].includes(branch.status)) throw new Error("cannot read the current branch");
+    const head = spawnSync("git", ["rev-parse", "--verify", "--quiet", "HEAD"], options);
+    if (head.status !== 0 && !(head.status === 1 && branch.status === 0)) throw new Error("cannot resolve HEAD");
+    field("gmstack/candidate/v1");
+    field(branch.stdout);
+    field(head.stdout);
+  }
+
+  const staged = portable ? new Set(records(git(
+    "diff", "--cached", "--ita-invisible-in-index", "--no-ext-diff", "--no-textconv", "--no-renames", "--name-only", "-z", "--"
+  ))) : new Set();
+  const objectFormat = staged.size ? git("rev-parse", "--show-object-format").toString().trim() : null;
+  const index = new Map();
   const paths = new Set();
   for (const entry of records(git("ls-files", "--stage", "-z"))) {
     const split = entry.indexOf("\t");
-    const [mode, , stage] = entry.slice(0, split).split(" ");
+    const [mode, oid, stage] = entry.slice(0, split).split(" ");
     if (stage !== "0" || mode === "160000") throw new Error("unmerged entries and submodules require a separate candidate check");
-    field("index");
-    field(entry);
-    paths.add(entry.slice(split + 1));
+    const path = entry.slice(split + 1);
+    if (portable) {
+      if (staged.size) index.set(path, { mode, oid });
+    } else {
+      field("index");
+      field(entry);
+    }
+    paths.add(path);
   }
+  for (const path of staged) paths.add(path);
   for (const path of records(git("ls-files", "--others", "--exclude-standard", "-z"))) {
     if (path.startsWith("reports/") || path.startsWith(".gm/trail/")) continue;
     if (path.endsWith("/")) throw new Error("nested repositories require a separate candidate check: " + path);
@@ -61,9 +90,15 @@ export function candidateId(root = process.cwd()) {
 
   const chunk = Buffer.allocUnsafe(64 * 1024);
   const checkedDirectories = new Set();
+  function rejectStaged(path) {
+    throw new Error("staged content differs from the worktree: " + path);
+  }
   fileLoop: for (const path of [...paths].sort()) {
-    field("worktree");
-    field(path);
+    const entry = index.get(path);
+    if (!portable) {
+      field("worktree");
+      field(path);
+    }
     // A replaced directory may be a symlink outside the checkout.
     let parent = cwd;
     for (const part of path.split("/").slice(0, -1)) {
@@ -71,30 +106,48 @@ export function candidateId(root = process.cwd()) {
       if (checkedDirectories.has(parent)) continue;
       const dir = lstatSync(parent, { throwIfNoEntry: false });
       if (!dir || !dir.isDirectory()) {
-        field("deleted");
+        if (entry) rejectStaged(path);
+        if (!portable) field("deleted");
         continue fileLoop;
       }
       checkedDirectories.add(parent);
     }
     const file = join(cwd, path);
     const stat = lstatSync(file, { throwIfNoEntry: false });
-    if (!stat) field("deleted");
-    else if (stat.isDirectory()) field("directory");
-    else if (stat.isSymbolicLink()) {
-      field("symlink");
-      field(readlinkSync(file, { encoding: "buffer" }));
-    } else if (stat.isFile()) {
-      field(stat.mode & 0o111 ? "executable" : "file");
-      field(hashFile(file, chunk));
-    } else throw new Error("unsupported candidate path: " + path);
+    if (!stat || stat.isDirectory()) {
+      if (entry) rejectStaged(path);
+      if (!portable) field(stat ? "directory" : "deleted");
+      continue;
+    }
+    const symlink = stat.isSymbolicLink();
+    const executable = Boolean(stat.mode & 0o111);
+    if (!symlink && !stat.isFile()) throw new Error("unsupported candidate path: " + path);
+    const link = symlink ? readlinkSync(file, { encoding: "buffer" }) : null;
+    const mode = symlink ? "120000" : executable ? "100755" : "100644";
+    if (staged.size && entry?.mode !== mode) rejectStaged(path);
+    // Compare raw bytes against the staged blob so filters and index flags cannot hide differences.
+    const blob = entry ? createHash(objectFormat).update(`blob ${link?.length ?? stat.size}\0`) : null;
+    if (link) blob?.update(link);
+    const bytes = link ?? hashFile(file, chunk, blob);
+    if (blob && blob.digest("hex") !== entry.oid) rejectStaged(path);
+    if (portable) {
+      field("worktree");
+      field(path);
+    }
+    field(symlink ? "symlink" : executable ? "executable" : "file");
+    field(bytes);
   }
-  return "sha256:" + hash.digest("hex");
+  return (portable ? "portable-v1:" : "sha256:") + hash.digest("hex");
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const entrypoint = process.argv[1];
+if (entrypoint && existsSync(entrypoint) && realpathSync(entrypoint) === realpathSync(fileURLToPath(import.meta.url))) {
   try {
-    if (process.argv.length > 3) throw new Error("usage: candidate.mjs [worktree-root]");
-    console.log(candidateId(process.argv[2]));
+    const args = process.argv.slice(2);
+    const root = args[0] === "--profile" ? undefined : args.shift();
+    if (args.length === 0) console.log(candidateId(root));
+    else if (args.length === 2 && args[0] === "--profile") console.log(candidateId(root, { profile: args[1] }));
+    else throw new Error("usage: candidate.mjs [worktree-root] [--profile <verification-profile>]");
   } catch (error) {
     console.error(error.message);
     process.exitCode = 2;

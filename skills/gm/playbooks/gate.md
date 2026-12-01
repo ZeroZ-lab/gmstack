@@ -76,7 +76,7 @@ The gate accepts a version 1 JSON file from the trusted exporter. The candidate 
 }
 ```
 
-The verify log path can be absolute or relative to the evidence file's directory. The checkout used by the reviewer must match the candidate fingerprint, which includes the branch, HEAD, Git index and delivery files. If the checkout changes during collection, restart the affected checks. Reuse earlier evidence only where both records still match.
+The verify log path can be absolute or relative to the evidence file's directory. By default, the checkout used by the reviewer must match the candidate fingerprint, which includes the branch, HEAD, Git index and delivery files. If the checkout changes during collection, restart the affected checks. Reuse earlier evidence only where both records still match.
 
 ```sh
 node "$gmstack_dir/skills/checklist/scripts/count.mjs" CHECKLIST.md
@@ -87,3 +87,35 @@ node "$gmstack_dir/skills/checklist/scripts/gate.mjs" --json \
 Run the commands from the worktree root or pass `--root <worktree-root>` to `gate.mjs`. The gate returns `0` for `releasable`, `1` for `not_releasable`, and `2` for `indeterminate` on usage or evaluation errors. Both nonzero exits close the gate. JSON includes the verdict, evaluated candidate when available, and blockers with reasons. Keep the `count.mjs` output for the checklist summary.
 
 The launcher supplies `--evidence` directly and authenticates the exporter and identity data before calling the gate. Keep the export under host control outside the candidate process's write access. The CLI checks evidence structure, candidate and run bindings, and the retained verify log's contents against its digest. When the trusted host or CI cannot supply the records, run the gate without evidence and report the resulting blocker. An active pilot closes on missing records or an indeterminate result. Release authorization stays with the release system.
+
+### Portable verification
+
+The trusted launcher may enable portable verification when its verification conditions can be reproduced across worktrees. It supplies a verification profile ID covering the approved command, resolved dependencies and tools, relevant configuration and environment, and any other inputs that affect verification. Candidate computation also binds Node, platform, architecture, and the Git delivery files it observes. If verification depends on the worktree path, current branch, commit metadata, or history, include those inputs in the profile. Change the profile ID when a verification condition changes. Use the same profile when capturing the candidate before and after verify, during independent review, and at the gate.
+
+For each portable observation, use this candidate command from the worktree being observed.
+
+```sh
+node "$gmstack_dir/skills/gm/scripts/candidate.mjs" --profile "$verification_profile"
+```
+
+Portable release requires a clean checkout of the exact commit to ship. Commit checklist updates before collecting evidence. The gate allows excluded untracked files and untracked reports under `reports/` or `.gm/trail/`. The host must cover any inputs verification reads from those locations or from outside the checkout in the profile. Use the project’s ordinary gate when working with an uncommitted candidate.
+
+Two clean worktrees for the same commit can use the same verify run and review, including when one is detached. If two commits have the same portable candidate, the verify run may carry forward under the same profile. The host must collect a review for the new release commit and its review context. The review still cites the reused verify run and its log digest.
+
+The trusted host captures the review context from the actual review target. Use a stable identifier for the repository and release scope, including the PR and review baseline when applicable, or the release target and release baseline. The launcher independently supplies the expected context for the intended release. The host authenticates that the review covered that exact context and commit, and records the full author set for that specific target from the same identity namespace as the reviewer.
+
+The version 1 evidence for a portable decision includes three additional fields.
+
+- `verify.profile` contains the profile ID the launcher used to capture the run.
+- `review.commit` contains the full Git commit ID captured at review.
+- `review.context` contains the authenticated review context ID.
+
+The launcher supplies both IDs from trusted configuration for the release target.
+
+```sh
+node "$gmstack_dir/skills/checklist/scripts/gate.mjs" --json \
+  --profile "$verification_profile" --review-context "$review_context" \
+  --evidence "$release_artifacts/gate.json"
+```
+
+The gate checks the portable candidate and full Git commit again before returning `releasable` and reports the evaluated `commit` in JSON. The release system uses that commit ID for its release operation.
