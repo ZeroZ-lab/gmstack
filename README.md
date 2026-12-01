@@ -62,6 +62,14 @@ For opt-in reuse across Git checkouts, supply a verification profile describing 
 
 The [upgrade plan](docs/plans/2026-12-01-gmstack-workflow-upgrade.md) describes the rollout and acceptance criteria.
 
+## Count checklist rows
+
+Run `node skills/checklist/scripts/count.mjs` to count rows in `./CHECKLIST.md`. Pass a file path to count a different checklist, or pass `-` to read Markdown from standard input.
+
+```sh
+generate-checklist | node skills/checklist/scripts/count.mjs -
+```
+
 ## Install from GitHub
 
 In Claude Code, add this repo as a plugin marketplace and install the plugin:

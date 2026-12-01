@@ -119,6 +119,19 @@ test("an open GATE-03 still counts successfully and blocks the release CLI", (t)
   assert.ok(judged.blockers.some(({ id }) => id === "GATE-03"));
 });
 
+test("the checklist CLI reads piped input when passed a dash", (t) => {
+  const root = fixture(t);
+  const result = spawnSync(process.execPath, [countScript, "-"], {
+    cwd: root,
+    encoding: "utf8",
+    input: checklist({ "GATE-03": "BLOCKED" }),
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /[|] PASS [|] 5 [|]/);
+  assert.match(result.stdout, /[|] BLOCKED [|] 1 [|]/);
+});
+
 test("PASS rows alone never establish a release verdict", (t) => {
   const root = fixture(t);
   writeFileSync(join(root, "CHECKLIST.md"), checklist());

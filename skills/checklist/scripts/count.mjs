@@ -1,20 +1,20 @@
 #!/usr/bin/env node
 // Counts CHECKLIST.md rows by status and checks the release gate.
 //
-// Usage: node count.mjs [path/to/CHECKLIST.md]   (default: ./CHECKLIST.md)
+// Usage: node count.mjs [path/to/CHECKLIST.md|-]   (default: ./CHECKLIST.md)
 //
 // Reads every markdown table row whose first cell is a checklist ID (e.g. DEF-01, GATE-03).
 // Prints status counts, rows that are FAIL or BLOCKED, gate items not PASS, the release
 // verdict, and format problems.
 //
-// Exit codes: 0 = counted, no format problems · 1 = format problems found · 2 = file unreadable
+// Exit codes: 0 = counted, no format problems · 1 = format problems found · 2 = input unreadable
 import { readFileSync } from "node:fs";
 import { analyzeChecklist, STATUSES } from "./checklist.mjs";
 
 const path = process.argv[2] ?? "CHECKLIST.md";
 let text;
 try {
-  text = readFileSync(path, "utf8");
+  text = readFileSync(path === "-" ? 0 : path, "utf8");
 } catch (e) {
   console.error(`count: cannot read ${path}: ${e.message}`);
   process.exit(2);
