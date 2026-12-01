@@ -4,7 +4,9 @@
 
 **Start**: before step 1, create the task list from the steps below: one `TaskCreate` per step, verbatim. If `TaskCreate` is listed but not loaded, load it first with `ToolSearch` (`select:TaskCreate,TaskUpdate,TaskList`). A step that names a skill invokes it with the Skill tool, even when the change looks trivial.
 
-With `GMSTACK_PILOT=1` or an explicit pilot request, apply the [feature pilot](#feature-pilot) to the numbered steps and to all project extensions. Start its journal at step 2, before implementation. During step 5, complete code cleanup and the delivery-file edits from steps 10–12. Treat those later steps as checks for omissions. After the last edit and intended staging, record candidate-bound green checks, actual surface runs and verify, then obtain an independent review of that candidate.
+Verify, exercise the real entry points and obtain independent review on the same delivery diff. Count the verification run required by `deslop` as the final verify when the files and verification conditions still match. If a later step or project extension changes the delivery, rerun verify and the affected acceptance checks before handing the updated diff to a fresh reviewer. Apply this rule through handoff, including after extension steps.
+
+With `GMSTACK_PILOT=1` or an explicit pilot request, apply the [feature pilot](#feature-pilot) to the numbered steps and to all project extensions. Start its journal at step 2, before implementation. After the last edit and intended staging, record candidate-bound green checks, actual surface runs and verify, then obtain an independent review of that candidate.
 
 The pilot's final check is a condition of delivery for the entire resolved playbook. Before an authorized commit, check the staged candidate. After all applicable extension actions, immediately before reporting, run `flow.mjs feature check <task>` on the worktree being handed off. In the default mode a commit changes the candidate. Refresh its runs and review. For an explicitly profiled task, apply the [portable evidence](#portable-feature-evidence) rules. If the candidate or evidence changed, repeat only the affected checks and obtain a current review. An extension that replaces or follows a numbered step still has to meet this condition.
 
@@ -13,13 +15,13 @@ The pilot's final check is a condition of delivery for the entire resolved playb
 3. Investigate: read the code the feature touches — callers, callees, data, config, existing tests.
 4. Plan with the `plan` skill, sized to the change. A change that crosses a module boundary or alters a shared signature, schema, or contract gets a plan document. Flag anything that needs approval (protected files, new dependencies) and stop for it before implementing that part.
 5. Implement with the `tdd` skill, one vertical slice per acceptance criterion. Keep each slice's red and green evidence.
-6. Run the `verify` skill.
-7. Run the program on the real surface (CLI invocation, HTTP request, browser) for each acceptance criterion and record the command and output. Tests passing is not the same as the feature working.
-8. Independent review with the `review` skill, giving the reviewer the acceptance criteria as the spec.
-9. Fix blocking findings; rerun verify; send behavior-changing fixes to a fresh reviewer.
-10. Update docs the feature changes (README usage, CHANGELOG `Unreleased`).
-11. Record: update CHECKLIST.md rows this work moves (PRD-02, QA-01, QA-02, and any others) with the `checklist` skill, then run its *Count* script.
-12. Run the `deslop` skill on the diff. Then the final verify: if any file changed since the step-6 run (fixes, deslop, docs, CHECKLIST.md), run the `verify` skill again. Report only this last run.
+6. Update docs the feature changes (README usage, CHANGELOG `Unreleased`).
+7. Record: update CHECKLIST.md rows this work moves (PRD-02, QA-01, QA-02, and any others) with the `checklist` skill, then run its *Count* script. Record only evidence already obtained.
+8. Run the `deslop` skill on the diff.
+9. Run the `verify` skill.
+10. Run the program on the real surface (CLI invocation, HTTP request, browser) for each acceptance criterion and record the command and output.
+11. Independent review with the `review` skill, giving the reviewer the acceptance criteria, the full delivery diff and its verification and real-surface results.
+12. Fix blocking findings. After any edit, rerun verify and the affected tests and real-surface checks, then get a fresh independent review of the updated delivery diff.
 13. Commit only if the user or AGENTS.md allows it, in small verified units (test with or before its code). Never push.
 14. Report: what was built; a table of acceptance criteria, each with its test (tdd red/green line) and its real-surface run (command → output); the chosen shape and why; the final verify result; review verdict and how each finding was resolved; CHECKLIST rows changed and the *Count* output; principles applied; what is not done or not verified.
 

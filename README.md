@@ -42,7 +42,7 @@ extends: feature
 when: the change adds or changes a command-line flag
 ---
 
-- **After** "Run the `verify` skill.": Add the flag's entry to `docs/flags.md`.
+- **After** "Update docs the feature changes": Add the flag's entry to `docs/flags.md`.
 ```
 
 `gm` runs `skills/gm/scripts/check-playbooks.mjs` and reads the playbook through `--show <name>`, which prints it with every project change applied. When a gmstack upgrade rewords a step and an anchor no longer matches, the script fails and `gm` reports it instead of guessing. Format: [skills/gm/references/project-playbooks.md](skills/gm/references/project-playbooks.md). Run the check in CI to catch a broken anchor on upgrade.

@@ -42,6 +42,25 @@ test("with no project changes, --show reproduces each bundled playbook", () => {
   }
 });
 
+test("feature finishes delivery edits before verifying, exercising and reviewing the change", () => {
+  const steps = resolvePlaybook(run(), "feature").split("\n").filter(line => /^\d+\. /.test(line));
+  const anchors = [
+    "Update docs",
+    "update CHECKLIST.md",
+    "Run the `deslop` skill",
+    "Run the `verify` skill.",
+    "Run the program on the real surface",
+    "Independent review with",
+    "Fix blocking findings",
+  ];
+  let previous = -1;
+  for (const anchor of anchors) {
+    const index = steps.findIndex(line => line.includes(anchor));
+    assert.ok(index > previous, `${anchor} missing or out of order`);
+    previous = index;
+  }
+});
+
 test("a valid extension applies Before, After, In, and Replace at the anchored steps", () => {
   const r = run({
     "docs.md": pb("extends: feature\nwhen: CLI output changes", [
@@ -55,8 +74,8 @@ test("a valid extension applies Before, After, In, and Replace at the anchored s
   const out = resolvePlaybook(r, "feature");
   assert.match(out, /^2a\. \[docs\] Read docs\/cli\.md\.$/m);
   assert.match(out, /^3\. Investigate:/m);
-  assert.match(out, /^6\. Run the `verify` skill\.\n6a\. \[docs\] Regenerate docs\.$/m);
-  assert.match(out, /^10\. Update docs .*\n   - \[docs\] also examples\/\.$/m);
+  assert.match(out, /^9\. Run the `verify` skill\.\n9a\. \[docs\] Regenerate docs\.$/m);
+  assert.match(out, /^6\. Update docs .*\n   - \[docs\] also examples\/\.$/m);
   assert.match(out, /^13\. \[replaced by docs\] Commit with a signed-off trailer\.$/m);
   assert.match(out, /^14\. Report:/m, "bundled numbers are kept");
   assert.match(out, /applies when: CLI output changes/);
@@ -81,7 +100,7 @@ test("an upgrade that rewords a step breaks the anchor", () => {
   const bundledDir = mkdtempSync(join(tmpdir(), "gm-bundled-"));
   cpSync(BUNDLED, bundledDir, { recursive: true });
   const f = join(bundledDir, "feature.md");
-  writeFileSync(f, readFileSync(f, "utf8").replace("6. Run the `verify` skill.", "6. Run verification."));
+  writeFileSync(f, readFileSync(f, "utf8").replace("Run the `verify` skill.", "Run verification."));
   const project = { "x.md": pb("extends: feature\nwhen: x", '- **After** "Run the `verify` skill.": regenerate docs') };
   assert.deepEqual(run(project).problems, []);
   has(run(project, {}, { bundledDir }).problems, /matches no step of feature/);
@@ -126,7 +145,7 @@ test("two playbooks replacing one step conflict", () => {
 test("replacing a step that carries a non-negotiable prints a note", () => {
   const r = run({ "a.md": pb("extends: feature\nwhen: x", '- **Replace** "Run the `verify` skill.": run make check') });
   assert.deepEqual(r.problems, []);
-  has(r.notes, /replaces feature step 6, which carries a gmstack non-negotiable/);
+  has(r.notes, /replaces feature step 9, which carries a gmstack non-negotiable/);
 });
 
 test("a standalone playbook resolves to its own steps; project shadows user", () => {

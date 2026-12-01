@@ -29,7 +29,7 @@ The body is a list of changes. Each starts with a verb in bold and a quoted run 
 
 ```markdown
 - **Before** "Investigate: read the code": Read `docs/cli.md` for the current flag style.
-- **After** "Run the `verify` skill.": Regenerate `docs/cli.md` with `npm run docs`.
+- **After** "Update docs the feature changes": Regenerate `docs/cli.md` with `npm run docs`.
 - **In** "Update docs the feature changes": also add a runnable example under `examples/`.
 - **Replace** "Commit only if the user": Commit with a `Signed-off-by` trailer, only if the user allows it.
 ```
