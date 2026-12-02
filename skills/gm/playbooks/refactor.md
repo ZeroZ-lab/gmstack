@@ -6,7 +6,7 @@
 
 The contract is **behavior unchanged**, proven by tests that ran before and after. A refactor that changes behavior is a feature or a fix: stop and switch playbooks.
 
-Use the verify run required by `deslop` for final verification when the delivery and verification conditions still match. Start a [field observation](../references/delivery.md#field-observations) when taking the task and include it in the delivery report.
+Start a [field observation](../references/delivery.md#field-observations) when taking the task and include it in the delivery report.
 
 1. Restate the goal: what gets simpler, and the target shape.
 2. Investigate: read the code and list every caller of what will change.
@@ -16,7 +16,7 @@ Use the verify run required by `deslop` for final verification when the delivery
 6. For each unit: make the change, run the tests, keep them green. **Never edit a test's assertions to make it pass** — a test that fails means behavior changed. Moving or renaming a test without changing what it asserts is fine.
 7. Record: update CHECKLIST.md rows this moves (DEV-09, DEV-10, ARC-02 and others) with the `checklist` skill and run its *Count* script. Record only evidence already obtained.
 8. Run the `deslop` skill on the diff.
-9. Run the `verify` skill. Every step that passed in the baseline must still pass. Repeat the same public inputs and compare outputs, errors and compatibility with the original baseline. For a changed test count, map affected assertions to their surviving tests or probes. A lower count can pass with equivalent coverage and any required approval for test deletions. An unexplained gap blocks handoff even at the same or a higher count.
+9. Run the `verify` skill. Every step that passed in the baseline must still pass. Repeat the same public inputs and compare outputs, errors and compatibility with the original baseline. For a changed test count, map affected assertions to their surviving tests or probes. A lower count can pass with equivalent coverage and any required approval for test deletions. An unexplained gap blocks handoff even at the same or a higher count. Reuse the [successful cleanup run](../references/delivery.md#reusing-the-cleanup-run) if its log covers the final snapshot, command and environment. Otherwise run the full checks and record why.
 10. Independent review with the `review` skill. Give the reviewer the final delivery diff and baseline comparison. Ask them to check each affected guarantee against its baseline evidence and inspect the mapping for moved or consolidated assertions.
 11. Fix blocking findings. Apply the [after-review rules](../references/delivery.md#after-review) to every later edit through handoff, including project extensions.
 12. Commit only if the user or AGENTS.md allows it, one commit per unit. Never push.

@@ -4,7 +4,7 @@
 
 **Start**: before step 1, create the task list from the steps below: one `TaskCreate` per step, verbatim. If `TaskCreate` is listed but not loaded, load it first with `ToolSearch` (`select:TaskCreate,TaskUpdate,TaskList`). A step that names a skill invokes it with the Skill tool, even when the change looks trivial.
 
-Use the verify run required by `deslop` for final verification when the delivery and verification conditions still match. Start a [field observation](../references/delivery.md#field-observations) when taking the task and include it in the delivery report.
+Start a [field observation](../references/delivery.md#field-observations) when taking the task and include it in the delivery report.
 
 With `GMSTACK_PILOT=1` or an explicit pilot request, apply the [feature pilot](#feature-pilot) to the numbered steps and to all project extensions. Start its journal at step 2, before implementation. After the last edit and intended staging, record candidate-bound green checks, actual surface runs and verify, then obtain an independent review of that candidate.
 
@@ -18,7 +18,7 @@ The pilot's final check is a condition of delivery for the entire resolved playb
 6. Update docs the feature changes (README usage, CHANGELOG `Unreleased`).
 7. Record: update CHECKLIST.md rows this work moves (PRD-02, QA-01, QA-02, and any others) with the `checklist` skill, then run its *Count* script. Record only evidence already obtained.
 8. Run the `deslop` skill on the diff.
-9. Run the `verify` skill.
+9. Run the `verify` skill. Reuse the [successful cleanup run](../references/delivery.md#reusing-the-cleanup-run) if its log covers the final snapshot, command and environment. Otherwise run the full checks and record why.
 10. Run the program on the real surface (CLI invocation, HTTP request, browser) for each acceptance criterion and record the command and output.
 11. Independent review with the `review` skill, giving the reviewer the acceptance criteria, the full delivery diff and its verification and real-surface results.
 12. Fix blocking findings. Apply the [after-review rules](../references/delivery.md#after-review) to every later edit through handoff, including project extensions.
@@ -47,7 +47,7 @@ node <gmstack>/skills/gm/scripts/flow.mjs feature review <task> \
 node <gmstack>/skills/gm/scripts/flow.mjs feature check <task>
 ```
 
-Use the declared verify command as the `verify` run. On an ungated project without that entry point, run the applicable project checks as the verify skill directs and use one command that propagates failures to record them. Rerun the relevant green checks, verify and every surface run on the final candidate. Keep earlier red and baseline evidence. Give the reviewer the candidate from `check` and the run logs. Pass the verdict back with the candidate they saw. `check` returns 0 for complete, 1 for blocked and 2 for usage or tool errors. The local result checks caller-supplied review identities and verdicts against the recorded authors and candidate. Keep the host result available for review.
+Use the declared verify command as the `verify` run. On an ungated project without that entry point, run the applicable project checks as the verify skill directs and use one command that propagates failures to record them. Record the cleanup verify through the pilot runner on the final candidate. Use that accepted verify record at step 9 while it remains current. Run the relevant green checks and every surface check on the final candidate. Keep earlier red and baseline evidence. Give the reviewer the candidate from `check` and the run logs. Pass the verdict back with the candidate they saw. `check` returns 0 for complete, 1 for blocked and 2 for usage or tool errors. The local result checks caller-supplied review identities and verdicts against the recorded authors and candidate. Keep the host result available for review.
 
 On resuming or after a revision conflict, run `check` to get the current candidate and revision. Retry the same request ID and payload to recover its original result. Use a new request ID for a new attempt. Candidate drift or a run that changes the worktree leaves the affected evidence unaccepted. Use the report's journal path to read the logs and earlier attempts.
 

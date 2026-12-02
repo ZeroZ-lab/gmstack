@@ -60,6 +60,15 @@ for (const [name, stages] of Object.entries(deliveryStages)) {
   });
 }
 
+for (const [name, step] of Object.entries({ feature: 9, "bug-fix": 11, refactor: 9 })) {
+  test(`${name} decides whether to reuse the cleanup run at final verification`, () => {
+    const line = resolvePlaybook(run(), name).split("\n").find(line => line.startsWith(`${step}. `));
+    assert.match(line, /delivery\.md#reusing-the-cleanup-run/);
+    assert.match(line, /reuse/i);
+    assert.match(line, /otherwise.*run/i);
+  });
+}
+
 test("a valid extension applies Before, After, In, and Replace at the anchored steps", () => {
   const r = run({
     "docs.md": pb("extends: feature\nwhen: CLI output changes", [
@@ -73,11 +82,18 @@ test("a valid extension applies Before, After, In, and Replace at the anchored s
   const out = resolvePlaybook(r, "feature");
   assert.match(out, /^2a\. \[docs\] Read docs\/cli\.md\.$/m);
   assert.match(out, /^3\. Investigate:/m);
-  assert.match(out, /^9\. Run the `verify` skill\.\n9a\. \[docs\] Regenerate docs\.$/m);
+  assert.match(out, /^9\. .*Run the `verify` skill\..*\n9a\. \[docs\] Regenerate docs\.$/m);
   assert.match(out, /^6\. Update docs .*\n   - \[docs\] also examples\/\.$/m);
   assert.match(out, /^13\. \[replaced by docs\] Commit with a signed-off trailer\.$/m);
   assert.match(out, /^14\. Report:/m, "bundled numbers are kept");
   assert.match(out, /applies when: CLI output changes/);
+});
+
+test("a refactor extension can still quote the baseline comparison across sentences", () => {
+  const r = run({ "comparison.md": pb("extends: refactor\nwhen: always",
+    '- **After** "Run the `verify` skill. Every step that passed in the baseline": Compare CLI snapshots.') });
+  assert.deepEqual(r.problems, []);
+  assert.match(resolvePlaybook(r, "refactor"), /^9a\. \[comparison\] Compare CLI snapshots\.$/m);
 });
 
 test("user-folder changes come before project changes", () => {

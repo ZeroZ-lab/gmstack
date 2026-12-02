@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2
+
+- Feature, bug-fix and refactor workflows now check the cleanup verification log before repeating full verification. Delivery reports record the duration and cause of each repeat.
+
 ## 0.7.1
 
 - Scale post-review checks to the impact of the complete delta and compare refactors against public behavior.

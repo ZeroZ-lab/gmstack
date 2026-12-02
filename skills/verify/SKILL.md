@@ -21,6 +21,8 @@ Verification is the evidence every gmstack result rests on. This skill runs the 
 
 ## Steps
 
+When the calling step explicitly allows the cleanup run to count as final verification, first apply the [reuse conditions](../gm/references/delivery.md#reusing-the-cleanup-run). If they hold, report the original result and log as reused and return. Otherwise proceed below.
+
 1. **Find the entry point.** Read AGENTS.md for the named command. Otherwise look, in order, for `scripts/verify.sh`, a `verify` target in `Makefile`/`justfile`, or a `verify` script in `package.json`.
    - None found, in a gmstack project (CHECKLIST.md exists) → report `BLOCKED: no verify entry point` and propose generating one per the contract (that is a change to a protected file, so it needs approval).
    - None found, in a repo without CHECKLIST.md → run the project's own checks instead: its build, lint, typecheck, and test commands (`package.json` scripts, `Makefile` targets, CI workflow steps), each as one row of the report. Say `no verify entry point` in the report; it is not a FAIL.

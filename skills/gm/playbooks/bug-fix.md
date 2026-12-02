@@ -6,7 +6,7 @@
 
 Every line that ships traces to evidence. A change that "might help" is a hypothesis, not a fix; if evidence refutes it, revert it.
 
-Use the verify run required by `deslop` for final verification when the delivery and verification conditions still match. Start a [field observation](../references/delivery.md#field-observations) when taking the task and include it in the delivery report.
+Start a [field observation](../references/delivery.md#field-observations) when taking the task and include it in the delivery report.
 
 1. Restate the goal: the symptom (what happens), the expected behavior, and where it was seen.
 2. **Build a feedback loop**: one command that drives the real bug path and asserts the user's exact symptom — a failing test, a CLI run diffed against expected output, a curl, a browser script. Run it and record the command and its red output. No red-capable command → do not start hypothesizing; try harder (fixture input, replayed payload, throwaway harness, more repetitions for flaky bugs), and if it is truly impossible, say what you tried and ask for access or a captured artifact.
@@ -18,7 +18,7 @@ Use the verify run required by `deslop` for final verification when the delivery
 8. Clean up: remove every tagged debug line (search for the prefix) and any throwaway harness. Keep the original reproduction runnable through final verification.
 9. Record: update affected CHECKLIST.md rows (QA-02 and others) with the `checklist` skill and run its *Count* script; add an open risk if no correct test seam existed; add a CHANGELOG `Unreleased` entry. Record only evidence already obtained.
 10. Invoke the `deslop` skill on the diff.
-11. Rerun the regression test and the original, un-minimized step-2 loop: both green. Run the `verify` skill on the final delivery.
+11. Rerun the regression test and the original, un-minimized step-2 loop: both green. Run the `verify` skill on the final delivery. Reuse the [successful cleanup run](../references/delivery.md#reusing-the-cleanup-run) if its log covers the final snapshot, command and environment. Otherwise run the full checks and record why.
 12. Independent review with the `review` skill, giving the reviewer the symptom, root cause, full delivery diff and final before/after evidence.
 13. Fix blocking findings. Apply the [after-review rules](../references/delivery.md#after-review) to every later edit through handoff, including project extensions.
 14. Commit only if the user or AGENTS.md allows it, the regression test with or before the fix. Never push.

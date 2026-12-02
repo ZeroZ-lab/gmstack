@@ -39,4 +39,4 @@ A small diff still gets the pass. "Nothing to clean" is this skill's verdict, re
 
 One or two sentences: what kinds of slop were removed and how many edits, the verify result, and any slop left in place with the reason (outside the diff, or a type that cannot be fixed in scope).
 
-When nothing needed removing, the report is still one line: `deslop: <N> files, <M> hunks checked; nothing to clean`. That line is the evidence the step ran.
+Include the verify command, exit code and log reference even when nothing needed removing, so the final verification step can inspect the run.
