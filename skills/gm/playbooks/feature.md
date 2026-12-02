@@ -4,7 +4,7 @@
 
 **Start**: before step 1, create the task list from the steps below: one `TaskCreate` per step, verbatim. If `TaskCreate` is listed but not loaded, load it first with `ToolSearch` (`select:TaskCreate,TaskUpdate,TaskList`). A step that names a skill invokes it with the Skill tool, even when the change looks trivial.
 
-Verify, exercise the real entry points and obtain independent review on the same delivery diff. Count the verification run required by `deslop` as the final verify when the files and verification conditions still match. If a later step or project extension changes the delivery, rerun verify and the affected acceptance checks before handing the updated diff to a fresh reviewer. Apply this rule through handoff, including after extension steps.
+Use the verify run required by `deslop` for final verification when the delivery and verification conditions still match. Start a [field observation](../references/delivery.md#field-observations) when taking the task and include it in the delivery report.
 
 With `GMSTACK_PILOT=1` or an explicit pilot request, apply the [feature pilot](#feature-pilot) to the numbered steps and to all project extensions. Start its journal at step 2, before implementation. After the last edit and intended staging, record candidate-bound green checks, actual surface runs and verify, then obtain an independent review of that candidate.
 
@@ -21,7 +21,7 @@ The pilot's final check is a condition of delivery for the entire resolved playb
 9. Run the `verify` skill.
 10. Run the program on the real surface (CLI invocation, HTTP request, browser) for each acceptance criterion and record the command and output.
 11. Independent review with the `review` skill, giving the reviewer the acceptance criteria, the full delivery diff and its verification and real-surface results.
-12. Fix blocking findings. After any edit, rerun verify and the affected tests and real-surface checks, then get a fresh independent review of the updated delivery diff.
+12. Fix blocking findings. Apply the [after-review rules](../references/delivery.md#after-review) to every later edit through handoff, including project extensions.
 13. Commit only if the user or AGENTS.md allows it, in small verified units (test with or before its code). Never push.
 14. Report: what was built; a table of acceptance criteria, each with its test (tdd red/green line) and its real-surface run (command → output); the chosen shape and why; the final verify result; review verdict and how each finding was resolved; CHECKLIST rows changed and the *Count* output; principles applied; what is not done or not verified.
 

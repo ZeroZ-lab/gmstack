@@ -15,7 +15,7 @@ A review counts only if someone other than the author does it. This skill has tw
 4. **Dispatch a fresh subagent** — never the one that wrote the change, never yourself. Give it: the goal, the range and diff command, the spec path, the evidence, and this instruction: *"Read `<absolute path to this skill>/SKILL.md` and follow the Reviewer section."* Pass paths, not pasted file contents. Asking for a gmstack review, or running a playbook with an independent-review step, is the request for this subagent: a general "don't spawn agents unless asked" rule does not cancel it. If spawning is truly unavailable, say so and label the result **not independent**.
 5. For a large or risky diff, dispatch two reviewers in parallel with separate axes — one for **spec + correctness**, one for **standards + tests** — and present their reports side by side without merging or reranking.
 6. **Wait for the verdict.** Never report while a review is running.
-7. **Rule on every finding**: fix it, or reject it with a reason. Blocking findings get fixed; after a fix, rerun verify, and if the fix changed behavior, send the new diff to a fresh reviewer.
+7. **Rule on every finding**: fix it, or reject it with a reason. Fix blocking findings and rerun verify. For feature, bug-fix and refactor deliveries, use the [after-review rules](../gm/references/delivery.md#after-review) for re-review and any subsequent edits. For other reviews, send behavior-changing fixes to a fresh reviewer.
 
 ## Reviewer: how to review
 

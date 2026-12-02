@@ -34,6 +34,12 @@ It is on by default. To turn it off:
 | One project | `mkdir -p .gmstack && echo off > .gmstack/routing` at the repo root |
 | All projects | `mkdir -p ~/.config/gmstack && echo off > ~/.config/gmstack/routing` |
 
+## Delivery and follow-up
+
+After independent approval, a spelling or layout correction in human-facing prose can close with an inspection of the complete delta. Changes to code, tests, config or executable Markdown require verification and a fresh review. Refactors compare public outputs, errors and compatibility against the original baseline. A change in test count calls for an explanation of coverage.
+
+Feature, bug-fix and refactor reports include elapsed time, repeat verification and actionable review findings. The [delivery checks](skills/gm/references/delivery.md) define the comparison and the field observation row. The feature evals and opt-in pilots exercise exact-candidate delivery.
+
 ## Project playbooks
 
 A project can change a bundled playbook or add its own in `.gm/playbooks/` (or, for one user across every repo, `~/.config/gmstack/playbooks/`). A change is anchored on a quoted run of the bundled step's own words:

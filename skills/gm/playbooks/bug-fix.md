@@ -6,7 +6,7 @@
 
 Every line that ships traces to evidence. A change that "might help" is a hypothesis, not a fix; if evidence refutes it, revert it.
 
-Use the verification run required by `deslop` for final verification if the delivery files and verification conditions still match. If a later edit or project extension changes the delivery, repeat the final checks and obtain a fresh independent review before handoff.
+Use the verify run required by `deslop` for final verification when the delivery and verification conditions still match. Start a [field observation](../references/delivery.md#field-observations) when taking the task and include it in the delivery report.
 
 1. Restate the goal: the symptom (what happens), the expected behavior, and where it was seen.
 2. **Build a feedback loop**: one command that drives the real bug path and asserts the user's exact symptom — a failing test, a CLI run diffed against expected output, a curl, a browser script. Run it and record the command and its red output. No red-capable command → do not start hypothesizing; try harder (fixture input, replayed payload, throwaway harness, more repetitions for flaky bugs), and if it is truly impossible, say what you tried and ask for access or a captured artifact.
@@ -20,6 +20,6 @@ Use the verification run required by `deslop` for final verification if the deli
 10. Invoke the `deslop` skill on the diff.
 11. Rerun the regression test and the original, un-minimized step-2 loop: both green. Run the `verify` skill on the final delivery.
 12. Independent review with the `review` skill, giving the reviewer the symptom, root cause, full delivery diff and final before/after evidence.
-13. Fix blocking findings. After edits, repeat the original reproduction, regression check and final verification, then get a fresh independent review.
+13. Fix blocking findings. Apply the [after-review rules](../references/delivery.md#after-review) to every later edit through handoff, including project extensions.
 14. Commit only if the user or AGENTS.md allows it, the regression test with or before the fix. Never push.
 15. Report: what was broken; the root cause and the evidence for it; the fix; the red output before and the green output after (trimmed to the assertion and counts), as tdd evidence lines; the final verify result; review verdict; CHECKLIST rows changed and the *Count* output; principles applied; what is not verified.

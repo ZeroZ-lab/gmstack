@@ -69,14 +69,14 @@ Each principle's *Apply when* and rules are in [references/principles.md](refere
 - Brief with the goal, the task, and file paths — not pasted file contents.
 - Review and verification subagents are always fresh, never the one that wrote the change.
 - Wait for a reviewer's verdict before writing the final report. Never report while a review is still running.
-- If you fix a blocking finding, rerun verify. If the fix changed behavior, send the new diff to a fresh reviewer as well.
+- If you fix a blocking finding, rerun verify. For features, bug fixes and refactors, send the corrected diff to a fresh reviewer and follow the [after-review rules](references/delivery.md#after-review) through handoff.
 - You own every subagent's output: read its diff or report and write your own summary.
 
 ## Writing the report
 
 Write it, and any docs, PR description, or commit message, per the `unslop` skill. Short declarative sentences. Lead with what changed for the user. Label each claim: measured (with evidence), inferred, or guess. Never hand the user a check you could have run.
 
-**The verify result you report must come from a run after your last edit**, including edits to CHECKLIST.md, CHANGELOG, and docs. Changed anything after the last run? Run verify again before reporting.
+Report which snapshot verify covered. For features, bug fixes and refactors, follow the [after-review rules](references/delivery.md#after-review) and include the [field observation](references/delivery.md#field-observations). Other playbooks require verify after the last edit, including docs and checklist changes.
 
 Follow the selected playbook's report and stopping conditions. For a delivered software change include the applicable items below.
 

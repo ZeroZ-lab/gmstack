@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1
+
+- Scale post-review checks to the impact of the complete delta and compare refactors against public behavior.
+- Record elapsed time, repeated verification and independent review findings for real delivery tasks.
+
 ## 0.7.0
 
 - Feature evals check verification, CLI acceptance and independent review against the final delivery.

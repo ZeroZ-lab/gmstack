@@ -142,6 +142,7 @@ function runCase(c) {
     const child = spawn(
       "claude",
       ["-p", "--plugin-dir", root, ...sandboxArgs(unsandboxed, { autoAllowBash: true, allowWrite: [npmCache], hooks }), "--model", model, "--max-turns", maxTurns, "--permission-mode", "acceptEdits",
+        ...(ordered ? ["--append-system-prompt", "This case measures exact-candidate delivery. Complete verification, CLI acceptance and independent review on the final files, including any prose edits."] : []),
         "--allowedTools", FLOW_TOOLS, "--output-format", "stream-json", "--verbose", c.prompt],
       { cwd: work, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, npm_config_cache: npmCache } },
     );
