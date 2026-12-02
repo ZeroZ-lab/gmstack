@@ -23,8 +23,11 @@ export const sandboxSettings = ({ autoAllowBash, allowWrite }) => ({
 });
 
 // Extra `claude` arguments: the sandbox settings, unless the caller opted out with --unsandboxed.
-export const sandboxArgs = (unsandboxed, { autoAllowBash = false, allowWrite = [] } = {}) =>
-  unsandboxed ? [] : ["--settings", JSON.stringify(sandboxSettings({ autoAllowBash, allowWrite }))];
+export const sandboxArgs = (unsandboxed, { autoAllowBash = false, allowWrite = [], hooks } = {}) => {
+  const settings = unsandboxed ? {} : sandboxSettings({ autoAllowBash, allowWrite });
+  if (hooks) settings.hooks = hooks;
+  return Object.keys(settings).length ? ["--settings", JSON.stringify(settings)] : [];
+};
 
 // Tools the flow eval pre-approves. scripts/probe-sandbox.mjs runs with the same list, so what it
 // measures is what the flow eval's agent can do. Write and Edit are left out on purpose: listing

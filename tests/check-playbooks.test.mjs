@@ -42,24 +42,23 @@ test("with no project changes, --show reproduces each bundled playbook", () => {
   }
 });
 
-test("feature finishes delivery edits before verifying, exercising and reviewing the change", () => {
-  const steps = resolvePlaybook(run(), "feature").split("\n").filter(line => /^\d+\. /.test(line));
-  const anchors = [
-    "Update docs",
-    "update CHECKLIST.md",
-    "Run the `deslop` skill",
-    "Run the `verify` skill.",
-    "Run the program on the real surface",
-    "Independent review with",
-    "Fix blocking findings",
-  ];
-  let previous = -1;
-  for (const anchor of anchors) {
-    const index = steps.findIndex(line => line.includes(anchor));
-    assert.ok(index > previous, `${anchor} missing or out of order`);
-    previous = index;
-  }
-});
+const deliveryStages = {
+  feature: ["Update docs", "update CHECKLIST.md", "Run the `deslop` skill", "Run the `verify` skill.",
+    "Run the program on the real surface", "Independent review with", "Fix blocking findings"],
+  "bug-fix": ["Record:", "Invoke the `deslop` skill", "Rerun the regression test and the original", "Independent review with"],
+  refactor: ["as the **baseline**", "Record:", "Run the `deslop` skill", "Every step that passed in the baseline", "Independent review with"],
+};
+for (const [name, stages] of Object.entries(deliveryStages)) {
+  test(`${name} reviews the final delivery after its behavioral checks`, () => {
+    const steps = resolvePlaybook(run(), name).split("\n").filter(line => /^\d+\. /.test(line));
+    let previous = -1;
+    for (const stage of stages) {
+      const index = steps.findIndex(line => line.includes(stage));
+      assert.ok(index > previous, `${stage} missing or out of order`);
+      previous = index;
+    }
+  });
+}
 
 test("a valid extension applies Before, After, In, and Replace at the anchored steps", () => {
   const r = run({

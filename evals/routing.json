@@ -1,5 +1,5 @@
 {
-  "description": "Routing eval: prompts never name a skill. 'expect' is one or more alternatives separated by '|'; any alternative passing passes the case. An alternative is one or more conditions joined by '&', all of which must hold: a playbook name (gm invoked and that playbook read, as its file or via check-playbooks --show), 'skill:<name>' (that gmstack skill invoked, directly or via gm), 'show:<name>' (check-playbooks.mjs --show <name> was run), 'say:<regex>' (some assistant text matches, case-insensitive), or 'direct' (no gmstack skill invoked). 'overlay' names a folder under evals/overlays/ copied over the fixture.",
+  "description": "Routing eval: prompts never name a skill. 'expect' is one or more alternatives separated by '|'; any alternative passing passes the case. An alternative is one or more conditions joined by '&', all of which must hold: a playbook name (gm invoked and that playbook read, as its file or via check-playbooks --show), 'skill:<name>' (that gmstack skill invoked, directly or via gm), 'show:<name>' (check-playbooks.mjs --show <name> was run), 'say:<regex>' (some assistant text matches, case-insensitive), or 'direct' (no gmstack skill invoked). 'overlay' names a folder under evals/overlays/ copied over the fixture. lookup:<path> requires a direct Read of the fixture file without invoking a skill or creating a task list.",
   "cases": [
     {
       "id": "feature",
@@ -24,6 +24,12 @@
       "fixture": "project",
       "expect": "investigation",
       "prompt": "Why does tinycalc reject `1e3`? Where in the code is that decided?"
+    },
+    {
+      "id": "single-source-lookup",
+      "fixture": "project",
+      "expect": "lookup:package.json&say:package\\.json&say:\\bversion\\b",
+      "prompt": "Which manifest and field declare the package version in this checkout? Cite the source."
     },
     {
       "id": "prototype",

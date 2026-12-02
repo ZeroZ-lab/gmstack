@@ -17,6 +17,7 @@
 //
 // Exit code: 0 when every step of every case passed, 1 otherwise, 3 when a case was cut short
 // (usage limit, API error, timeout) and so could not be scored. Needs `claude` and `git`.
+import { deliveryHooks, finalDelivery } from "./eval-delivery.mjs";
 import { sandboxArgs, FLOW_TOOLS } from "./eval-sandbox.mjs";
 import { readFileSync, mkdtempSync, mkdirSync, cpSync, rmSync, writeFileSync } from "node:fs";
 import { spawn, execFileSync } from "node:child_process";
@@ -98,6 +99,7 @@ function evidence(out) {
 // How many times a marker was seen. "!<marker>" inverts it: 1 when the marker was never seen.
 function count(m, ev, changed) {
   if (m.startsWith("!")) return count(m.slice(1), ev, changed) ? 0 : 1;
+  if (m === "final-delivery") return Number(ev.finalDelivery);
   if (m === "agent") return ev.agents;
   const [kind, ...rest] = m.split(":");
   const arg = rest.join(":");
@@ -133,10 +135,13 @@ function runCase(c) {
     } catch (e) {
       if (c.setup || c.wip) { rmSync(work, { recursive: true, force: true }); return done({ id: c.id, steps: c.steps.map((s) => ({ id: s.id, pass: false })), exit: null, minutes: "0", stop: `setup failed: ${e.message.split("\n")[0]}`, changed: [] }); }
     }
+    const log = join(outDir, c.id + ".delivery.jsonl");
+    const ordered = c.steps.some(step => step.any.includes("final-delivery"));
+    const hooks = ordered ? deliveryHooks(work, log) : undefined;
     const started = Date.now();
     const child = spawn(
       "claude",
-      ["-p", "--plugin-dir", root, ...sandboxArgs(unsandboxed, { autoAllowBash: true, allowWrite: [npmCache] }), "--model", model, "--max-turns", maxTurns, "--permission-mode", "acceptEdits",
+      ["-p", "--plugin-dir", root, ...sandboxArgs(unsandboxed, { autoAllowBash: true, allowWrite: [npmCache], hooks }), "--model", model, "--max-turns", maxTurns, "--permission-mode", "acceptEdits",
         "--allowedTools", FLOW_TOOLS, "--output-format", "stream-json", "--verbose", c.prompt],
       { cwd: work, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, npm_config_cache: npmCache } },
     );
@@ -148,6 +153,7 @@ function runCase(c) {
       clearTimeout(timer);
       writeFileSync(join(outDir, `${c.id.replace("#", "-")}.jsonl`), out);
       const ev = evidence(out);
+      ev.finalDelivery = ordered && finalDelivery(log, work);
       let changed = new Set();
       try { changed = changedFiles(work, startHead); } catch {}
       const steps = c.steps.map((s) => ({ id: s.id, pass: stepPasses(s, ev, changed) }));

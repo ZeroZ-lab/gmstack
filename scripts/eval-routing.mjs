@@ -17,7 +17,7 @@
 // Exit code: 0 when every case passes, 1 otherwise, 3 when a case was cut short (usage limit,
 // API error, crash) and so could not be scored. Needs the `claude` CLI on PATH.
 import { sandboxArgs } from "./eval-sandbox.mjs";
-import { readFileSync, mkdtempSync, cpSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, mkdtempSync, cpSync, rmSync, writeFileSync, mkdirSync, realpathSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, resolve, dirname } from "node:path";
@@ -58,7 +58,7 @@ const outDir = mkdtempSync(join(tmpdir(), "gmstack-eval-"));
 
 function runCase(c) {
   return new Promise((done) => {
-    const work = mkdtempSync(join(tmpdir(), `gmstack-case-${c.id}-`));
+    const work = realpathSync(mkdtempSync(join(tmpdir(), `gmstack-case-${c.id}-`)));
     if (c.fixture === "project") cpSync(fixture, work, { recursive: true });
     if (c.overlay) cpSync(join(root, "evals/overlays", c.overlay), work, { recursive: true });
     const child = spawn(
@@ -75,14 +75,26 @@ function runCase(c) {
       const skills = new Set();
       const playbooks = new Set();
       const shown = new Set();
+      const reads = new Set();
+      const requestedReads = new Map();
+      let usedTaskList = false;
       let said = "";
       for (const line of out.split("\n")) {
         let msg;
         try { msg = JSON.parse(line); } catch { continue; }
         for (const block of msg?.message?.content ?? []) {
           if (msg.type === "assistant" && block.type === "text") said += block.text + "\n";
+          if (block.type === "tool_result" && !block.is_error && requestedReads.has(block.tool_use_id)) {
+            reads.add(requestedReads.get(block.tool_use_id));
+          }
           if (block.type !== "tool_use") continue;
           const input = block.input ?? {};
+          if (["TaskCreate", "TodoWrite", "TaskList"].includes(block.name)) usedTaskList = true;
+          if (block.name === "Read" && typeof input.file_path === "string") {
+            if (block.id) requestedReads.set(block.id, resolve(work, input.file_path));
+            const skill = input.file_path.match(/skills\/([a-z-]+)\/SKILL\.md$/);
+            if (skill) skills.add(skill[1]);
+          }
           if (block.name === "Skill" && typeof input.skill === "string") {
             skills.add(input.skill.replace(/^gmstack:/, ""));
           }
@@ -96,6 +108,7 @@ function runCase(c) {
       rmSync(work, { recursive: true, force: true });
       const meets = (e) =>
         e === "direct" ? skills.size === 0
+        : e.startsWith("lookup:") ? skills.size === 0 && !playbooks.size && !usedTaskList && reads.has(resolve(work, e.slice(7)))
         : e.startsWith("skill:") ? skills.has(e.slice(6))
         : e.startsWith("show:") ? shown.has(e.slice(5))
         : e.startsWith("say:") ? new RegExp(e.slice(4), "i").test(said)

@@ -24,6 +24,8 @@ Playbooks live in `skills/gm/playbooks/`; the index in [skills/gm/references/pla
 
 A SessionStart hook tells Claude to use `gm` for multi-file changes, design choices, bugs with unknown causes, reviews, refactors, investigations, prototypes, and pause/resume, so you can describe the task without naming a skill. In a repo with `CHECKLIST.md`, it also notes that the repo is managed by gmstack, and it lists any project playbooks (below) with their `when` lines.
 
+For a read-only lookup with one authoritative source, read it and cite the field or line. Questions about causes, runtime behavior or conflicting sources use the investigation playbook.
+
 It is on by default. To turn it off:
 
 | Scope | How |
@@ -139,7 +141,7 @@ Routing eval: runs each prompt in [evals/routing.json](evals/routing.json) throu
 node scripts/eval-flow.mjs --fixture /path/to/a/gmstack-managed/git/repo
 ```
 
-Flow eval: runs whole tasks from [evals/flow.json](evals/flow.json) on a throwaway copy of the fixture, with edits allowed, and checks one marker per playbook step (tdd invoked, verify run, a reviewer subagent spawned, CHECKLIST.md changed, no source file touched, and so on). Every playbook has at least one case; `init` starts from an empty repo, and the handoff cases plant uncommitted work or a saved note. It prints each case's completion rate. Slow: several minutes and real tokens per case. The agent's Bash runs inside Claude Code's sandbox ([scripts/eval-sandbox.mjs](scripts/eval-sandbox.mjs)): it can write only to the throwaway copy, a temp dir, and a per-eval npm cache, reach only the npm registry, and never retry outside the sandbox; `sudo`, `brew`, global installs, and `git push` are denied outright. The run fails at startup if the sandbox can't start. macOS needs nothing extra; Linux needs `bubblewrap` and `socat`. Both evals take `--unsandboxed` to turn it off (native Windows has no sandbox).
+Flow eval: runs whole tasks from [evals/flow.json](evals/flow.json) on a throwaway copy of the fixture, with edits allowed, and checks one marker per playbook step (tdd invoked, verify run, a reviewer subagent spawned, CHECKLIST.md changed, no source file touched, and so on). Every playbook has at least one case; `init` starts from an empty repo, and the handoff cases plant uncommitted work or a saved note. For feature cases it also compares working-tree content at the start and end of verification, CLI acceptance, and independent review with the final delivery. The tinycalc fixture uses foreground calls: `npm run verify` or `scripts/verify.sh`, then a direct `tinycalc`, `node dist/cli.js`, or `npm start --` invocation with `--json` and integer operands, then a fresh reviewer in the same checkout returning an APPROVE verdict. The eval reports missing or unrecognized evidence as a failed step. It prints each case's completion rate. Slow: several minutes and real tokens per case. The agent's Bash runs inside Claude Code's sandbox ([scripts/eval-sandbox.mjs](scripts/eval-sandbox.mjs)): it can write only to the throwaway copy, a temp dir, and a per-eval npm cache, reach only the npm registry, and never retry outside the sandbox; `sudo`, `brew`, global installs, and `git push` are denied outright. The run fails at startup if the sandbox can't start. macOS needs nothing extra; Linux needs `bubblewrap` and `socat`. Both evals take `--unsandboxed` to turn it off (native Windows has no sandbox).
 
 ```bash
 node scripts/probe-sandbox.mjs

@@ -150,7 +150,7 @@ if (existsSync(join(root, "evals/routing.json"))) {
       overlayOk(c, "evals/routing.json");
       for (const alt of c.expect.split(/\|(?![^(]*\))/)) for (const cond of alt.split("&")) {
         const [kind, ...rest] = cond.split(":");
-        if (cond === "direct" || kind === "show" || kind === "say") continue;
+        if (cond === "direct" || kind === "show" || kind === "say" || kind === "lookup") continue;
         if (kind === "skill") nameOk("evals/routing.json", c.id, "skill", rest.join(":"));
         else if (!bundled.has(cond)) fail(`evals/routing.json: case ${c.id} expects unknown playbook "${cond}"`);
       }
@@ -165,7 +165,7 @@ if (existsSync(join(root, "evals/flow.json"))) {
       for (const step of c.steps) if (step.min !== undefined && !(Number.isInteger(step.min) && step.min > 0)) fail(`evals/flow.json: case ${c.id} step ${step.id} min must be a positive integer`);
       for (const step of c.steps) for (const m of step.any) {
         const [kind, ...rest] = m.replace(/^!/, "").split(":");
-        if (m.replace(/^!/, "") === "agent") continue;
+        if (["agent", "final-delivery"].includes(m.replace(/^!/, ""))) continue;
         if (!["skill", "read", "wrote", "bash", "changed", "tool"].includes(kind)) fail(`evals/flow.json: case ${c.id} step ${step.id} has unknown marker "${m}"`);
         else if (kind === "skill") nameOk("evals/flow.json", c.id, "skill", rest.join(":"));
         else if (kind === "tool") continue;
