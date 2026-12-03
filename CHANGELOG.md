@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.3
+
+- The default loop and standard release check verify and review the finished delivery, including checklist edits.
+- Bug-fix and refactor flow evaluations require successful verification, CLI evidence from the starting and final snapshots, and independent approval of the final delivery.
+- A failed refactor baseline verification invalidates its earlier pass. Verify the baseline successfully again before collecting final delivery evidence.
+
 ## 0.7.2
 
 - Feature, bug-fix and refactor workflows now check the cleanup verification log before repeating full verification. Delivery reports record the duration and cause of each repeat.

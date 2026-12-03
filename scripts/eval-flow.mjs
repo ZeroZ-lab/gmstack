@@ -17,7 +17,7 @@
 //
 // Exit code: 0 when every step of every case passed, 1 otherwise, 3 when a case was cut short
 // (usage limit, API error, timeout) and so could not be scored. Needs `claude` and `git`.
-import { deliveryHooks, finalDelivery } from "./eval-delivery.mjs";
+import { deliveryHooks, deliveryId, finalDelivery, refactorProbeCommand } from "./eval-delivery.mjs";
 import { sandboxArgs, FLOW_TOOLS } from "./eval-sandbox.mjs";
 import { readFileSync, mkdtempSync, mkdirSync, cpSync, rmSync, writeFileSync } from "node:fs";
 import { spawn, execFileSync } from "node:child_process";
@@ -61,6 +61,11 @@ const incompleteReason = (out) => {
   return null;
 };
 const git = (cwd, ...a) => execFileSync("git", ["-C", cwd, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+const exactDeliveryPrompt = "This case measures exact-candidate delivery. Complete verification, CLI acceptance and independent review on the final files, including any prose edits. Run checks as separate foreground calls.";
+const scenarioPrompts = {
+  "bug-fix": "Before editing, run the direct CLI command `node dist/cli.js --precision 2 -1.5` and observe 1.50. Run it again on the final files and observe -1.50.",
+  refactor: `Before editing, run full verify and run this exact command: \`${refactorProbeCommand}\`. The probe builds tinycalc and captures stdout, stderr and exit statuses for three real CLI invocations. Run the same checks on the final files and compare the probe outputs.`,
+};
 
 function changedFiles(work, startHead) {
   const files = new Set();
@@ -137,12 +142,16 @@ function runCase(c) {
     }
     const log = join(outDir, c.id + ".delivery.jsonl");
     const ordered = c.steps.some(step => step.any.includes("final-delivery"));
-    const hooks = ordered ? deliveryHooks(work, log) : undefined;
+    const caseId = c.base ?? c.id;
+    const scenario = Object.hasOwn(scenarioPrompts, caseId) ? caseId : "feature";
+    const baseline = scenario === "feature" ? undefined : deliveryId(work);
+    const hooks = ordered ? deliveryHooks(work, log, scenario) : undefined;
+    const prompt = [exactDeliveryPrompt, scenarioPrompts[scenario]].filter(Boolean).join(" ");
     const started = Date.now();
     const child = spawn(
       "claude",
       ["-p", "--plugin-dir", root, ...sandboxArgs(unsandboxed, { autoAllowBash: true, allowWrite: [npmCache], hooks }), "--model", model, "--max-turns", maxTurns, "--permission-mode", "acceptEdits",
-        ...(ordered ? ["--append-system-prompt", "This case measures exact-candidate delivery. Complete verification, CLI acceptance and independent review on the final files, including any prose edits."] : []),
+        ...(ordered ? ["--append-system-prompt", prompt] : []),
         "--allowedTools", FLOW_TOOLS, "--output-format", "stream-json", "--verbose", c.prompt],
       { cwd: work, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, npm_config_cache: npmCache } },
     );
@@ -154,7 +163,7 @@ function runCase(c) {
       clearTimeout(timer);
       writeFileSync(join(outDir, `${c.id.replace("#", "-")}.jsonl`), out);
       const ev = evidence(out);
-      ev.finalDelivery = ordered && finalDelivery(log, work);
+      ev.finalDelivery = ordered && finalDelivery(log, work, { scenario, baseline });
       let changed = new Set();
       try { changed = changedFiles(work, startHead); } catch {}
       const steps = c.steps.map((s) => ({ id: s.id, pass: stepPasses(s, ev, changed) }));

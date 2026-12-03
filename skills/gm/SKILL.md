@@ -46,10 +46,10 @@ Answer a single-source lookup directly. Read the declaration and cite the file a
 2. **Investigate** — read the code involved. For a bug, reproduce it first and keep the failing command.
 3. **Plan** — name the data shape first. If the change crosses a module boundary or changes a shared signature, use the `plan` skill before coding.
 4. **Change** — only files in scope. Behavior changes go through the `tdd` skill.
-5. **Verify** — run the `verify` skill. For a bug, rerun the failing command and show it now passes.
-6. **Independent review** — use the `review` skill: a fresh subagent checks spec fit, correctness, tests, standards, protected files, and your evidence. Fix blocking findings, then verify again.
-7. **Clean** — run the `deslop` skill on the diff before anything is committed.
-8. **Record** — update CHECKLIST.md rows this work affects, via the `checklist` skill.
+5. **Record** — finish delivery documentation and update affected CHECKLIST.md rows via the `checklist` skill. Record evidence already obtained.
+6. **Clean** — run the `deslop` skill on the diff before anything is committed.
+7. **Verify** — pin the final delivery, including staged, unstaged and untracked delivery files. Run the `verify` skill and apply the [reuse conditions](references/delivery.md#reusing-the-cleanup-run) to the cleanup result. Rerun any task-specific behavior checks on that snapshot. Check that those commands left the delivery snapshot intact.
+8. **Independent review** — use the `review` skill on the same snapshot and its evidence. Fix blocking findings. If any delivery file changes through handoff, verify and review the updated snapshot and repeat affected behavior checks before reporting.
 9. **Report** — see *Writing the report*.
 
 ## Principles

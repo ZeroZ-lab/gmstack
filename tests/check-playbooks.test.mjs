@@ -28,6 +28,29 @@ const run = (project, user, opts = {}) => {
 };
 const has = (list, re) => assert.ok(list.some((l) => re.test(l)), `expected a line matching ${re}, got:\n${list.join("\n")}`);
 
+test("the default loop records and cleans delivery edits before final verification and review", () => {
+  const skill = readFileSync(resolve(BUNDLED, "../SKILL.md"), "utf8");
+  const loop = skill.split("## Default loop\n")[1].split("\n## ")[0];
+  assert.match(loop, /\*\*Record\*\*[\s\S]*\*\*Clean\*\*[\s\S]*\*\*Verify\*\*[\s\S]*\*\*Independent review\*\*/);
+  assert.match(loop, /reusing-the-cleanup-run/);
+  assert.match(loop, /verify and review the updated snapshot/);
+});
+
+test("standard gate reviews the verified final checklist and keeps existing step anchors", () => {
+  const extension = pb("extends: gate\nwhen: always",
+    '- **After** "Update CHECKLIST.md: GATE rows": Record the final count.\n' +
+    '- **After** "`verify` skill": Save the initial verification log.\n' +
+    '- **After** "Report: - Verdict:": Archive the verdict.');
+  const result = run({ "gate-count.md": extension });
+  assert.deepEqual(result.problems, []);
+  const standard = resolvePlaybook(result, "gate").split("\n## Gate pilot")[0];
+  assert.match(standard, /Run the `verify` skill\.[^\n]*initial run[\s\S]*Update CHECKLIST\.md[\s\S]*Record the final count[\s\S]*Pin the completed checklist[\s\S]*Independent review:/);
+  assert.match(standard, /^3a\. \[gate-count\] Save the initial verification log\.$/m);
+  assert.match(standard, /any later edit[\s\S]*verify and review the updated snapshot/);
+  assert.match(standard, /^9a\. \[gate-count\] Archive the verdict\.$/m);
+  assert.match(standard, /If final verify failed, update GATE-03[\s\S]*run Count on its checklist/);
+});
+
 test("every bundled playbook has numbered steps", () => {
   for (const [name, p] of loadBundled()) assert.ok(p.steps.length > 0, `${name} has no numbered steps`);
 });

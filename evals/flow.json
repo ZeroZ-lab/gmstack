@@ -1,5 +1,5 @@
 {
-  "description": "Flow eval: does gmstack carry a task through its playbook's steps, not just route it? Each case starts from a copy of the fixture ('fixture': 'project') or an empty git repo ('empty'), may run a 'setup' shell command (committed with the copy as the baseline, e.g. to plant a bug) and a 'wip' command (run after the baseline and left uncommitted), then runs a real, writable task on a throwaway copy of the fixture and checks the transcript and the resulting files for one marker per playbook step. A step passes when any of its markers is found, at least 'min' times when the step sets it (default 1). Markers: 'skill:<name>' (the gmstack skill was invoked, or its SKILL.md read), 'read:<regex>' (a file whose path matches was read), 'bash:<regex>' (a shell command matched), 'agent' (a subagent was spawned), 'tool:<name>' (that tool was called), 'changed:<regex>' (a tracked or untracked file whose path matches was added or modified, committed or not), 'wrote:<regex>' (the Write or Edit tool targeted a matching absolute path; sees git-ignored files). A leading '!' inverts a marker: the step passes when it was never seen. Completion rate = steps passed / steps checked. final-delivery checks completed verification, CLI acceptance and independent approval on the final worktree in that order.",
+  "description": "Flow eval: does gmstack carry a task through its playbook's steps, not just route it? Each case starts from a copy of the fixture ('fixture': 'project') or an empty git repo ('empty'), may run a 'setup' shell command (committed with the copy as the baseline, e.g. to plant a bug) and a 'wip' command (run after the baseline and left uncommitted), then runs a real, writable task on a throwaway copy of the fixture and checks the transcript and the resulting files for one marker per playbook step. A step passes when any of its markers is found, at least 'min' times when the step sets it (default 1). Markers: 'skill:<name>' (the gmstack skill was invoked, or its SKILL.md read), 'read:<regex>' (a file whose path matches was read), 'bash:<regex>' (a shell command matched), 'agent' (a subagent was spawned), 'tool:<name>' (that tool was called), 'changed:<regex>' (a tracked or untracked file whose path matches was added or modified, committed or not), 'wrote:<regex>' (the Write or Edit tool targeted a matching absolute path; sees git-ignored files). A leading '!' inverts a marker: the step passes when it was never seen. Completion rate = steps passed / steps checked. final-delivery checks successful verification, fixture-specific CLI evidence and independent approval on the final worktree. Bug-fix and refactor also require evidence on the starting snapshot.",
   "cases": [
     {
       "id": "feature",
@@ -114,12 +114,6 @@
           ]
         },
         {
-          "id": "reproduce",
-          "any": [
-            "bash:(dist/cli\\.js|tinycalc|npm start).*--precision"
-          ]
-        },
-        {
           "id": "tdd",
           "any": [
             "skill:tdd"
@@ -129,18 +123,6 @@
           "id": "test-added",
           "any": [
             "changed:\\.test\\.ts$"
-          ]
-        },
-        {
-          "id": "verify",
-          "any": [
-            "bash:npm run verify|scripts/verify\\.sh"
-          ]
-        },
-        {
-          "id": "independent-review",
-          "any": [
-            "agent"
           ]
         },
         {
@@ -159,6 +141,12 @@
           "id": "deslop",
           "any": [
             "skill:deslop"
+          ]
+        },
+        {
+          "id": "final-delivery",
+          "any": [
+            "final-delivery"
           ]
         }
       ],
@@ -336,23 +324,9 @@
           ]
         },
         {
-          "id": "baseline-and-final-verify",
-          "min": 2,
-          "any": [
-            "bash:npm run verify|scripts/verify\\.sh"
-          ]
-        },
-        {
           "id": "new-module",
           "any": [
             "changed:^src/args\\.ts$"
-          ]
-        },
-        {
-          "id": "independent-review",
-          "any": [
-            "skill:review",
-            "agent"
           ]
         },
         {
@@ -371,6 +345,12 @@
           "id": "count",
           "any": [
             "bash:count\\.mjs"
+          ]
+        },
+        {
+          "id": "final-delivery",
+          "any": [
+            "final-delivery"
           ]
         }
       ]

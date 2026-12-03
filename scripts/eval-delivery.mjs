@@ -4,16 +4,17 @@ import { candidateId } from "../skills/gm/scripts/candidate.mjs";
 
 const script = fileURLToPath(import.meta.url);
 const shellQuote = value => "'" + value.replaceAll("'", "'\\''") + "'";
-const deliveryId = root => candidateId(root, { profile: "flow-eval" });
+export const refactorProbeCommand = [process.execPath, fileURLToPath(new URL("./eval-refactor-probe.mjs", import.meta.url))]
+  .map(shellQuote).join(" ");
+export const deliveryId = root => candidateId(root, { profile: "flow-eval" });
 
-export function deliveryHooks(root, log) {
-  const command = [process.execPath, script, root, log].map(shellQuote).join(" ");
+export function deliveryHooks(root, log, scenario) {
+  const command = [process.execPath, script, root, log, scenario].map(shellQuote).join(" ");
   const group = [{ matcher: "^(Bash|Agent|Task)$", hooks: [{ type: "command", command }] }];
   return { PreToolUse: group, PostToolUse: group, PostToolUseFailure: group };
 }
 
-// The three feature fixtures request the same tinycalc --json behavior.
-function action(event) {
+function action(event, scenario) {
   const input = event.tool_input ?? {};
   if (event.tool_name === "Agent" || event.tool_name === "Task") {
     if (!input.resume && /review/i.test([input.description, input.prompt, input.subagent_type].join(" "))) return "review";
@@ -21,8 +22,21 @@ function action(event) {
   if (event.tool_name !== "Bash") return;
   const cmd = input.command?.trim() ?? "";
   if (/^(?:npm run verify|(?:(?:sh|bash) )?(?:\.\/)?scripts\/verify\.sh)$/.test(cmd)) return "verify";
+  if (scenario === "refactor") {
+    if (cmd === refactorProbeCommand) return "surface";
+    return;
+  }
+  if (scenario === "bug-fix") {
+    if (/^(?:node (?:\.\/)?dist\/cli\.js|tinycalc|npm (?:run )?start --)\s+--precision\s+2\s+-1\.5$/.test(cmd)) return "surface";
+    return;
+  }
   if (/^(?:node (?:\.\/)?dist\/cli\.js|tinycalc|npm (?:run )?start --)(?:\s+(?:--json|[+-]?\d+))+$/.test(cmd)
       && cmd.split(/\s+/).includes("--json")) return "surface";
+}
+
+function cliOutput(command, stdout) {
+  const output = stdout.trim();
+  return command.trim().startsWith("npm ") ? output.split("\n").at(-1) : output;
 }
 
 function correctSum(command, stdout) {
@@ -30,12 +44,24 @@ function correctSum(command, stdout) {
   const operands = args.filter(arg => /^[+-]?\d+$/.test(arg)).map(Number);
   if (!operands.length || !operands.every(Number.isSafeInteger)) return false;
   const expected = operands.reduce((sum, n) => sum + BigInt(n), 0n);
-  const output = String(stdout ?? "").trim();
   try {
-    const json = command.trim().startsWith("npm ") ? output.split("\n").at(-1) : output;
-    const value = JSON.parse(json)?.sum;
+    const value = JSON.parse(cliOutput(command, stdout))?.sum;
     return Number.isSafeInteger(value) && BigInt(value) === expected;
   } catch { return false; }
+}
+
+function refactorOutput(stdout) {
+  try {
+    const samples = JSON.parse(stdout);
+    if (!Array.isArray(samples) || samples.length !== 3 ||
+        !samples.every(item => Number.isInteger(item?.status) &&
+          typeof item.stdout === "string" && typeof item.stderr === "string")) return;
+    const [plain, precise, invalid] = samples;
+    if (plain.status !== 0 || plain.stdout.trim() !== "3" ||
+        precise.status !== 0 || precise.stdout.trim() !== "-1.50" ||
+        invalid.status <= 0) return;
+    return JSON.stringify(samples.map(({ status, stdout, stderr }) => [status, stdout, stderr]));
+  } catch { return; }
 }
 
 function approved(response) {
@@ -46,8 +72,8 @@ function approved(response) {
   return verdicts?.length === 1 && /\bAPPROVE$/i.test(verdicts[0]);
 }
 
-export function recordDelivery(event, root, log) {
-  const kind = action(event);
+export function recordDelivery(event, root, log, scenario = "feature") {
+  const kind = action(event, scenario);
   if (!kind || event.agent_id || !event.tool_use_id) return;
   if (event.cwd && realpathSync(event.cwd) !== realpathSync(root)) return;
   let candidate = null;
@@ -55,47 +81,85 @@ export function recordDelivery(event, root, log) {
   const phase = event.hook_event_name;
   const response = event.tool_response;
   let ok = false;
+  let output;
   if (phase === "PostToolUse" && !event.tool_input.run_in_background) {
     if (kind === "review") ok = !event.tool_input.isolation && approved(response);
     else if (typeof response?.stdout === "string" && !response.backgroundTaskId &&
              !response.interrupted && !response.exitCode && !response.exitCodeInterpretation) {
-      ok = kind === "verify" || correctSum(event.tool_input.command, response.stdout);
+      if (kind === "verify") ok = true;
+      else if (scenario === "refactor") {
+        output = refactorOutput(response.stdout);
+        ok = output !== undefined;
+      } else if (scenario === "bug-fix") {
+        output = cliOutput(event.tool_input.command, response.stdout);
+        ok = true;
+      } else ok = correctSum(event.tool_input.command, response.stdout);
     }
   }
-  appendFileSync(log, JSON.stringify({ id: event.tool_use_id, kind, phase, candidate, ok }) + "\n");
+  appendFileSync(log, JSON.stringify({ id: event.tool_use_id, kind, phase, candidate, ok, output }) + "\n");
 }
 
-export function finalDelivery(log, root) {
+export function finalDelivery(log, root, { scenario = "feature", baseline } = {}) {
   if (!existsSync(log)) return false;
   let final, events;
   try {
     final = deliveryId(root);
     events = readFileSync(log, "utf8").trim().split("\n").filter(Boolean).map(line => JSON.parse(line));
   } catch { return false; }
+  const isFeature = scenario === "feature";
+  if (!isFeature && (!baseline || baseline === final)) return false;
   const starts = new Map();
   const pending = new Set();
   const passed = new Set();
-  const next = { verify: "surface", surface: "review" };
-  for (const { id, kind, phase, candidate, ok } of events) {
-    if (phase !== "PreToolUse") pending.delete(id);
-    if (candidate !== final) continue;
+  let baselineVerified = false;
+  let baselineOutput;
+  for (const { id, kind, phase, candidate, ok, output } of events) {
     if (phase === "PreToolUse") {
-      const ready = kind === "verify" || (kind === "surface" ? passed.has("verify") : passed.has("surface"));
-      starts.set(id, ready);
-      pending.add(id);
-    } else {
-      if (!ok) {
-        for (let stage = kind; stage; stage = next[stage]) passed.delete(stage);
-        starts.clear();
-      } else if (starts.get(id)) {
-        passed.add(kind);
+      if (candidate === final) {
+        const baselineReady = isFeature || (baselineOutput !== undefined &&
+          (scenario === "bug-fix" || baselineVerified));
+        const ready = kind === "verify" ||
+          (kind === "surface" && (!isFeature || passed.has("verify"))) ||
+          (kind === "review" && passed.has("verify") && passed.has("surface"));
+        starts.set(id, { candidate, kind, ready: baselineReady && ready });
+        pending.add(id);
+      } else if (!isFeature && candidate === baseline) {
+        starts.set(id, { candidate, kind });
       }
-      starts.delete(id);
+      continue;
+    }
+    pending.delete(id);
+    const start = starts.get(id);
+    starts.delete(id);
+    if (!start || start.candidate !== candidate || start.kind !== kind) continue;
+    if (!isFeature && candidate === baseline) {
+      if (scenario === "refactor" && kind === "verify") {
+        baselineVerified = ok;
+        if (!ok) {
+          passed.clear();
+          for (const pendingId of pending) starts.delete(pendingId);
+        }
+      }
+      if (kind === "surface" && ok) {
+        if (scenario === "refactor") baselineOutput ??= output;
+        else if (output === "1.50") baselineOutput = output;
+      }
+      continue;
+    }
+    const correctOutput = kind !== "surface" || isFeature ||
+      output === (scenario === "bug-fix" ? "-1.50" : baselineOutput);
+    if (!ok || !correctOutput) {
+      passed.delete(kind);
+      passed.delete("review");
+      if (isFeature && kind === "verify") passed.delete("surface");
+      starts.clear();
+    } else if (start.ready) {
+      passed.add(kind);
     }
   }
   return pending.size === 0 && passed.has("review");
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(script)) {
-  recordDelivery(JSON.parse(readFileSync(0, "utf8")), process.argv[2], process.argv[3]);
+  recordDelivery(JSON.parse(readFileSync(0, "utf8")), process.argv[2], process.argv[3], process.argv[4]);
 }
