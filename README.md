@@ -12,9 +12,9 @@ Tell `/gmstack:gm` what you want. It routes the task to a playbook, runs it step
 | `init` | Creates or onboards a project under engineering checklist v1.2: tier (M/S/C), tags, skeleton, AGENTS.md, CHECKLIST.md, verify entry point, CI |
 | `checklist` | Owns CHECKLIST.md: statuses, evidence format, staleness rechecks, audits |
 | `verify` | Runs the project's single verify entry point and reports per-step PASS/FAIL/SKIPPED |
-| `plan` | Designs a change before coding: trace, two shapes, data shapes, interfaces, acceptance criteria, test-first tasks |
+| `plan` | Defines data, interfaces, acceptance criteria and test-first tasks. Compares alternatives when tradeoffs matter |
 | `tdd` | Seams first, then vertical slices: failing test → watch it fail for the right reason → minimal code → full suite green, with red/green evidence |
-| `review` | Independent review by a fresh subagent: spec, correctness, tests, standards, protected files, and whether the claimed evidence holds |
+| `review` | A fresh reviewer checks the diff and its evidence. Standalone review is read-only. The delivery workflow handles authorized fixes |
 | `deslop` | Removes AI code slop from the current diff before commit, behavior unchanged, verify after |
 | `unslop` | Edits prose (reports, docs, PRs, commits; English and Chinese) to remove AI writing patterns |
 
@@ -22,9 +22,11 @@ Playbooks live in `skills/gm/playbooks/`; the index in [skills/gm/references/pla
 
 ## Automatic routing
 
-A SessionStart hook tells Claude to use `gm` for multi-file changes, design choices, bugs with unknown causes, reviews, refactors, investigations, prototypes, and pause/resume, so you can describe the task without naming a skill. In a repo with `CHECKLIST.md`, it also notes that the repo is managed by gmstack, and it lists any project playbooks (below) with their `when` lines.
+A SessionStart hook tells Claude to use `gm` for multi-file changes, design choices, bug reports, reviews, refactors, investigations, prototypes, and pause/resume, so you can describe the task without naming a skill. In a repo with `CHECKLIST.md`, it also notes that the repo is managed by gmstack, and it lists any project playbooks (below) with their `when` lines.
 
-For a read-only lookup with one authoritative source, read it and cite the field or line. Questions about causes, runtime behavior or conflicting sources use the investigation playbook.
+For a lookup with one authoritative source, read it and cite the field or line. A request to diagnose a failure without edits goes to investigation. A request to fix the same failure goes to bug-fix and requires a reproduction. A standalone review ends with findings.
+
+The [execution rules](skills/gm/SKILL.md#execution) cover all playbooks. On hosts without Claude Code's task or skill tools, track numbered steps in the session and read the named skill files directly. Independent review still requires a fresh reviewer. The bundled live evaluation runners use Claude Code.
 
 It is on by default. To turn it off:
 
@@ -141,7 +143,7 @@ npm test
 node scripts/eval-routing.mjs --fixture /path/to/a/gmstack-managed/project
 ```
 
-Routing eval: runs each prompt in [evals/routing.json](evals/routing.json) through headless Claude Code with read-only tools and checks which skill and playbook it chose. Prompts never name a skill. Some cases add project playbooks from [evals/overlays/](evals/overlays/), including one with a broken anchor.
+Routing eval: runs each prompt in [evals/routing.json](evals/routing.json) through headless Claude Code with read-only tools and checks which skill and playbook it chose. English and Chinese prompts describe intent without requesting a skill by name. The grader checks the first successfully selected skill or playbook after routing, in request order. For extensions, use a standalone `node <path>/check-playbooks.mjs --show <name>` command. The grader checks its output and rejects ambiguous shell commands. Failed routing attempts cannot earn credit or qualify as a direct answer. Compare the Chinese diagnosis and fix cases with `--only zh-diagnosis,zh-fix`. Some cases add project playbooks from [evals/overlays/](evals/overlays/), including one with a broken anchor.
 
 ```bash
 node scripts/eval-flow.mjs --fixture /path/to/a/gmstack-managed/git/repo

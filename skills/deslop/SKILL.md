@@ -1,6 +1,6 @@
 ---
 name: deslop
-description: Remove AI code slop from the current change before commit (narrating comments, defensive checks for impossible states, swallowed errors, type-dodging casts, speculative options, debug leftovers) without changing behavior, then rerun verify. Use before committing, when asked to clean up or deslop a diff, or when a gmstack playbook reaches its pre-commit step.
+description: Clean up a code diff before commit without changing behavior, then verify it. Use for requested cleanup or a playbook cleanup step.
 ---
 
 # Deslop

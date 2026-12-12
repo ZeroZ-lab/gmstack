@@ -1,21 +1,21 @@
 ---
 name: review
-description: "Independent code review of a diff by a fresh subagent that did not write the change: spec fit, correctness, test quality, standards, protected verification files, and whether claimed evidence holds, with findings graded blocking / should-fix / nit and a verdict. Use when asked to review a branch, PR, or diff, or when a gmstack playbook reaches its independent-review step."
+description: Review a diff, commit, branch or PR with a fresh reviewer. Return findings and a verdict without changing files.
 ---
 
 # Review
 
-A review counts only if someone other than the author does it. This skill has two halves: how the **caller** briefs a reviewer, and how the **reviewer** works.
+Review is read-only for both caller and reviewer. Return findings and a verdict. Only a separately authorized change or a delivery playbook owns fixes.
 
 ## Caller: brief the reviewer
 
-1. **Pin the range.** Base and head: `git diff <base>...HEAD` for committed work, `git diff` / `git diff --cached` for uncommitted work. Confirm it is non-empty before dispatching.
+1. **Pin the range.** Compare the requested base and head for committed work. For a working tree use `git diff`, `git diff --cached` and `git ls-files --others --exclude-standard`. Include untracked delivery files in the review. Stop on a bad ref or an empty scope.
 2. **Find the spec**: the plan document, the acceptance criteria, the issue, or the PRD section. No spec → say so; the reviewer judges against the stated goal and a reasonable user's expectations.
 3. **Collect the evidence the author claims**: the verify report (command, exit code, log path), tdd red/green lines, manual runs.
-4. **Dispatch a fresh subagent** — never the one that wrote the change, never yourself. Give it: the goal, the range and diff command, the spec path, the evidence, and this instruction: *"Read `<absolute path to this skill>/SKILL.md` and follow the Reviewer section."* Pass paths, not pasted file contents. Asking for a gmstack review, or running a playbook with an independent-review step, is the request for this subagent: a general "don't spawn agents unless asked" rule does not cancel it. If spawning is truly unavailable, say so and label the result **not independent**.
+4. **Dispatch a fresh subagent** who did not write the change. Give it the goal, range, diff command, untracked paths, spec path and evidence. Ask it to read the Reviewer section of this skill by absolute path. If independent review is unavailable, record `BLOCKED: independent review`. Never substitute self-review.
 5. For a large or risky diff, dispatch two reviewers in parallel with separate axes — one for **spec + correctness**, one for **standards + tests** — and present their reports side by side without merging or reranking.
 6. **Wait for the verdict.** Never report while a review is running.
-7. **Rule on every finding**: fix it, or reject it with a reason. Fix blocking findings and rerun verify. For feature, bug-fix and refactor deliveries, use the [after-review rules](../gm/references/delivery.md#after-review) for re-review and any subsequent edits. For other reviews, send behavior-changing fixes to a fresh reviewer.
+7. **Account for every finding.** Report the requested scope (all severities by default). Explain disagreements that affect the verdict. End a standalone review here. Return findings to the calling workflow for any authorized fixes, verification and [re-review](../gm/references/delivery.md#after-review).
 
 ## Reviewer: how to review
 
@@ -41,6 +41,8 @@ Check, in this order:
 - **Nit** — style and polish. Never call a nit blocking.
 
 ### Report
+
+Use this format by default. If the user limits the report to specific severities, omit the other sections from the user-facing summary. Never turn a blocked review into approval.
 
 ```markdown
 ## Verdict

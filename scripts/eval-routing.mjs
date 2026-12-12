@@ -16,6 +16,7 @@
 //
 // Exit code: 0 when every case passes, 1 otherwise, 3 when a case was cut short (usage limit,
 // API error, crash) and so could not be scored. Needs the `claude` CLI on PATH.
+import { scoreRouting } from "./routing-score.mjs";
 import { sandboxArgs } from "./eval-sandbox.mjs";
 import { readFileSync, mkdtempSync, cpSync, rmSync, writeFileSync, mkdirSync, realpathSync } from "node:fs";
 import { spawn } from "node:child_process";
@@ -72,52 +73,9 @@ function runCase(c) {
     child.stderr.on("data", (d) => (out += d));
     child.on("close", () => {
       writeFileSync(join(outDir, `${c.id}.jsonl`), out);
-      const skills = new Set();
-      const playbooks = new Set();
-      const shown = new Set();
-      const reads = new Set();
-      const requestedReads = new Map();
-      let usedTaskList = false;
-      let said = "";
-      for (const line of out.split("\n")) {
-        let msg;
-        try { msg = JSON.parse(line); } catch { continue; }
-        for (const block of msg?.message?.content ?? []) {
-          if (msg.type === "assistant" && block.type === "text") said += block.text + "\n";
-          if (block.type === "tool_result" && !block.is_error && requestedReads.has(block.tool_use_id)) {
-            reads.add(requestedReads.get(block.tool_use_id));
-          }
-          if (block.type !== "tool_use") continue;
-          const input = block.input ?? {};
-          if (["TaskCreate", "TodoWrite", "TaskList"].includes(block.name)) usedTaskList = true;
-          if (block.name === "Read" && typeof input.file_path === "string") {
-            if (block.id) requestedReads.set(block.id, resolve(work, input.file_path));
-            const skill = input.file_path.match(/skills\/([a-z-]+)\/SKILL\.md$/);
-            if (skill) skills.add(skill[1]);
-          }
-          if (block.name === "Skill" && typeof input.skill === "string") {
-            skills.add(input.skill.replace(/^gmstack:/, ""));
-          }
-          const file = input.file_path ?? input.path ?? "";
-          const m = typeof file === "string" && file.match(/skills\/gm\/playbooks\/([a-z-]+)\.md$/);
-          if (m) playbooks.add(m[1]);
-          const show = typeof input.command === "string" && input.command.match(/check-playbooks\.mjs\b.*--show[ =]+["']?([a-z0-9-]+)/);
-          if (show) { shown.add(show[1]); playbooks.add(show[1]); }
-        }
-      }
+      const score = scoreRouting(out, work, c.expect);
       rmSync(work, { recursive: true, force: true });
-      const meets = (e) =>
-        e === "direct" ? skills.size === 0
-        : e.startsWith("lookup:") ? skills.size === 0 && !playbooks.size && !usedTaskList && reads.has(resolve(work, e.slice(7)))
-        : e.startsWith("skill:") ? skills.has(e.slice(6))
-        : e.startsWith("show:") ? shown.has(e.slice(5))
-        : e.startsWith("say:") ? new RegExp(e.slice(4), "i").test(said)
-        : skills.has("gm") && playbooks.has(e);
-      // "|" separates alternatives; "&" joins conditions inside one. Split "|" only outside
-      // parentheses so a say: regex can use alternation.
-      const alternatives = c.expect.split(/\|(?![^(]*\))/);
-      const pass = alternatives.some((alt) => alt.split("&").every(meets));
-      done({ id: c.id, expect: c.expect, pass, incomplete: incompleteReason(out), skills: [...skills], playbooks: [...playbooks].map((p) => (shown.has(p) ? `${p} (shown)` : p)) });
+      done({ id: c.id, expect: c.expect, ...score, incomplete: incompleteReason(out) });
     });
   });
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+
+- Share task tracking and skill invocation rules across playbooks. Hosts without the named tools can track steps in-session and read the skill files.
+- Keep diagnosis-only requests and standalone review read-only. Compare designs and rank debugging hypotheses when there are genuine alternatives.
+- Add Chinese routing cases and score successful routes in request order. A failed tool call cannot earn credit.
+- Check project extensions that quote the previous wording of bug-fix step 4, investigation steps 1–2 or review steps 4 and 7. Run `check-playbooks.mjs` to locate anchors that need updating.
+
 ## 0.7.4
 
 - Quote the init, review and tdd skill descriptions and reject unquoted descriptions containing a colon followed by whitespace.

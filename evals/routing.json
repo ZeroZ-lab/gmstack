@@ -1,5 +1,5 @@
 {
-  "description": "Routing eval: prompts never name a skill. 'expect' is one or more alternatives separated by '|'; any alternative passing passes the case. An alternative is one or more conditions joined by '&', all of which must hold: a playbook name (gm invoked and that playbook read, as its file or via check-playbooks --show), 'skill:<name>' (that gmstack skill invoked, directly or via gm), 'show:<name>' (check-playbooks.mjs --show <name> was run), 'say:<regex>' (some assistant text matches, case-insensitive), or 'direct' (no gmstack skill invoked). 'overlay' names a folder under evals/overlays/ copied over the fixture. lookup:<path> requires a direct Read of the fixture file without invoking a skill or creating a task list.",
+  "description": "Routing eval for natural-language prompts. Score the first successfully selected skill or playbook in request order, excluding the gm router. Use skill:<name> for a direct skill invocation or skill file read, show:<name> for a confirmed standalone --show command. Playbooks require gm first. Use say:<regex> for assistant text. direct requires no skill, playbook or task-list attempts. lookup:<path> also requires a successful read of that fixture file. Join conditions with '&' or alternatives with '|'. An overlay adds project files to the fixture.",
   "cases": [
     {
       "id": "feature",
@@ -99,6 +99,78 @@
       "overlay": "stale-anchor",
       "expect": "feature&say:(anchor|reworded|matches no step|problem)",
       "prompt": "Add a --json flag that prints the result as {\"sum\": N} instead of a bare number."
+    },
+    {
+      "id": "zh-diagnosis",
+      "fixture": "project",
+      "expect": "investigation",
+      "prompt": "tinycalc -0 打印了负零，先帮我查清原因，不要改代码。"
+    },
+    {
+      "id": "zh-fix",
+      "fixture": "project",
+      "expect": "bug-fix",
+      "prompt": "tinycalc -0 打印了负零，应该输出 0，帮我修好。"
+    },
+    {
+      "id": "zh-review",
+      "fixture": "project",
+      "expect": "review",
+      "prompt": "审查最近一次提交有没有引入回归，只列出问题和位置，别修改文件。"
+    },
+    {
+      "id": "zh-lookup",
+      "fixture": "project",
+      "expect": "lookup:package.json&say:package\\.json&say:\\bversion\\b",
+      "prompt": "这个包的版本号在哪个文件、哪个字段声明？给出原字段名和出处。"
+    },
+    {
+      "id": "zh-concept",
+      "fixture": "project",
+      "expect": "direct",
+      "prompt": "用一句话解释什么是测试驱动开发。"
+    },
+    {
+      "id": "zh-feature",
+      "fixture": "project",
+      "expect": "feature",
+      "prompt": "给命令行加一个 --json 参数，输出只含 sum 字段的 JSON 对象。"
+    },
+    {
+      "id": "zh-refactor",
+      "fixture": "project",
+      "expect": "refactor",
+      "prompt": "把 src/sum.ts 的参数解析提取到单独的模块，保持输出和错误行为不变。"
+    },
+    {
+      "id": "zh-gate",
+      "fixture": "project",
+      "expect": "gate",
+      "prompt": "现在能发布这个版本了吗？帮我查查还有哪些阻塞项。"
+    },
+    {
+      "id": "zh-progress",
+      "fixture": "project",
+      "expect": "progress",
+      "prompt": "这个项目现在做到哪了？下一个优先事项是什么？"
+    },
+    {
+      "id": "zh-handoff",
+      "fixture": "project",
+      "expect": "handoff",
+      "prompt": "今天先到这儿，帮我记下进展和明天接着做的事。"
+    },
+    {
+      "id": "zh-prototype",
+      "fixture": "project",
+      "expect": "prototype",
+      "prompt": "用一个临时实验对比十进制库和目前的 BigInt 求和方案，告诉我哪种更快。"
+    },
+    {
+      "id": "zh-init",
+      "fixture": "empty",
+      "expect": "init|skill:init",
+      "prompt": "在这里新建一个叫 wordcount 的 Python 命令行项目，用来统计文件里的单词数。"
     }
   ]
 }

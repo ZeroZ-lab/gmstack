@@ -1,6 +1,6 @@
 ---
 name: checklist
-description: Create, update, or audit a repo's CHECKLIST.md under the gmstack engineering checklist v1.2 — record evidence for items, recheck stale PASS entries, count statuses, and list release-gate blockers. Use when the user asks to update the checklist, record evidence, check progress against it, or when another gmstack skill needs to write checklist state.
+description: Create, update or audit a gmstack CHECKLIST.md, including evidence, stale results and release blockers.
 ---
 
 # Checklist

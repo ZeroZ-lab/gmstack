@@ -1,13 +1,11 @@
 ---
 name: gm
-description: gmstack's entry point. Routes a software task to a playbook (feature, bug fix, refactor, investigation, prototype, review, init, release gate, progress, handoff) and runs it evidence-first. Use for /gm, multi-file changes, design choices, bugs, refactors, reviews, release readiness.
+description: Route software work to a gmstack playbook for changes, investigation, review, setup, release checks or handoff. Skip general questions and single-source lookups.
 ---
 
 # gm
 
-Tell `gm` the goal. It picks a playbook, copies the playbook's steps into the task list, runs them, and reports with evidence.
-
-Skills in this plugin sit beside this one: `../init/`, `../checklist/`, `../verify/`, `../plan/`, `../tdd/`, `../review/`, `../deslop/`, `../unslop/`. Playbooks are in `playbooks/`; the playbook index and principles are in `references/`. A project can add or change playbooks in `.gm/playbooks/` (format: [project playbooks](references/project-playbooks.md)).
+Choose a playbook by the requested outcome. Keep the user's scope and permission limits throughout.
 
 ## Non-negotiables
 
@@ -21,24 +19,17 @@ Skills in this plugin sit beside this one: `../init/`, `../checklist/`, `../veri
 
 ## Routing
 
-1. Select by the requested outcome. A new or onboarding project uses **init**. With no root `CHECKLIST.md`, **gate** returns *not releasable: no CHECKLIST.md* and **progress** reports *not onboarded*; both stop there. For other tasks use the selected playbook in ungated mode and mark only its inapplicable checklist operations skipped. When it calls for verification, use the project's own checks if it has no verify entry point. State the ungated status once.
-2. Match the task to a playbook:
+1. Answer general questions and single-source lookups directly, without a task list. Cite the declaration for a lookup. Handle a fully specified one-line edit directly only if it fixes no bug and changes neither behavior nor a shared contract. Verify the edit.
+2. Use the [playbook index](references/playbook-index.md). For a diagnosis-only request, conflicting sources or runtime analysis, use **investigation**. For a diff assessment, use **review**. Both are read-only. Route a bug report to **bug-fix** unless the user limits the scope. Reproduce even an obvious bug.
+3. If the root `CHECKLIST.md` is missing, **gate** stops with *not releasable: no CHECKLIST.md*, **progress** stops with *not onboarded*, and **init** creates the checklist. For other tasks in such repositories, state ungated mode once, skip only inapplicable checklist operations and use project checks if no verify entry point exists.
+4. If [project playbooks](references/project-playbooks.md) exist in `.gm/playbooks/` or `$XDG_CONFIG_HOME/gmstack/playbooks/` (default `~/.config/gmstack/playbooks/`), run `node <gm skill directory>/scripts/check-playbooks.mjs` from the repo root. Consider matching standalone playbooks alongside bundled ones. On errors report each `problem:` line and use only bundled workflows. Otherwise read the resolved playbook with `--show <name>` using the bundled or standalone name, never an extension's name. Extensions cannot lift a non-negotiable.
+5. Read the chosen playbook in full before investigating the project. For an unmodified bundled workflow read its file in `playbooks/`. If none fits, use the default loop.
 
-Read [references/playbook-index.md](references/playbook-index.md) and pick the playbook whose *Use when* fits the task.
+## Execution
 
-3. **Project playbooks.** If the repo has `.gm/playbooks/` or the user has `~/.config/gmstack/playbooks/`, run from the repo root:
-
-   ```
-   node <this skill's directory>/scripts/check-playbooks.mjs
-   ```
-
-   It lists each project playbook with what it `extends` and `when` it applies. A standalone one whose `when` fits the task is a candidate next to the playbook index. If it prints `problem:` lines, report each line to the user, apply no project playbook, and do not guess where an unanchored change belongs; continue with the bundled playbook. Project playbooks add and change steps; they never lift a non-negotiable.
-4. No playbook fits → run the **default loop**.
-5. **Read the chosen playbook in full before doing anything else.** The playbook index only points to files; the steps live in the playbook, and working from the index alone skips them. When step 3 found project playbooks, read it as `check-playbooks.mjs --show <name>` instead of the file, where `<name>` is the bundled playbook you chose (`--show feature`) or a standalone project playbook, never an extension's own file name: that output is the playbook with every project change applied, each tagged with its source. Then, before starting step 1 and before reading any code, create the task list: the tool call right after reading the playbook is `TaskCreate` (or the `ToolSearch` that loads it), never `Read`, `Grep`, or `Bash`. Create it with Claude Code's task tool: one task per step, its text verbatim (`TaskCreate`; `TodoWrite` on versions that have it instead). The task tools are often deferred: when `TaskCreate` is listed but has no schema yet, load it with `ToolSearch` (`select:TaskCreate,TaskUpdate,TaskList`) and continue; a deferred tool is not a reason to skip the list. Mark each task done as you finish it. Without the list, step 7 below has nothing to check. A step you choose not to do, including an addition whose `when` does not fit, stays in the list as `skip: <reason>`. If a replacement's condition does not match, run its original step under `Otherwise`.
-6. **A step that names a skill invokes it.** When a step says "the `tdd` skill" (or `plan`, `verify`, `review`, `deslop`, `checklist`, `unslop`), invoke `gmstack:<name>` with the Skill tool at that step, even if you know the practice. The skill's checks live in its file, not in the step's one-line summary; doing it from memory skips them. "Nothing to do here" (a diff too small to deslop, a change too simple for tdd) is the skill's verdict to give after it runs, not a reason to skip invoking it. A step that names a script (the *Count* script) runs it.
-7. **Before the report, walk the task list** (`TaskList`). Every step is either done, with its evidence, or `skip: <reason>`. A step that silently dropped out is a defect: go back and do it, or mark it skipped and say why in the report. `skip` is for a step that does not apply (no `CHECKLIST.md`, an addition whose `when` does not fit, nothing to commit). The size of the change is never a reason: a one-line fix still gets its independent review and its `deslop` run, and those skills say when there is nothing to do.
-
-Answer a single-source lookup directly. Read the declaration and cite the file and field or line. Examples include a declared version or the command assigned to a named package script. Skip the task list for this route. Use **investigation** for causal or runtime questions, tracing across modules, and conflicting or ambiguous evidence. General-knowledge questions and fully specified one-line edits also go directly; verify edits on the real artifact. A bug report is never small work: it runs the **bug-fix** playbook, however obvious the cause looks. An obvious cause is a hypothesis until the regression test goes red.
+- Before starting work, track each numbered step of the selected workflow in order, including project additions. Use the host's task list. In Claude Code use `TaskCreate` per step (load deferred tools via `ToolSearch`) or `TodoWrite`. If no task tool exists, maintain an in-session checklist. Keep step IDs in either case. For handoff track only Pause or Resume as appropriate.
+- At each applicable step invoke every named skill, including cleanup and independent review even on small fixes. Use `Skill` with `gmstack:<name>` where supported. Otherwise read and follow the sibling `../<name>/SKILL.md` relative to this gm directory. Run named scripts. Missing capabilities never count as completed work.
+- Track outcomes as you go. For nonmatching replacements execute the original under `Otherwise`. Mark only inapplicable steps or additions `skip: <reason>`. Before reporting, reconcile the list with the evidence and complete missed steps. Report blocked work explicitly.
 
 ## Default loop
 

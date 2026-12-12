@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Design a change before coding it — trace what it touches, sketch two shapes and pick one, then write the data shapes, interfaces, files, acceptance criteria, and test-first tasks an implementer needs. Use for /plan, "design this", a feature, or any change that crosses a module boundary or alters a shared signature, schema, or contract.
+description: Plan a software change before implementation. Use for requested designs or a planning step, especially across shared interfaces.
 ---
 
 # Plan
@@ -19,7 +19,7 @@ A plan is the set of decisions an implementer cannot make alone: which files, wh
 
 1. **Restate the goal** and the acceptance criteria. If the project has a PRD or README requirements, quote the requirement; if the criteria are missing, write them as observable behavior ("`tinycalc --precision 2 1 2.345` prints `3.35`").
 2. **Trace** every system the change touches: callers, callees, data stores, config, tests. Read the code; list the files.
-3. **Sketch two shapes.** For each: the core types, the signatures that change, where each piece of state lives. Pick the one where each piece of state has one owner, each task has one way to do it, and callers need to know the least. Record in two or three lines why the other lost. When workarounds keep appearing in a sketch, redesign instead of patching.
+3. **Choose the design.** When alternatives differ materially, compare their data ownership, interfaces and effects on callers. Explain the tradeoff. For an obvious local change, state the choice and why it fits.
 4. **Name the data shape first**, then the interfaces between modules (exact names, parameters, return types, error cases).
 5. **Write the tasks.** Each task is the smallest unit that carries its own test cycle and could be rejected by a reviewer on its own. Fold setup and docs into the task that needs them.
 6. **Write the review focus**: up to five inputs or conditions the spec does not mention but a reasonable user will hit (empty input, huge input, concurrent use, partial failure…). For each, name the expected behavior and the task whose tests pin it.
@@ -37,7 +37,7 @@ Save to `docs/plans/<YYYY-MM-DD>-<slug>.md`. From tier S, a decision with lastin
 - <observable behavior 1>
 - <observable behavior 2>
 
-**Chosen shape:** <2-3 sentences> · **Rejected:** <the other shape, and why it lost>
+**Chosen shape:** <design and rationale, including any meaningful tradeoff>
 
 ## Data shapes
 <types / schemas, as code>

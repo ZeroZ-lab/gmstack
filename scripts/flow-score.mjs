@@ -1,38 +1,18 @@
+import { parseTrace, skillName } from "./eval-trace.mjs";
 import { isReviewCall, reviewVerdict } from "./eval-delivery.mjs";
 
 export function evidence(out) {
   const ev = { skills: [], reads: [], writes: [], bash: [], agents: 0, reviews: 0, tools: [] };
-  const pending = new Map();
-  for (const line of out.split("\n")) {
-    let msg;
-    try { msg = JSON.parse(line); } catch { continue; }
-    if (!Array.isArray(msg?.message?.content)) continue;
-    const parent = msg.parent_tool_use_id ?? null;
-    for (const event of msg.message.content) {
-      if (event.type === "tool_use" && event.id) {
-        pending.set(event.id, { call: event, parent });
-        continue;
-      }
-      if (event.type !== "tool_result") continue;
-      const request = pending.get(event.tool_use_id);
-      if (!request || request.parent !== parent) continue;
-      pending.delete(event.tool_use_id);
-      if (event.is_error) continue;
-      const block = request.call;
-      const input = block.input ?? {};
-      if (input.run_in_background) continue;
-      ev.tools.push(block.name);
-      if (block.name === "Skill" && typeof input.skill === "string") ev.skills.push(input.skill.replace(/^gmstack:/, ""));
-      if (block.name === "Read" && typeof input.file_path === "string") {
-        ev.reads.push(input.file_path);
-        const m = input.file_path.match(/skills\/([a-z-]+)\/SKILL\.md$/);
-        if (m) ev.skills.push(m[1]);
-      }
-      if (["Write", "Edit", "NotebookEdit"].includes(block.name) && typeof (input.file_path ?? input.notebook_path) === "string") ev.writes.push(input.file_path ?? input.notebook_path);
-      if (block.name === "Bash" && typeof input.command === "string") ev.bash.push(input.command);
-      if (block.name === "Agent" || block.name === "Task") ev.agents++;
-      if (!request.parent && isReviewCall(block.name, input) && reviewVerdict(event.content)) ev.reviews++;
-    }
+  for (const { name, input, parent, result } of parseTrace(out).calls) {
+    if (!result) continue;
+    ev.tools.push(name);
+    const skill = skillName(name, input);
+    if (skill) ev.skills.push(skill);
+    if (name === "Read" && typeof input.file_path === "string") ev.reads.push(input.file_path);
+    if (["Write", "Edit", "NotebookEdit"].includes(name) && typeof (input.file_path ?? input.notebook_path) === "string") ev.writes.push(input.file_path ?? input.notebook_path);
+    if (name === "Bash" && typeof input.command === "string") ev.bash.push(input.command);
+    if (name === "Agent" || name === "Task") ev.agents++;
+    if (!parent && isReviewCall(name, input) && reviewVerdict(result.content)) ev.reviews++;
   }
   return ev;
 }
