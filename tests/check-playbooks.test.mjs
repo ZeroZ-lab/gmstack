@@ -112,6 +112,21 @@ test("a valid extension applies Before, After, In, and Replace at the anchored s
   assert.match(out, /applies when: CLI output changes/);
 });
 
+test("a conditional Replace keeps the full original step as its fallback", () => {
+  const r = run({ "cli.md": pb("extends: gate\nwhen: CLI changes",
+    '- **Replace** "Check that no protected verification file": Audit the CLI.') });
+  assert.deepEqual(r.problems, []);
+  const out = resolvePlaybook(r, "gate");
+  assert.match(out, /^5\. \[replaced by cli\] Audit the CLI\.\n   - Otherwise: Check that no protected verification file.*\n + - \*\*No baseline\*\*/m);
+  assert.match(out, /^6\. /m);
+});
+
+test("an extension must match each base, even if the first base matched", () => {
+  const r = run({ "docs.md": pb("extends: feature, bug-fix\nwhen: CLI changes",
+    '- **After** "Update docs the feature changes": Update CLI docs.') });
+  has(r.problems, /matches no step of bug-fix/);
+});
+
 test("a refactor extension can still quote the baseline comparison across sentences", () => {
   const r = run({ "comparison.md": pb("extends: refactor\nwhen: always",
     '- **After** "Run the `verify` skill. Every step that passed in the baseline": Compare CLI snapshots.') });

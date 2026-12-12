@@ -171,9 +171,7 @@ export function check(root, { bundledDir = BUNDLED, env = process.env } = {}) {
           const idx = bundled.get(b).steps.map((s, i) => (s.flat.includes(c.anchor) ? i : -1)).filter((i) => i >= 0);
           if (idx.length > 1) problems.push(`${path}: **${c.verb}** "${c.anchor}" matches steps ${idx.map((i) => i + 1).join(" and ")} of ${b}; quote more words so it names one step`);
           else if (idx.length === 1) c.hits.push({ base: b, step: idx[0] });
-        }
-        if (c.hits.length === 0 && bases.every((b) => bundled.has(b))) {
-          problems.push(`${path}: **${c.verb}** "${c.anchor}" matches no step of ${bases.join(", ")} in this gmstack version; the bundled step was probably reworded. Re-anchor it on the current text; do not guess where it goes`);
+          else problems.push(`${path}: **${c.verb}** "${c.anchor}" matches no step of ${b} in this gmstack version. Re-anchor it on the current text; do not guess where it goes`);
         }
         for (const h of c.hits) {
           if (c.verb === "Replace" && GUARDED.test(bundled.get(h.base).steps[h.step].flat)) {
@@ -255,13 +253,19 @@ export function resolvePlaybook(result, name) {
     const e = edits.get(b);
     blocks.push(...e.before.map(asStep));
     const main = e.replaced ? { ...asStep(e.replaced), inserted: false } : { type: "step", lines: [...b.lines] };
+    if (e.replaced) {
+      const [first, ...rest] = b.lines;
+      main.lines.push(`   - Otherwise: ${first}`, ...rest.map(line => line ? `  ${line}` : ""));
+    }
     const after = e.after.map(asStep);
     (after.at(-1) ?? main).trail = b.trail;
     for (const a of e.appended) main.lines.push(...a.split("\n").map((l, i) => `   ${i ? "  " : "- "}${l}`));
     blocks.push(main, ...after);
   }
   const note = sources.length
-    ? ["> Project changes applied; each changed step is tagged with its playbook's name.", ...sources.map((s) => `> ${s}`), "> A tagged step whose playbook's `when` does not fit this task stays in the task list as `skip: when does not apply`.", ""]
+    ? ["> Project changes applied; each changed step is tagged with its playbook's name.", ...sources.map((s) => `> ${s}`),
+       "> For [replaced by …], run the replacement if its `when` matches. Otherwise run the original step under Otherwise. Never skip both.",
+       "> For other changes, mark only the nonmatching addition `skip: when does not apply`. Keep the rest of the step.", ""]
     : ["> No project playbook changes this playbook.", ""];
   const rendered = render(blocks);
   const [title, ...rest] = rendered.split("\n");

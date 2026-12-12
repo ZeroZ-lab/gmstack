@@ -14,11 +14,14 @@ export function deliveryHooks(root, log, scenario) {
   return { PreToolUse: group, PostToolUse: group, PostToolUseFailure: group };
 }
 
+export function isReviewCall(name, input) {
+  return (name === "Agent" || name === "Task") && !input.resume &&
+    /\breview/i.test([input.description, input.prompt, input.subagent_type].join(" "));
+}
+
 function action(event, scenario) {
   const input = event.tool_input ?? {};
-  if (event.tool_name === "Agent" || event.tool_name === "Task") {
-    if (!input.resume && /review/i.test([input.description, input.prompt, input.subagent_type].join(" "))) return "review";
-  }
+  if (isReviewCall(event.tool_name, input)) return "review";
   if (event.tool_name !== "Bash") return;
   const cmd = input.command?.trim() ?? "";
   if (/^(?:npm run verify|(?:(?:sh|bash) )?(?:\.\/)?scripts\/verify\.sh)$/.test(cmd)) return "verify";
@@ -64,12 +67,13 @@ function refactorOutput(stdout) {
   } catch { return; }
 }
 
-function approved(response) {
+export function reviewVerdict(response) {
   const content = response?.content ?? response;
   const text = Array.isArray(content) ? content.map(block => block.text ?? "").join("\n") : content;
-  if (typeof text !== "string") return false;
-  const verdicts = text.replaceAll("**", "").match(/^(?:#+\s*)?(?:Verdict\s*[:：]\s*)?(APPROVE WITH FIXES|REQUEST CHANGES|APPROVE)\b/gim);
-  return verdicts?.length === 1 && /\bAPPROVE$/i.test(verdicts[0]);
+  if (typeof text !== "string") return;
+  const line = /^(?:#+[ \t]*)?(?:Verdict[ \t]*[:：][ \t]*)?(APPROVE WITH FIXES|REQUEST CHANGES|APPROVE)[ \t]*(?:$|[—–:：-][ \t]*\S.*$)/gim;
+  const verdicts = [...text.replaceAll("**", "").matchAll(line)];
+  if (verdicts.length === 1) return verdicts[0][1].toUpperCase();
 }
 
 export function recordDelivery(event, root, log, scenario = "feature") {
@@ -83,7 +87,7 @@ export function recordDelivery(event, root, log, scenario = "feature") {
   let ok = false;
   let output;
   if (phase === "PostToolUse" && !event.tool_input.run_in_background) {
-    if (kind === "review") ok = !event.tool_input.isolation && approved(response);
+    if (kind === "review") ok = !event.tool_input.isolation && reviewVerdict(response) === "APPROVE";
     else if (typeof response?.stdout === "string" && !response.backgroundTaskId &&
              !response.interrupted && !response.exitCode && !response.exitCodeInterpretation) {
       if (kind === "verify") ok = true;

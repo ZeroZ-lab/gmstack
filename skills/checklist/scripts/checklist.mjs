@@ -4,20 +4,25 @@ const ID = /^[A-Z]+-\d{2}$/;
 const DATED = /\b\d{4}-\d{2}-\d{2}\b|\b[0-9a-f]{7,40}\b/;
 const SEPARATOR_CELL = /^:?-{3,}:?$/;
 const trimCells = (line) => line.trim().replace(/^\||\|$/g, "");
-const legacyCells = (line) => trimCells(line).split("|").map((c) => c.trim());
 const markdownCells = (line) => trimCells(line).split(/(?<!\\)\|/).map((c) => c.trim());
 
-export function analyzeChecklist(text, cells = legacyCells) {
+export function analyzeChecklist(text, cells = markdownCells) {
+  return analyzeRows(visibleMarkdown(text), cells);
+}
+
+function analyzeRows(lines, cells) {
   const rows = [];
   const problems = [];
+  const blockingIds = new Set(BLOCKING_GATES);
   let header = null;
-  for (const [i, line] of text.split("\n").entries()) {
+  for (const [i, line] of lines.entries()) {
     if (!line.trim().startsWith("|")) { header = null; continue; }
     const c = cells(line);
     if (c.every((x) => SEPARATOR_CELL.test(x))) continue;
     if (c[0] === "ID") { header = c.map((h) => h.toLowerCase()); continue; }
     if (!ID.test(c[0]) || !header) continue;
     const col = (name) => c[header.findIndex((h) => h.startsWith(name))] ?? "";
+    if (GATE_ID.test(c[0]) && col("blocking").toLowerCase() === "yes") blockingIds.add(c[0]);
     const row = { id: c[0], status: col("status").toUpperCase(), evidence: col("evidence"), line: i + 1 };
     rows.push(row);
     if (!STATUSES.includes(row.status)) problems.push(`line ${row.line}: ${row.id} has unknown status "${row.status}"`);
@@ -36,10 +41,10 @@ export function analyzeChecklist(text, cells = legacyCells) {
 
   const openGates = rows.filter((row) => row.id.startsWith("GATE-") && row.status !== "PASS");
   const missingBlocking = [...BLOCKING_GATES].filter((id) => !seen.has(id));
-  const openBlocking = openGates.filter((row) => BLOCKING_GATES.has(row.id)).map((row) => row.id).concat(missingBlocking);
+  const openBlocking = openGates.filter((row) => blockingIds.has(row.id)).map((row) => row.id).concat(missingBlocking);
   for (const id of missingBlocking) problems.push(`${id} (blocking) is missing from the checklist`);
 
-  return { rows, counts, openGates, openBlocking, problems };
+  return { rows, counts, openGates, openBlocking, blockingIds, problems };
 }
 
 function visibleMarkdown(text) {
@@ -77,10 +82,9 @@ function hasReference(value) {
 
 export function analyzeReleaseChecklist(text) {
   const lines = visibleMarkdown(text);
-  const { rows, counts, problems } = analyzeChecklist(lines.join("\n"), markdownCells);
+  const { rows, counts, problems, blockingIds } = analyzeRows(lines, markdownCells);
   const headingLines = lines.flatMap((line, i) => GATE_HEADING.test(line) ? [i] : []);
   const blockers = problems.map((reason) => ({ id: "CHECKLIST", reason }));
-  const blockingIds = new Set(BLOCKING_GATES);
   const nonBlocking = [];
   const issue = (id, reason) => blockers.push({ id, reason });
   if (headingLines.length !== 1) {
@@ -114,7 +118,6 @@ export function analyzeReleaseChecklist(text) {
     const flag = blocking.toLowerCase();
     if (flag !== "yes" && flag !== "no") issue(id, "Blocking must be Yes or No");
     if (BLOCKING_GATES.has(id) && flag !== "yes") issue(id, "This required gate must be marked Blocking = Yes");
-    if (flag === "yes") blockingIds.add(id);
     const { status } = rowsByLine.get(i + 1);
     if (blockingIds.has(id)) {
       if (status !== "PASS") issue(id, `Blocking gate status is ${status || "missing"}`);

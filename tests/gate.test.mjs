@@ -172,12 +172,35 @@ test("an open project-declared blocking gate is enforced", (t) => {
   writeFileSync(join(root, "CHECKLIST.md"),
     checklist() + "| GATE-07 | Project release policy | Yes | BLOCKED | waiting on owner | @owner |\n");
   blockedBy(gate(root), "GATE-07", /BLOCKED/);
+  const counted = run(countScript, root);
+  assert.equal(counted.status, 0, counted.stderr);
+  assert.match(counted.stdout, /Release verdict: NOT RELEASABLE.*GATE-07/);
+});
+
+test("count respects project Blocking cells even after escaped pipes", (t) => {
+  const root = fixture(t);
+  writeFileSync(join(root, "CHECKLIST.md"), checklist() +
+    "| GATE-07 | Check A \\| B | yEs | FAIL | missing | @owner |\n" +
+    "| GATE-08 | Optional | No | BLOCKED | pending | @owner |\n");
+  const counted = run(countScript, root);
+  assert.equal(counted.status, 0, counted.stdout);
+  assert.match(counted.stdout, /Release verdict: NOT RELEASABLE.*GATE-07$/m);
 });
 
 test("required gate rows cannot be demoted through their Blocking cell", (t) => {
   const root = fixture(t);
   writeFileSync(join(root, "CHECKLIST.md"), checklist().replace("GATE-01 requirement | Yes", "GATE-01 requirement | No"));
   blockedBy(gate(root), "GATE-01", /must be marked Blocking/);
+});
+
+test("count and release ignore example gates in fenced Markdown", (t) => {
+  const root = fixture(t);
+  const example = checklist() + "| GATE-07 | Example | Yes | BLOCKED | pending | @owner |\n";
+  writeFileSync(join(root, "CHECKLIST.md"), checklist() + "\n~~~md\n" + example + "~~~\n");
+  const counted = run(countScript, root);
+  assert.equal(counted.status, 0, counted.stdout);
+  assert.match(counted.stdout, /Release verdict: blocking gate items all PASS/);
+  assert.ok(!gate(root).blockers.some(({ id }) => id === "GATE-07"));
 });
 
 test("verified evidence and independent review for the current candidate allow release", (t) => {

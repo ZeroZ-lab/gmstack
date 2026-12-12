@@ -21,7 +21,7 @@ when: the change touches the public CLI's flags or output
 ```
 
 - `extends` — the bundled playbooks this one changes, comma-separated. Leave it empty (`extends:`) for a standalone playbook.
-- `when` — one sentence naming the requests it serves. A change from a playbook whose `when` does not fit the task is kept in the task list as `skip: when does not apply`.
+- `when` — one sentence naming the requests it serves. Mark a nonmatching addition `skip: when does not apply`. For a nonmatching replacement, run the original step shown under `Otherwise`.
 
 ## Changing a bundled playbook
 
@@ -39,7 +39,7 @@ The body is a list of changes. Each starts with a verb in bold and a quoted run 
 | `Before` | inserts a new step before the anchored step |
 | `After` | inserts a new step after it |
 | `In` | appends a sub-item to it |
-| `Replace` | replaces its text |
+| `Replace` | uses the new text when the condition matches and the original text otherwise |
 
 Rules:
 

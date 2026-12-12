@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.4
+
+- Quote the init, review and tdd skill descriptions and reject unquoted descriptions containing a colon followed by whitespace.
+- Flow evaluations now match tool calls to successful foreground results. The review case requires a verdict from a fresh reviewer.
+- Conditional playbook replacements retain the original step as a fallback. Anchors must match each extended playbook.
+- Count now uses the release check's Markdown parsing and honors project gates marked `Blocking = Yes`.
+
 ## 0.7.3
 
 - The default loop and standard release check verify and review the finished delivery, including checklist edits.

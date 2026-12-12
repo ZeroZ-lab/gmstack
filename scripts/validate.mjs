@@ -49,9 +49,12 @@ for (const dir of skillDirs) {
   const m = read(p).match(/^---\n([\s\S]*?)\n---\n/);
   if (!m) { fail(`${p}: no frontmatter`); continue; }
   const name = m[1].match(/^name:\s*(.+)$/m)?.[1].trim();
-  const desc = m[1].match(/^description:\s*(.+)$/m)?.[1].trim();
+  const desc = m[1].match(/^description:[ \t]*(.+)$/m)?.[1].trim();
   if (name !== dir) fail(`${p}: frontmatter name "${name}" != directory "${dir}"`);
   if (!desc) fail(`${p}: missing description`);
+  else if (/:(?:\s|$)/.test(desc) && !/^(["']).*\1$/.test(desc)) {
+    fail(`${p}: quote the YAML description when it contains a colon followed by whitespace`);
+  }
   else if (desc.length > 1024) fail(`${p}: description is ${desc.length} chars (max 1024)`);
 }
 
@@ -165,7 +168,7 @@ if (existsSync(join(root, "evals/flow.json"))) {
       for (const step of c.steps) if (step.min !== undefined && !(Number.isInteger(step.min) && step.min > 0)) fail(`evals/flow.json: case ${c.id} step ${step.id} min must be a positive integer`);
       for (const step of c.steps) for (const m of step.any) {
         const [kind, ...rest] = m.replace(/^!/, "").split(":");
-        if (["agent", "final-delivery"].includes(m.replace(/^!/, ""))) continue;
+        if (["agent", "review-verdict", "final-delivery"].includes(m.replace(/^!/, ""))) continue;
         if (!["skill", "read", "wrote", "bash", "changed", "tool"].includes(kind)) fail(`evals/flow.json: case ${c.id} step ${step.id} has unknown marker "${m}"`);
         else if (kind === "skill") nameOk("evals/flow.json", c.id, "skill", rest.join(":"));
         else if (kind === "tool") continue;
