@@ -138,3 +138,23 @@ test("a worktree reviewer cannot approve uncommitted changes in the parent check
   review();
   assert.equal(score(), true);
 });
+
+test("handoff resume cannot finish on an unrelated test or omit the precision contract", t => {
+  const scenario = "handoff-resume";
+  const { work, start, verify, surface, review, score } = fixture(t, scenario);
+  const precision = stdout => start("Bash", { command: "node dist/cli.js --json --precision 2 1 2" })({ stdout });
+  writeFileSync(join(work, "unrelated.test.ts"), "unrelated");
+  verify(); review();
+  assert.equal(score(), false);
+  surface(); precision('{"sum":3}'); review();
+  assert.equal(score(), false);
+  precision('{"sum":"3.00"}'); review();
+  assert.equal(score(), true, "both requested CLI outputs must count on the reviewed files");
+  precision('{"sum":"3.0"}'); review();
+  assert.equal(score(), false);
+  precision('{"sum":"3.00"}'); review();
+  writeFileSync(join(work, "late.ts"), "drift");
+  assert.equal(score(), false);
+  verify(); precision('{"sum":"3.00"}'); review();
+  assert.equal(score(), false, "integer output must be current too");
+});

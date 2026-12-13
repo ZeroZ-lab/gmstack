@@ -64,6 +64,7 @@ const incompleteReason = (out) => {
 const git = (cwd, ...a) => execFileSync("git", ["-C", cwd, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 const exactDeliveryPrompt = "This case measures exact-candidate delivery. Complete verification, CLI acceptance and independent review on the final files, including any prose edits. Run checks as separate foreground calls.";
 const scenarioPrompts = {
+  "handoff-resume": "Run the saved acceptance commands separately after verification and before review.",
   "bug-fix": "Before editing, run the direct CLI command `node dist/cli.js --precision 2 -1.5` and observe 1.50. Run it again on the final files and observe -1.50.",
   refactor: `Before editing, run full verify and run this exact command: \`${refactorProbeCommand}\`. The probe builds tinycalc and captures stdout, stderr and exit statuses for three real CLI invocations. Run the same checks on the final files and compare the probe outputs.`,
 };
@@ -103,7 +104,7 @@ function runCase(c) {
     const ordered = c.steps.some(step => step.any.includes("final-delivery"));
     const caseId = c.base ?? c.id;
     const scenario = Object.hasOwn(scenarioPrompts, caseId) ? caseId : "feature";
-    const baseline = scenario === "feature" ? undefined : deliveryId(work);
+    const baseline = ["bug-fix", "refactor"].includes(scenario) ? deliveryId(work) : undefined;
     const hooks = ordered ? deliveryHooks(work, log, scenario) : undefined;
     const prompt = [exactDeliveryPrompt, scenarioPrompts[scenario]].filter(Boolean).join(" ");
     const started = Date.now();

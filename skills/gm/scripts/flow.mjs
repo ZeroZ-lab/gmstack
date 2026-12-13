@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Local feature evidence. The runner observes command results; review is supplied by the host caller.
 import { execFileSync, spawnSync } from "node:child_process";
-import { createHash, randomUUID } from "node:crypto";
-import { closeSync, linkSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, unlinkSync, writeFileSync } from "node:fs";
+import { append, runLogged, scanLog, validLog } from "./journal.mjs";
+import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { candidateId, verificationRuntime } from "./candidate.mjs";
@@ -61,22 +61,6 @@ function readHistory(dir) {
   });
 }
 
-function append(dir, event) {
-  const temporary = join(dir, `.pending-${randomUUID()}`);
-  const path = join(dir, `${String(event.revision).padStart(10, "0")}.json`);
-  writeFileSync(temporary, JSON.stringify(event), { flag: "wx", mode: 0o600 });
-  try {
-    // Publishing a fully written revision never replaces an earlier writer's record.
-    linkSync(temporary, path);
-    return true;
-  } catch (error) {
-    if (error.code === "EEXIST") return false;
-    throw error;
-  } finally {
-    unlinkSync(temporary);
-  }
-}
-
 function start(dir, root, args) {
   const { values } = parseArgs({ args, options: { author: REPEATED, ac: REPEATED, profile: STRING } });
   const authors = (values.author ?? []).map((author) => required(author, "--author"));
@@ -102,39 +86,6 @@ function start(dir, root, args) {
     reject("task ID already has a different definition", 1);
   }
   return { exitCode: 0, body: { ...first, replayed: true } };
-}
-
-function scanLog(path, expected) {
-  if (!lstatSync(path).isFile()) throw new Error("run log is not a regular file");
-  const hash = createHash("sha256");
-  const buffer = Buffer.allocUnsafe(64 * 1024);
-  const needle = expected === undefined ? null : Buffer.from(expected);
-  let matched = needle === null;
-  let tail = Buffer.alloc(0);
-  const fd = openSync(path, "r");
-  try {
-    let count;
-    while ((count = readSync(fd, buffer)) > 0) {
-      const chunk = buffer.subarray(0, count);
-      hash.update(chunk);
-      if (!matched) {
-        const window = Buffer.concat([tail, chunk]);
-        matched = window.includes(needle);
-        tail = window.subarray(Math.max(0, window.length - needle.length + 1));
-      }
-    }
-  } finally {
-    closeSync(fd);
-  }
-  return { hash: hash.digest("hex"), matched };
-}
-
-function validLog(event) {
-  try {
-    return scanLog(event.log).hash === event.logSha256;
-  } catch {
-    return false;
-  }
 }
 
 function blockersFor(history, candidate, includeReview, head) {
@@ -183,15 +134,7 @@ function blockersFor(history, candidate, includeReview, head) {
 }
 
 function run(root, dir, candidate, kind, ac, expectedOutput, command, profile) {
-  const log = join(dir, `run-${randomUUID()}.log`);
-  const fd = openSync(log, "wx", 0o600);
-  let result;
-  try {
-    result = spawnSync(command[0], command.slice(1), { cwd: root, stdio: ["ignore", fd, fd], shell: false });
-    if (result.error) writeFileSync(fd, `${result.error.message}\n`);
-  } finally {
-    closeSync(fd);
-  }
+  const { log, result } = runLogged(dir, root, command);
   const stable = candidateId(root, { profile }) === candidate;
   const { hash: logSha256, matched: matchingOutput } = scanLog(log, expectedOutput);
   const matchingExit = kind === "red" ? result.status !== 0 : result.status === 0;

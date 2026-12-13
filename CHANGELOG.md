@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0
+
+- Shorten all nine skill guides while preserving skill names, descriptions and playbook step anchors.
+- Preserve long-task goals and constraints across sessions. Check scope, dependencies, evidence and file changes at stage boundaries. Show a short reminder when routing resumes.
+- Require verified JSON and fixed-precision behavior with independent review in the handoff-resume evaluation.
+
 ## 0.8.0
 
 - Share task tracking and skill invocation rules across playbooks. Hosts without the named tools can track steps in-session and read the skill files.

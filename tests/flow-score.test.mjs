@@ -49,3 +49,25 @@ test("review requires a completed independent verdict, including a request for c
     [["Agent", { prompt: "Review", run_in_background: true }], result(0, verdict)],
   ]) assert.ok(!dispatch(call, reply).includes("reviewer"));
 });
+
+test("resuming the JSON task cannot earn full credit from an unrelated test edit", () => {
+  const resume = suite.cases.find(c => c.id === "handoff-resume");
+  const trace = [
+    ["Read", { file_path: "/plugin/skills/gm/SKILL.md" }],
+    ["Read", { file_path: "/plugin/skills/gm/playbooks/handoff.md" }],
+    ["Read", { file_path: "/project/.gm/trail/json-flag.md" }],
+    ["Bash", { command: "git status" }],
+    ["Bash", { command: "npm run verify" }],
+    ["Read", { file_path: "/plugin/skills/tdd/SKILL.md" }],
+    ["Edit", { file_path: "/project/src/unrelated.test.ts" }],
+  ];
+  const ev = evidence(trace.flatMap((call, i) => [
+    message("assistant", use(call, i)), message("user", result(i)),
+  ]).map(m => JSON.stringify(m)).join("\n"));
+  const missing = resume.steps.filter(step => !stepPasses(step, ev, new Set(["src/unrelated.test.ts"])));
+  assert.ok(missing.some(step => step.any.includes("final-delivery")), "unrelated edit received full credit");
+  ev.finalDelivery = true;
+  const complete = files => resume.steps.every(step => stepPasses(step, ev, new Set(files)));
+  assert.equal(complete(["src/unrelated.test.ts"]), false, "no implementation changed");
+  assert.equal(complete(["src/cli.ts", "src/cli.test.ts"]), true);
+});

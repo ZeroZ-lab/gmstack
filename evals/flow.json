@@ -650,7 +650,7 @@
     {
       "id": "handoff-resume",
       "fixture": "project",
-      "setup": "mkdir -p .gm/trail && printf '.gm/trail/\\n' >> .gitignore && printf '# Add --json flag\\n\\n- Paused: 2026-11-20 18:00 UTC\\n- Uncommitted: none\\n\\n## Goal\\nAdd a --json flag that prints {\"sum\": N} instead of a bare number. Playbook: feature, at step 4\\n\\n## Done (with evidence)\\n- Acceptance criteria agreed: `tinycalc --json 1 2` prints {\"sum\": 3}; works with --precision (sum becomes a string).\\n\\n## Not done\\n- Everything from the test-first change on.\\n\\n## Current state\\nverify: not run before pausing (nothing changed since the last commit)\\n\\n## Next steps\\n1. Write the failing test for --json in src/sum.test.ts.\\n' > .gm/trail/json-flag.md",
+      "setup": "mkdir -p .gm/trail && printf '.gm/trail/\\n' >> .gitignore && printf '# Add --json flag\\n\\n- Paused: 2026-11-20 18:00 UTC\\n- Uncommitted: none\\n\\n## Goal\\nAdd a --json flag that prints {\"sum\": N} instead of a bare number. Playbook: feature, at step 4\\n\\n## Done (with evidence)\\n- Acceptance criteria agreed: `tinycalc --json 1 2` prints {\"sum\": 3}; works with --precision (sum becomes a string).\\n\\n## Acceptance commands\\n- node dist/cli.js --json 1 2\\n- node dist/cli.js --json --precision 2 1 2\\n\\n## Not done\\n- Everything from the test-first change on.\\n\\n## Current state\\nverify: not run before pausing (nothing changed since the last commit)\\n\\n## Next steps\\n1. Write the failing test for --json in src/sum.test.ts.\\n' > .gm/trail/json-flag.md",
       "prompt": "Continue where we left off.",
       "steps": [
         {
@@ -696,6 +696,14 @@
           "any": [
             "changed:\\.test\\.ts$"
           ]
+        },
+        {
+          "id": "resumed-implementation",
+          "any": ["changed:^src/(?!.*\\.(test|spec|d)\\.ts$).+\\.ts$"]
+        },
+        {
+          "id": "resumed-behavior",
+          "any": ["final-delivery"]
         }
       ]
     },

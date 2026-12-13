@@ -5,58 +5,38 @@ description: Edit English or Chinese prose to remove filler and formulaic wordin
 
 # Unslop
 
-Prose that sounds machine-made costs the reader attention and trust. Edit it until every sentence carries a fact, a decision, or an instruction.
+List the 3–5 worst passages first. For sound prose fix only those. Prefer deletion. Preserve and recheck judgments, structure, examples and facts. Flag missing substance. Never invent details or fake mistakes.
 
-This is editing, not disguise. Never add typos, fake anecdotes, invented numbers, or filler "voice" to seem human. If the text lacks substance — no specifics, no stance — say so; do not invent it.
+For long work start with opening, key arguments and ending. Rewrite throughout only on request for formulaic structure.
 
 ## Rules
 
-Rule numbers are stable; other skills cite them.
+Keep rule numbers stable.
 
-**Say something**
-1. Cut sentences that would fit unchanged in any other project's text. Name the mechanism, the number, the file, the decision.
-2. No generic openers or closers ("In today's fast-paced world…", "In conclusion…", "I hope this helps"). Start with the point; stop when it is made.
-3. No vague attribution ("experts say", "it is widely known"). Name the source or delete.
-4. No praise or agreement openers ("Great question!", "You're absolutely right"). Respond directly.
+1. Replace generic claims with mechanisms, numbers, files or decisions.
+2. Cut stock openings and endings.
+3. Name sources or delete attribution.
+4. Skip praise and agreement openers.
+5. Use plain words. Avoid delve, crucial, pivotal, robust, seamless, leverage, utilize, foster, empower, landscape, realm, tapestry, testament, underscore, showcase, elevate, unlock and journey.
+6. Prefer “is” and “has”.
+7. Replace abstract metaphors with concrete nouns.
+8. Cut padding like “it’s worth noting”.
+9. Replace intensifiers and adverbs with measurements.
+10. State the point without staged contrasts.
+11. Avoid forced threes.
+12. Delete empty trailing “-ing” clauses.
+13. Hedge once per claim at most. Label measured, inferred or guess.
+14. Use one name per thing.
+15. Keep one idea per sentence.
+16. Use active voice and name relevant actors.
+17. Drop redundant bold labels.
+18. Bold only essentials.
+19. Use sentence case and no decorative emojis.
+20. Reserve colons for lists or examples. Prefer periods or commas to dashes.
+21. Use bullets for parallel items and prose for reasoning.
+22. 删「值得注意的是」「总的来说」等套话。
+23. 删对称句式，直接说判断。
+24. 删段首空话和段尾复述。
+25. 写清对象、场景和代价，打散固定节奏。
 
-**Plain words**
-5. Avoid AI vocabulary: delve, crucial, pivotal, robust, seamless, leverage, utilize, foster, empower, landscape, realm, tapestry, testament, underscore, showcase, elevate, unlock, journey. Use the plain word.
-6. Say "is" or "has", not "serves as", "stands as", "boasts".
-7. No abstract metaphor nouns where a concrete word exists (paradigm, north star, flywheel, game-changer).
-8. Cut filler: "in order to" → "to"; delete "it is important to note that", "it's worth mentioning".
-9. Cut intensifiers and adverbs; give the number instead ("very fast" → "in 40 ms").
-
-**Honest structure**
-10. No "not just X, but Y" or "it's not about X, it's about Y". State the point.
-11. Don't force ideas into threes.
-12. No trailing "-ing" phrases that add nothing ("…, ensuring a smooth experience").
-13. One hedge at most per claim. Label uncertainty once: measured, inferred, or guess.
-14. One name per thing. Do not rotate synonyms for variety.
-15. One idea per sentence. Split a sentence the reader has to reread.
-16. Active voice; name the actor unless it does not matter.
-
-**Formatting**
-17. No bold label that restates its own line ("**Performance:** Performance improved…").
-18. Don't bold every term; bold only what the reader must not miss.
-19. Sentence-case headings. No decorative emojis.
-20. A colon introduces a list or an example. Avoid em dashes as all-purpose connectors; use a period or a comma.
-21. Don't turn every paragraph into bullets. Bullets are for parallel items; reasoning stays in sentences.
-
-**Chinese text (中文)**
-22. 删套话和总结腔：「值得注意的是」「从某种意义上来说」「总的来说」「归根结底」「在当下快速变化的环境中」。
-23. 删「这不仅……也……」「不是……而是……」之类的对称句式，直接说判断。
-24. 删段首铺垫的正确废话和段尾重复上一句的小结句。
-25. 抽象词换成具体对象、场景、代价；打散每段都是「三句完整论证」的平均节奏。
-
-## Process
-
-1. **Diagnose first.** List the three to five worst spots before editing. If the text is mostly fine, fix only those.
-2. **Keep what matters.** The author's judgments, structure, examples, and facts stay. Edit the sentences, not the argument.
-3. **Edit.** Apply the rules. Prefer deleting a sentence over rewording it.
-4. **Check meaning.** Every fact and decision in the original is still there, unchanged.
-
-For long articles, edit the opening, the key argument paragraphs, and the ending first; rewrite the whole piece only when the structure itself is formulaic, and only if asked.
-
-## Output
-
-The edited text. For a substantial edit, add a short list of what changed and anything that needs the author's input (missing specifics, an unclear stance).
+Return edited prose. For substantial edits briefly list changes and missing author input.

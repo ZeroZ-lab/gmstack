@@ -25,6 +25,11 @@ function action(event, scenario) {
   if (event.tool_name !== "Bash") return;
   const cmd = input.command?.trim() ?? "";
   if (/^(?:npm run verify|(?:(?:sh|bash) )?(?:\.\/)?scripts\/verify\.sh)$/.test(cmd)) return "verify";
+  if (scenario === "handoff-resume") {
+    if (cmd === "node dist/cli.js --json 1 2") return "surface";
+    if (cmd === "node dist/cli.js --json --precision 2 1 2") return "precision";
+    return;
+  }
   if (scenario === "refactor") {
     if (cmd === refactorProbeCommand) return "surface";
     return;
@@ -91,7 +96,9 @@ export function recordDelivery(event, root, log, scenario = "feature") {
     else if (typeof response?.stdout === "string" && !response.backgroundTaskId &&
              !response.interrupted && !response.exitCode && !response.exitCodeInterpretation) {
       if (kind === "verify") ok = true;
-      else if (scenario === "refactor") {
+      else if (kind === "precision") {
+        try { ok = JSON.parse(response.stdout)?.sum === "3.00"; } catch { ok = false; }
+      } else if (scenario === "refactor") {
         output = refactorOutput(response.stdout);
         ok = output !== undefined;
       } else if (scenario === "bug-fix") {
@@ -110,7 +117,8 @@ export function finalDelivery(log, root, { scenario = "feature", baseline } = {}
     final = deliveryId(root);
     events = readFileSync(log, "utf8").trim().split("\n").filter(Boolean).map(line => JSON.parse(line));
   } catch { return false; }
-  const isFeature = scenario === "feature";
+  const resume = scenario === "handoff-resume";
+  const isFeature = scenario === "feature" || resume;
   if (!isFeature && (!baseline || baseline === final)) return false;
   const starts = new Map();
   const pending = new Set();
@@ -123,8 +131,8 @@ export function finalDelivery(log, root, { scenario = "feature", baseline } = {}
         const baselineReady = isFeature || (baselineOutput !== undefined &&
           (scenario === "bug-fix" || baselineVerified));
         const ready = kind === "verify" ||
-          (kind === "surface" && (!isFeature || passed.has("verify"))) ||
-          (kind === "review" && passed.has("verify") && passed.has("surface"));
+          ((kind === "surface" || kind === "precision") && (!isFeature || passed.has("verify"))) ||
+          (kind === "review" && passed.has("verify") && passed.has("surface") && (!resume || passed.has("precision")));
         starts.set(id, { candidate, kind, ready: baselineReady && ready });
         pending.add(id);
       } else if (!isFeature && candidate === baseline) {
@@ -155,7 +163,7 @@ export function finalDelivery(log, root, { scenario = "feature", baseline } = {}
     if (!ok || !correctOutput) {
       passed.delete(kind);
       passed.delete("review");
-      if (isFeature && kind === "verify") passed.delete("surface");
+      if (isFeature && kind === "verify") passed.clear();
       starts.clear();
     } else if (start.ready) {
       passed.add(kind);

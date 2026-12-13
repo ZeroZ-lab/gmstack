@@ -17,9 +17,11 @@ is_off() { [ -f "$1" ] && [ "$(tr -d ' \t\r\n' <"$1" | tr 'A-Z' 'a-z')" = "off" 
 
 [ "$(printf '%s' "${GMSTACK_ROUTING:-}" | tr 'A-Z' 'a-z')" = "off" ] && exit 0
 
+tasks=
 root=${CLAUDE_PROJECT_DIR:-$(pwd)}
 if top=$(git -C "$root" rev-parse --show-toplevel 2>/dev/null); then
   root=$top
+  tasks=$(git -C "$root" rev-parse --absolute-git-dir 2>/dev/null)/gmstack/tasks
 elif [ ! -f "$root/package.json" ] && [ ! -f "$root/CHECKLIST.md" ]; then
   exit 0
 fi
@@ -48,5 +50,21 @@ list_playbooks() {
 pb=$(list_playbooks "${XDG_CONFIG_HOME:-$HOME/.config}/gmstack/playbooks"; list_playbooks "$root/.gm/playbooks")
 if [ -n "$pb" ]; then
   printf '\nProject playbooks (gm checks and applies them):\n%s\n' "$pb"
+fi
+
+for note in "$root"/.gm/trail/*.md; do
+  if [ -f "$note" ]; then
+    printf '\nFor a requested handoff, check .gm/trail/ against the current task and worktree before resuming.\n'
+    break
+  fi
+done
+
+if [ -n "$tasks" ] && [ -d "$tasks" ]; then
+  script=$(cd "$(dirname "$0")" && pwd)/../skills/gm/scripts/task.mjs
+  if context=$(cd "$root" && node "$script" context 2>/dev/null); then
+    if [ -n "$context" ]; then printf '\n%s\n' "$context"; fi
+  else
+    printf '\nExisting gmstack checkpoint unreadable. Check task.mjs before resuming.\n'
+  fi
 fi
 exit 0
