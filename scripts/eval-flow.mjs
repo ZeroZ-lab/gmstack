@@ -124,12 +124,14 @@ function runCase(c) {
       writeFileSync(join(outDir, `${c.id.replace("#", "-")}.jsonl`), out);
       const ev = evidence(out);
       ev.finalDelivery = ordered && finalDelivery(log, work, { scenario, baseline });
-      let changed = new Set();
-      try { changed = changedFiles(work, startHead); } catch {}
+      let changed = null;
+      try { changed = changedFiles(work, startHead); } catch (error) {
+        console.error(c.id, "cannot inspect changed files:", error.message);
+      }
       const steps = c.steps.map((s) => ({ id: s.id, pass: stepPasses(s, ev, changed) }));
       const result = out.split("\n").map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter((m) => m?.type === "result").pop();
       rmSync(work, { recursive: true, force: true });
-      done({ id: c.id, base: c.base ?? c.id, steps, incomplete: incompleteReason(out), exit: code, minutes: ((Date.now() - started) / 60000).toFixed(1), stop: result?.subtype ?? "no result", changed: [...changed] });
+      done({ id: c.id, base: c.base ?? c.id, steps, redGreen: ev.redGreen, incomplete: incompleteReason(out), exit: code, minutes: ((Date.now() - started) / 60000).toFixed(1), stop: result?.subtype ?? "no result", changed: changed ? [...changed] : ["unknown (git failed)"] });
     });
   });
 }
@@ -161,6 +163,8 @@ for (const r of results) {
   console.log(`\n### ${r.id}: ${passed}/${r.steps.length} steps (${Math.round((100 * passed) / r.steps.length)}%) · ${r.minutes} min · ${r.stop}\n`);
   console.log("| Step | Result |\n|---|---|");
   for (const s of r.steps) console.log(`| ${s.id} | ${s.pass ? "PASS" : "MISS"} |`);
+  if (r.steps.some(step => step.id === "tdd-loaded"))
+    console.log("\nFirst red/green cycle (diagnostic):", r.redGreen ? "observed" : "not established");
   console.log(`\nFiles changed: ${r.changed.join(", ") || "none"}`);
 }
 if (repeat > 1) {

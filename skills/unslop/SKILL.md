@@ -5,7 +5,7 @@ description: Edit English or Chinese prose to remove filler and formulaic wordin
 
 # Unslop
 
-List the 3–5 worst passages first. For sound prose fix only those. Prefer deletion. Preserve and recheck judgments, structure, examples and facts. Flag missing substance. Never invent details or fake mistakes.
+Identify up to five weak passages privately. For sound prose fix only those. Prefer deletion. Preserve and recheck judgments, structure, examples and facts. Flag missing substance. Never invent details or fake mistakes.
 
 For long work start with opening, key arguments and ending. Rewrite throughout only on request for formulaic structure.
 
@@ -39,4 +39,4 @@ Keep rule numbers stable.
 24. 删段首空话和段尾复述。
 25. 写清对象、场景和代价，打散固定节奏。
 
-Return edited prose. For substantial edits briefly list changes and missing author input.
+For publication, handoffs and reports, return the finished text alone. Check the entire reply against the requested length and format. Give editorial notes when requested. Flag missing facts separately only when essential to avoid a misleading claim.

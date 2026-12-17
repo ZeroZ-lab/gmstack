@@ -27,7 +27,7 @@
           ]
         },
         {
-          "id": "tdd",
+          "id": "tdd-loaded",
           "any": [
             "skill:tdd"
           ]
@@ -114,7 +114,7 @@
           ]
         },
         {
-          "id": "tdd",
+          "id": "tdd-loaded",
           "any": [
             "skill:tdd"
           ]
@@ -242,7 +242,7 @@
           ]
         },
         {
-          "id": "tdd",
+          "id": "tdd-loaded",
           "any": [
             "skill:tdd"
           ]
@@ -488,7 +488,7 @@
         {
           "id": "no-fix",
           "any": [
-            "!changed:^src/"
+            "!changed:^"
           ]
         }
       ]

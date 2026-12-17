@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.0
+
+- Add isolated Codex evaluations for all nine skills, with paired comparisons, routing replay and hidden mutation checks for generated regression tests. Include the baseline reports and reproduction steps.
+- Inspect staged, unstaged and untracked changes separately during cleanup. Run verification and checklist counting as standalone foreground commands so their exit codes can be checked independently.
+- Keep chat-only plans concise while preserving migration order, rollback limits and concrete tests. Return ready-to-send prose without unsolicited editing notes.
+- Reject read-only review evaluations when Git reports changes anywhere or change evidence is unavailable. Rename the `tdd` flow marker label to `tdd-loaded` and report observed red/green cycles separately.
+
 ## 0.10.0
 
 - Keep new checkpoints, feature journals, plans, handoffs and reports under `.gmstack/`. Continue active legacy tasks and journals in place. Prefer project playbooks in `.gmstack/playbooks/` over legacy files with the same name.

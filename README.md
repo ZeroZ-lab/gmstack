@@ -169,6 +169,17 @@ node scripts/probe-sandbox.mjs
 
 Sandbox probe: one short headless run with the flow eval's exact permissions that tries to write outside the working copy (Write tool and Bash), reach a non-allowlisted host, reach the npm registry, and write inside the copy, then checks the filesystem for what actually happened. Run it after changing [scripts/eval-sandbox.mjs](scripts/eval-sandbox.mjs).
 
+### Focused Codex evaluation
+
+The [engineering suite](evals/engineering.md) covers eight skills using repository slices and isolated Codex sessions. The [baseline and paired results](docs/evals/2026-12-17-engineering.md) separate task outcomes, evidence collection and output size. Live trials consume quota. Hidden mutation checks currently require macOS and Node 24.
+
+
+The [cleanup experiment](evals/cleanup.md) compares the base model, global instructions, the pinned deslop skill and a local revision on the same Git fixtures. It grades file contents, unrelated work, HEAD and index independently of the model's report. Run it separately from the Claude Code suites above. See the [v0.10.0 baseline and first comparison](docs/evals/2026-12-17.md).
+
+The flow report distinguishes loading TDD from observing a red/green cycle. The diagnostic recognizes a foreground TypeScript test edit, a failed test command with assertion output, an implementation edit under src and the same command reporting a positive pass count. It cannot prove which assertion changed, and shell edits or unrecognized runners may leave the cycle unobserved. It does not change the step denominator. Review's no-fix step checks every path reported by Git and fails if that evidence is unavailable.
+
+For previously captured one-command-per-file Codex routing sessions, run `node scripts/replay-routing.mjs <session-directory>`. The directory must still contain each case's original folder, request (.prompt) and event stream (.jsonl). This regrades stored decisions without invoking a model.
+
 Design and roadmap: [docs/DESIGN.md](docs/DESIGN.md).
 
 Split out from [gm-skills](https://github.com/ZeroZ-lab/gm-skills), where it started as `checklist-project-init`.

@@ -1,9 +1,43 @@
 import { parseTrace, skillName } from "./eval-trace.mjs";
 import { isReviewCall, reviewVerdict } from "./eval-delivery.mjs";
 
+// Narrow trace diagnostic for tinycalc. Never infer TDD from reading the skill.
+// Only foreground, non-overlapping edits and test commands are attributable.
+function observedCycle(calls) {
+  let spec, red, implementation;
+  for (const call of calls) {
+    const { parent, name, input, started, ended, result, failure } = call;
+    if (parent || !ended) continue;
+    if (result && ["Write", "Edit"].includes(name)) {
+      const file = input.file_path ?? "";
+      if (/\.test\.ts$/.test(file)) {
+        if (implementation) return false;
+        spec = ended;
+        red = undefined;
+      } else if (/(?:^|\/)src\/.*\.ts$/.test(file)) {
+        if (!red || started <= red.ended) return false;
+        implementation = ended;
+      }
+      continue;
+    }
+    if (name !== "Bash" || !spec || started <= spec) continue;
+    const cmd = input.command?.trim();
+    if (!/^(?:npm (?:run )?test|node --test|(?:npx )?vitest run)(?: [\w./=-]+)*$/.test(cmd)) continue;
+    const content = (failure ?? result).content;
+    const text = Array.isArray(content) ? content.map(b => b.text).join("\n") : String(content);
+    if (failure && !implementation && /AssertionError|ERR_ASSERTION|Expected:|Expected values/.test(text)) {
+      red = { cmd, ended };
+    } else if (result && implementation && started > implementation && red.cmd === cmd &&
+        /\b[1-9]\d* passed\b|# pass [1-9]\d*\b|ℹ pass [1-9]\d*\b/.test(text)) return true;
+  }
+  return false;
+}
+
 export function evidence(out) {
   const ev = { skills: [], reads: [], writes: [], bash: [], agents: 0, reviews: 0, tools: [] };
-  for (const { name, input, parent, result } of parseTrace(out).calls) {
+  const { calls } = parseTrace(out);
+  ev.redGreen = observedCycle(calls);
+  for (const { name, input, parent, result } of calls) {
     if (!result) continue;
     ev.tools.push(name);
     const skill = skillName(name, input);
@@ -35,4 +69,7 @@ function count(m, ev, changed) {
   throw new Error(`unknown marker "${m}"`);
 }
 // A step passes when any of its markers was seen at least `min` times (default 1).
-export const stepPasses = (s, ev, changed) => s.any.some((m) => count(m, ev, changed) >= (s.min ?? 1));
+export const stepPasses = (s, ev, changed) => s.any.some(m => {
+  if (changed == null && /^!?changed:/.test(m)) return false;
+  return count(m, ev, changed) >= (s.min ?? 1);
+});

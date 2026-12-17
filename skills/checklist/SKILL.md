@@ -52,7 +52,7 @@ Recheck PASS before relying on it. Evidence missing date and commit or older tha
 
 ### Count
 
-Run `node <checklist directory>/scripts/count.mjs CHECKLIST.md` after edits. Fix format errors (exit 1) before reporting. Use its counts, failed and blocked rows, gate status and verdict. Never count manually. Report changed IDs, old → new status, evidence and pending N/A.
+Run `node <checklist directory>/scripts/count.mjs CHECKLIST.md` after edits as a standalone foreground command. Read its own exit code before running any other checks. Fix format errors (exit 1) before reporting. Use its counts, failed and blocked rows, gate status and verdict. Never count manually. Report changed IDs, old → new status, evidence and pending N/A.
 
 ### Audit
 

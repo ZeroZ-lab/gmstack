@@ -15,7 +15,7 @@ For work across modules or agents, or changes to shared signatures, schemas or c
 
 ## Plan document
 
-Include these sections in order.
+Include these sections in order. For chat-only plans, lead with the decision and keep each fact in one place. Use a compact task table, share commands across rows and reference task IDs for review and rollback. Show only changed shapes and signatures, not implementation bodies. Keep concrete failure cases, migration order, rollback limits and unknowns. Expand on request.
 
 - Goal and acceptance criteria
 - Chosen design and why. Compare ownership, interfaces and caller impact for material alternatives.

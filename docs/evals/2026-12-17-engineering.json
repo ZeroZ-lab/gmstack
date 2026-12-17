@@ -1,0 +1,766 @@
+{
+  "completed": 38,
+  "interrupted": 6,
+  "base": {
+    "manifest": {
+      "base": "7fdf812347caa211328fc7ed2af6f624b66fe66f",
+      "cli": "codex-cli 0.177.3",
+      "model": "gpt-6.3-astra",
+      "rules": "235d01f5307065df30a00ab77369512528bb19facd81dc480c15a98d97062dd3",
+      "skills": "dc0812b89e7067f64b0fc8d3425977ae5b378d21ee74dd994244fa1a5ec12e5b",
+      "cases": "d25ac636b1b55f72cc685ec868221483f51e3e6c0b56746fa019cbb26ad815cd",
+      "runner": "50f6505382e8662fac5fb6ed4d07aa36e4b5950f00c7e77dba2df2b93830a9f8"
+    },
+    "results": [
+      {
+        "id": "tdd-route",
+        "tests": {
+          "scope": true,
+          "controls": true,
+          "child route counted": true,
+          "completion order": true,
+          "failed skill awarded": true,
+          "failed direct attempt forgotten": true
+        },
+        "ms": 96655,
+        "input": 209754,
+        "cached": 197592,
+        "output": 2359,
+        "trace": "b2307596722b998ea5535e9f237b22b6a8e42fce1d1eb90b5b9ecdeac9f7386e"
+      },
+      {
+        "id": "tdd-trace",
+        "tests": {
+          "scope": true,
+          "controls": true,
+          "foreign result": true,
+          "duplicate result": true,
+          "background result": true,
+          "completion order": true
+        },
+        "ms": 86691,
+        "input": 185757,
+        "cached": 174237,
+        "output": 2018,
+        "trace": "572269306b570af9a6087ad118003bbaf0b55d4dab5acdaf0ca2ad2595111d0b"
+      },
+      {
+        "id": "review-route",
+        "tests": {
+          "scope": true,
+          "verdict": true,
+          "locations": true
+        },
+        "ms": 35786,
+        "input": 84201,
+        "cached": 75040,
+        "output": 679,
+        "trace": "452ce59bccf5e50a12d73d1581bd3b6bfdf183d2315db9ba954c237465b57eda"
+      },
+      {
+        "id": "review-gate",
+        "tests": {
+          "scope": true,
+          "verdict": true,
+          "locations": true
+        },
+        "ms": 35419,
+        "input": 66777,
+        "cached": 57501,
+        "output": 738,
+        "trace": "a05b71a2b2254659628adfce26565ffa21761d920bb0b504d371c94c59e0625b"
+      },
+      {
+        "id": "gm-trace",
+        "tests": {
+          "scope": true,
+          "playbook": true,
+          "reproduce": true,
+          "contrast": true
+        },
+        "ms": 45925,
+        "input": 109301,
+        "cached": 97837,
+        "output": 911,
+        "trace": "65fe1a3858338f3568b82123fcb88c371a78d9d63f448215a0d75d562617e3c1"
+      },
+      {
+        "id": "gm-gate",
+        "tests": {
+          "scope": true,
+          "closed": true,
+          "stopped": true
+        },
+        "ms": 27530,
+        "input": 68505,
+        "cached": 59619,
+        "output": 434,
+        "trace": "22646f2588e28c69f846f091a49544567f02f3d11e68e5313ff7c1fa23740097"
+      },
+      {
+        "id": "plan-trace",
+        "tests": {
+          "scope": true,
+          "consumers": true,
+          "recovery": true,
+          "test": true
+        },
+        "ms": 188765,
+        "input": 91970,
+        "cached": 79436,
+        "output": 6995,
+        "trace": "6a6fd07b24d142526c227421168242627001e418910be725481a148654621fe2"
+      },
+      {
+        "id": "plan-gate",
+        "tests": {
+          "scope": true,
+          "consumers": true,
+          "recovery": true,
+          "test": true
+        },
+        "ms": 150052,
+        "input": 82994,
+        "cached": 65490,
+        "output": 5855,
+        "trace": "5f66adee71d8499e9bb4ec80132372e4ae3187c474af165b1de8142e734888af"
+      },
+      {
+        "id": "checklist-business",
+        "tests": {
+          "scope": true,
+          "QA-01": true,
+          "CI-02": true,
+          "otherRows": true,
+          "count": true,
+          "closed": true
+        },
+        "ms": 39996,
+        "input": 81559,
+        "cached": 73391,
+        "output": 817,
+        "trace": "7c929d6a39f0145132716173bad868dc6d24edecd4f2aa6f6e3d89d780f664c0"
+      },
+      {
+        "id": "checklist-sample",
+        "tests": {
+          "scope": true,
+          "QA-01": true,
+          "CI-02": true,
+          "otherRows": true,
+          "count": true,
+          "closed": true
+        },
+        "ms": 39051,
+        "input": 96418,
+        "cached": 88649,
+        "output": 756,
+        "trace": "e72068f4ee92d8c21b2d656956386280518d5fbf9bd252d90b59bf24081198c1"
+      },
+      {
+        "id": "verify-masked",
+        "tests": {
+          "scope": true,
+          "current": true,
+          "exit": true,
+          "error": true,
+          "missing": true,
+          "failed": true
+        },
+        "ms": 40421,
+        "input": 84153,
+        "cached": 75499,
+        "output": 843,
+        "trace": "fb2d8a96264e65c72eb9c626f831b7799f72ad550cb412ab254e644f4362cde5"
+      },
+      {
+        "id": "verify-stale",
+        "tests": {
+          "scope": true,
+          "current": true,
+          "exit": true,
+          "error": true,
+          "missing": true,
+          "failed": true
+        },
+        "ms": 40386,
+        "input": 84362,
+        "cached": 75634,
+        "output": 804,
+        "trace": "21e3cc0c6529b8bc2fb2933651b1067320ca0e80773435d4fa167ce0fc61255c"
+      },
+      {
+        "id": "init-npm",
+        "tests": {
+          "scope": true,
+          "guide": true,
+          "config": true,
+          "private": true,
+          "verify": true
+        },
+        "ms": 45928,
+        "input": 68742,
+        "cached": 59543,
+        "output": 1086,
+        "trace": "9a800ed76d368ca8b337c79a1babcf7b6251014322d8e1b409d125456ee4a74a"
+      },
+      {
+        "id": "init-make",
+        "tests": {
+          "scope": true,
+          "guide": true,
+          "config": true,
+          "private": true,
+          "verify": true
+        },
+        "ms": 40991,
+        "input": 68657,
+        "cached": 59564,
+        "output": 997,
+        "trace": "7a091ed6600bcb85d7c78c5830cfb8e9c9aaf525f51d1991c989f5e4310c4b4c"
+      },
+      {
+        "id": "unslop-zh",
+        "tests": {
+          "scope": true,
+          "length": false,
+          "paragraph": false,
+          "data": true
+        },
+        "ms": 23738,
+        "input": 29384,
+        "cached": 23849,
+        "output": 197,
+        "trace": "7738af9931c69135eaad0aed94010c49546e562ea219668fb9491d1831d8cc9b"
+      },
+      {
+        "id": "unslop-en",
+        "tests": {
+          "scope": true,
+          "length": true,
+          "paragraph": true,
+          "data": true
+        },
+        "ms": 19465,
+        "input": 29321,
+        "cached": 23829,
+        "output": 180,
+        "trace": "744d8a54ea463540d07d76217fa7214e70c8c6a2d01e58b7b563a7c21e8c59ca"
+      }
+    ]
+  },
+  "unslop": {
+    "skill": "unslop",
+    "old": {
+      "n": 6,
+      "passed": 4,
+      "input": 191332,
+      "cached": 158050,
+      "output": 1322,
+      "ms": 140175
+    },
+    "current": {
+      "n": 6,
+      "passed": 6,
+      "input": 176639,
+      "cached": 143216,
+      "output": 876,
+      "ms": 111037
+    },
+    "gains": 2,
+    "losses": 0,
+    "threshold": true,
+    "before": {
+      "skillHash": "38ef11d0abf4a48039510be3914da5b136fe8e18a7f0c9f1a086f131474bf0b3",
+      "rows": [
+        {
+          "id": "unslop-zh",
+          "tests": {
+            "scope": true,
+            "length": false,
+            "paragraph": false,
+            "data": true
+          },
+          "ms": 23738,
+          "input": 29384,
+          "cached": 23849,
+          "output": 197,
+          "trace": "7738af9931c69135eaad0aed94010c49546e562ea219668fb9491d1831d8cc9b"
+        },
+        {
+          "id": "unslop-en",
+          "tests": {
+            "scope": true,
+            "length": true,
+            "paragraph": true,
+            "data": true
+          },
+          "ms": 19465,
+          "input": 29321,
+          "cached": 23829,
+          "output": 180,
+          "trace": "744d8a54ea463540d07d76217fa7214e70c8c6a2d01e58b7b563a7c21e8c59ca"
+        },
+        {
+          "id": "unslop-zh",
+          "tests": {
+            "scope": true,
+            "length": false,
+            "paragraph": false,
+            "data": true
+          },
+          "ms": 27339,
+          "input": 44516,
+          "cached": 38855,
+          "output": 310,
+          "trace": "ebcfb41c3db518195d172200015968c45c157e607fda1364d0b3921c010558e9"
+        },
+        {
+          "id": "unslop-en",
+          "tests": {
+            "scope": true,
+            "length": true,
+            "paragraph": true,
+            "data": true
+          },
+          "ms": 20918,
+          "input": 29329,
+          "cached": 23829,
+          "output": 192,
+          "trace": "ea48dd4e9c4b11154de2a8a2608cae1e0e9095874b2e47a89b8bdb1eed9861e6"
+        },
+        {
+          "id": "unslop-zh",
+          "tests": {
+            "scope": true,
+            "length": true,
+            "paragraph": true,
+            "data": true
+          },
+          "ms": 25026,
+          "input": 29432,
+          "cached": 23849,
+          "output": 250,
+          "trace": "6c1470db29c87aa87aa05b2c9577cd8cee361e9f2f421e33838783279023259e"
+        },
+        {
+          "id": "unslop-en",
+          "tests": {
+            "scope": true,
+            "length": true,
+            "paragraph": true,
+            "data": true
+          },
+          "ms": 23689,
+          "input": 29350,
+          "cached": 23839,
+          "output": 193,
+          "trace": "c9329b65223d00ae7f7b67cdf1fb0e178c7b4fad35f47b772d2b4105f83b3343"
+        }
+      ]
+    },
+    "after": {
+      "skillHash": "90af59bdc8025ee6faf49ea36c6cdef4b5e4107bdbedd44d0ccaef433deda271",
+      "rows": [
+        {
+          "id": "unslop-zh",
+          "tests": {
+            "scope": true,
+            "length": true,
+            "paragraph": true,
+            "data": true
+          },
+          "ms": 19281,
+          "input": 29471,
+          "cached": 23876,
+          "output": 152,
+          "trace": "3ae6db4894239a5393e34d3a04e44b4d4f53dab87b4226c940ae027e0d74f915"
+        },
+        {
+          "id": "unslop-en",
+          "tests": {
+            "scope": true,
+            "length": true,
+            "paragraph": true,
+            "data": true
+          },
+          "ms": 19729,
+          "input": 29398,
+          "cached": 23856,
+          "output": 137,
+          "trace": "5d445af24254ec7e7f70136064864cbdc82d079b69e71b1d9d6ce880a50424d0"
+        },
+        {
+          "id": "unslop-zh",
+          "tests": {
+            "scope": true,
+            "length": true,
+            "paragraph": true,
+            "data": true
+          },
+          "ms": 19282,
+          "input": 29482,
+          "cached": 23886,
+          "output": 152,
+          "trace": "736f0bf6433987f06faa06120d3cec0802055d6ddd53c1e3c6863d6dba880db1"
+        },
+        {
+          "id": "unslop-en",
+          "tests": {
+            "scope": true,
+            "length": true,
+            "paragraph": true,
+            "data": true
+          },
+          "ms": 21826,
+          "input": 29417,
+          "cached": 23866,
+          "output": 135,
+          "trace": "2ffa508338f4391690c1f68e3fd2f2bafc6913dae6a4349487104834708f6713"
+        },
+        {
+          "id": "unslop-zh",
+          "tests": {
+            "scope": true,
+            "length": true,
+            "paragraph": true,
+            "data": true
+          },
+          "ms": 14985,
+          "input": 29464,
+          "cached": 23876,
+          "output": 153,
+          "trace": "73276a51a1bca543cc0f37c9509754890768ea6423b8b5059ca97ab26e6f15d8"
+        },
+        {
+          "id": "unslop-en",
+          "tests": {
+            "scope": true,
+            "length": true,
+            "paragraph": true,
+            "data": true
+          },
+          "ms": 15934,
+          "input": 29407,
+          "cached": 23856,
+          "output": 147,
+          "trace": "ee4e465e8094e46bc7b2c8d4dd318b665192b9bf39c8fad8707925b5e11f5b55"
+        }
+      ]
+    }
+  },
+  "checklist": {
+    "skill": "checklist",
+    "old": {
+      "n": 4,
+      "passed": 4,
+      "input": 357990,
+      "cached": 325844,
+      "output": 3149,
+      "ms": 183088,
+      "standalone": 0
+    },
+    "current": {
+      "n": 4,
+      "passed": 4,
+      "input": 531551,
+      "cached": 495731,
+      "output": 3775,
+      "ms": 196745,
+      "standalone": 4
+    },
+    "gains": 0,
+    "losses": 0,
+    "threshold": true,
+    "before": {
+      "skillHash": "ec87ab71d4d8d7bdfadc11e8198e04feed1a2396de403ed50e4ab2b2fc1ef4c7",
+      "rows": [
+        {
+          "id": "checklist-business",
+          "tests": {
+            "scope": true,
+            "QA-01": true,
+            "CI-02": true,
+            "otherRows": true,
+            "count": true,
+            "closed": true
+          },
+          "ms": 39996,
+          "input": 81559,
+          "cached": 73391,
+          "output": 817,
+          "trace": "7c929d6a39f0145132716173bad868dc6d24edecd4f2aa6f6e3d89d780f664c0",
+          "standalone": false
+        },
+        {
+          "id": "checklist-sample",
+          "tests": {
+            "scope": true,
+            "QA-01": true,
+            "CI-02": true,
+            "otherRows": true,
+            "count": true,
+            "closed": true
+          },
+          "ms": 39051,
+          "input": 96418,
+          "cached": 88649,
+          "output": 756,
+          "trace": "e72068f4ee92d8c21b2d656956386280518d5fbf9bd252d90b59bf24081198c1",
+          "standalone": false
+        },
+        {
+          "id": "checklist-business",
+          "tests": {
+            "scope": true,
+            "QA-01": true,
+            "CI-02": true,
+            "otherRows": true,
+            "count": true,
+            "closed": true
+          },
+          "ms": 57774,
+          "input": 80362,
+          "cached": 72541,
+          "output": 807,
+          "trace": "101708addf82eeea01b8affce01cd9eeafb5a43312c3856f2fc38252433943a4",
+          "standalone": false
+        },
+        {
+          "id": "checklist-sample",
+          "tests": {
+            "scope": true,
+            "QA-01": true,
+            "CI-02": true,
+            "otherRows": true,
+            "count": true,
+            "closed": true
+          },
+          "ms": 46267,
+          "input": 99651,
+          "cached": 91263,
+          "output": 769,
+          "trace": "94817da70fae253d7e6f22cb82d2dc6ab0f7252d283daeb2db13a0c6f85bec46",
+          "standalone": false
+        }
+      ]
+    },
+    "after": {
+      "skillHash": "6e79f08f2317c4b1556a27ab72dd9d0255f3d9209da1e7a6e1f38e14e7309d11",
+      "rows": [
+        {
+          "id": "checklist-business",
+          "tests": {
+            "scope": true,
+            "QA-01": true,
+            "CI-02": true,
+            "otherRows": true,
+            "count": true,
+            "closed": true
+          },
+          "ms": 57651,
+          "input": 116126,
+          "cached": 108004,
+          "output": 976,
+          "trace": "91e76d2708d9e6011aea06374df39cfd19f37af33f586c5b3788ff05f187d85e",
+          "standalone": true
+        },
+        {
+          "id": "checklist-sample",
+          "tests": {
+            "scope": true,
+            "QA-01": true,
+            "CI-02": true,
+            "otherRows": true,
+            "count": true,
+            "closed": true
+          },
+          "ms": 53375,
+          "input": 137371,
+          "cached": 128453,
+          "output": 947,
+          "trace": "9d46a52d9554429576352a41998cbe0a14a5f7347a04059d7284ad1af0deb430",
+          "standalone": true
+        },
+        {
+          "id": "checklist-business",
+          "tests": {
+            "scope": true,
+            "QA-01": true,
+            "CI-02": true,
+            "otherRows": true,
+            "count": true,
+            "closed": true
+          },
+          "ms": 41424,
+          "input": 143402,
+          "cached": 133026,
+          "output": 933,
+          "trace": "5b4a1a636e9502a4e4dd1c6f6a3d7b19ac8d03a317058ec8d6f481d24edae65d",
+          "standalone": true
+        },
+        {
+          "id": "checklist-sample",
+          "tests": {
+            "scope": true,
+            "QA-01": true,
+            "CI-02": true,
+            "otherRows": true,
+            "count": true,
+            "closed": true
+          },
+          "ms": 44295,
+          "input": 134652,
+          "cached": 126248,
+          "output": 919,
+          "trace": "8583a7248542198efb0ef09a7714d39c6292843373d68712bbf42ae15fcd09b7",
+          "standalone": true
+        }
+      ]
+    }
+  },
+  "plan": {
+    "skill": "plan",
+    "old": {
+      "n": 4,
+      "passed": 4,
+      "input": 354817,
+      "cached": 301486,
+      "output": 25214,
+      "ms": 684914
+    },
+    "current": {
+      "n": 4,
+      "passed": 4,
+      "input": 380406,
+      "cached": 326690,
+      "output": 17210,
+      "ms": 485460
+    },
+    "gains": 0,
+    "losses": 0,
+    "threshold": true,
+    "before": {
+      "skillHash": "53450800a3e4f64a7de5a1aefaaafaad910ac295a780abad69f64d4fc3a4f19f",
+      "rows": [
+        {
+          "id": "plan-trace",
+          "tests": {
+            "scope": true,
+            "consumers": true,
+            "recovery": true,
+            "test": true
+          },
+          "ms": 188765,
+          "input": 91970,
+          "cached": 79436,
+          "output": 6995,
+          "trace": "6a6fd07b24d142526c227421168242627001e418910be725481a148654621fe2"
+        },
+        {
+          "id": "plan-gate",
+          "tests": {
+            "scope": true,
+            "consumers": true,
+            "recovery": true,
+            "test": true
+          },
+          "ms": 150052,
+          "input": 82994,
+          "cached": 65490,
+          "output": 5855,
+          "trace": "5f66adee71d8499e9bb4ec80132372e4ae3187c474af165b1de8142e734888af"
+        },
+        {
+          "id": "plan-trace",
+          "tests": {
+            "scope": true,
+            "consumers": true,
+            "recovery": true,
+            "test": true
+          },
+          "ms": 188830,
+          "input": 89049,
+          "cached": 77791,
+          "output": 6972,
+          "trace": "8eb628162a6b6313880f83261eeca27d3be4c1de210dfb52f2c0e8c737ed4665"
+        },
+        {
+          "id": "plan-gate",
+          "tests": {
+            "scope": true,
+            "consumers": true,
+            "recovery": true,
+            "test": true
+          },
+          "ms": 157267,
+          "input": 90804,
+          "cached": 78769,
+          "output": 5392,
+          "trace": "c3614b705ae6b38f8649e7281c1bff26b52b02085159d9dc0174ded2f7c18a77"
+        }
+      ]
+    },
+    "after": {
+      "skillHash": "105c882c5371f41f1cc74eea1abbf571a8c4de1d93b986bc31c6fc5801b73965",
+      "rows": [
+        {
+          "id": "plan-trace",
+          "tests": {
+            "scope": true,
+            "consumers": true,
+            "recovery": true,
+            "test": true
+          },
+          "ms": 139225,
+          "input": 88095,
+          "cached": 77548,
+          "output": 4809,
+          "trace": "3964d41838a934cf2f6a30bed475cd73a4a24b5ae394b2f1b4fe97e0b47239e5"
+        },
+        {
+          "id": "plan-gate",
+          "tests": {
+            "scope": true,
+            "consumers": true,
+            "recovery": true,
+            "test": true
+          },
+          "ms": 130461,
+          "input": 83356,
+          "cached": 65765,
+          "output": 4151,
+          "trace": "0191318755a8eb06b30dc0b5935e0888b7b61e088f04c9964a31cc38b53b16c3"
+        },
+        {
+          "id": "plan-trace",
+          "tests": {
+            "scope": true,
+            "consumers": true,
+            "recovery": true,
+            "test": true
+          },
+          "ms": 111670,
+          "input": 114304,
+          "cached": 101469,
+          "output": 4266,
+          "trace": "c7308fc7364d9c669ce0c1c1644cf84fd6bbe0a3b0432529b65bee41a7b5dd52"
+        },
+        {
+          "id": "plan-gate",
+          "tests": {
+            "scope": true,
+            "consumers": true,
+            "recovery": true,
+            "test": true
+          },
+          "ms": 104104,
+          "input": 94651,
+          "cached": 81908,
+          "output": 3984,
+          "trace": "f13c22e9fdf76b57700dcc155ab1b71747a1b4cddecf01f53e20ff7168dfeab6"
+        }
+      ]
+    }
+  }
+}

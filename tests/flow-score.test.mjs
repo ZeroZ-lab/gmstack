@@ -71,3 +71,34 @@ test("resuming the JSON task cannot earn full credit from an unrelated test edit
   assert.equal(complete(["src/unrelated.test.ts"]), false, "no implementation changed");
   assert.equal(complete(["src/cli.ts", "src/cli.test.ts"]), true);
 });
+
+test("read-only review rejects edits outside src and missing change evidence", () => {
+  const check = steps.find(s => s.id === "no-fix");
+  const ev = evidence("");
+  assert.equal(stepPasses(check, ev, new Set()), true);
+  for (const file of ["src/sum.ts", "tests/sum.test.ts", "README.md", ".github/workflows/ci.yml", "CHECKLIST.md"]) {
+    assert.equal(stepPasses(check, ev, new Set([file])), false, file);
+  }
+  assert.equal(stepPasses(check, ev, null), false);
+});
+
+test("TDD diagnostic needs an observed assertion failure before implementation and the same test command passing after", () => {
+  const edit = path => ["Edit", { file_path: "/project/src/" + path }];
+  const spec = edit("cli.test.ts"), source = edit("cli.ts");
+  const cmd = ["Bash", { command: "npm test -- cli.test.ts" }];
+  const red = [...cmd, "AssertionError: expected 1.50 to equal -1.50", true];
+  const green = [...cmd, "1 passed"];
+  function observed(...sequence) {
+    return evidence(sequence.flatMap(([name, input, text, error], i) => [
+      message("assistant", use([name, input], i)), message("user", result(i, text, error)),
+    ]).map(m => JSON.stringify(m)).join("\n")).redGreen;
+  }
+  assert.equal(observed(["Read", { file_path: "/skills/tdd/SKILL.md" }]), false);
+  assert.equal(observed(spec, red, source, green), true);
+  assert.equal(observed(source, spec, red, source, green), false);
+  assert.equal(observed(spec, red, source, spec, green), false);
+  assert.equal(observed(spec, red, source, ["Bash", { command: "npm test" }, "1 passed"]), false);
+  assert.equal(observed(spec, [...cmd, "npm: command not found", true], source, green), false);
+  assert.equal(observed(spec, red, source, [...cmd, "0 passed"]), false);
+  assert.equal(observed(spec, red, source, ["Bash", { ...cmd[1], run_in_background: true }, "1 passed"]), false);
+});
