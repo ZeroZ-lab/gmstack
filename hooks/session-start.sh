@@ -39,6 +39,7 @@ fi
 list_playbooks() {
   for f in "$1"/*.md; do
     [ -f "$f" ] || continue
+    if [ "$1" = "$root/.gm/playbooks" ] && [ -f "$root/.gmstack/playbooks/${f##*/}" ]; then continue; fi
     name=$(basename "$f" .md)
     ext=$(sed -n 's/^extends:[[:space:]]*//p' "$f" | head -n 1)
     when=$(sed -n 's/^when:[[:space:]]*//p' "$f" | head -n 1)
@@ -47,19 +48,19 @@ list_playbooks() {
     printf -- '- %s (%s): %s\n' "$name" "$kind" "$when"
   done
 }
-pb=$(list_playbooks "${XDG_CONFIG_HOME:-$HOME/.config}/gmstack/playbooks"; list_playbooks "$root/.gm/playbooks")
+pb=$(list_playbooks "${XDG_CONFIG_HOME:-$HOME/.config}/gmstack/playbooks"; list_playbooks "$root/.gmstack/playbooks"; list_playbooks "$root/.gm/playbooks")
 if [ -n "$pb" ]; then
   printf '\nProject playbooks (gm checks and applies them):\n%s\n' "$pb"
 fi
 
-for note in "$root"/.gm/trail/*.md; do
+for note in "$root"/.gmstack/trail/*.md "$root"/.gm/trail/*.md; do
   if [ -f "$note" ]; then
-    printf '\nFor a requested handoff, check .gm/trail/ against the current task and worktree before resuming.\n'
+    printf '\nFor a requested handoff, check .gmstack/trail/ and legacy .gm/trail/ against the current task and worktree before resuming.\n'
     break
   fi
 done
 
-if [ -n "$tasks" ] && [ -d "$tasks" ]; then
+if [ -n "$tasks" ] && { [ -d "$root/.gmstack/tasks" ] || [ -d "$tasks" ]; }; then
   script=$(cd "$(dirname "$0")" && pwd)/../skills/gm/scripts/task.mjs
   if context=$(cd "$root" && node "$script" context 2>/dev/null); then
     if [ -n "$context" ]; then printf '\n%s\n' "$context"; fi

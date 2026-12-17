@@ -34,7 +34,7 @@ One table per [catalog](references/checklist-v1.2.md) section using its title. I
 
 ## Evidence format
 
-PASS requires date or commit plus command/exit/log, CI link, path:line or PR number, e.g. `2026-11-23 · scripts/verify.sh · exit=0 · reports/verify.log`.
+PASS requires date or commit plus command/exit/log, CI link, path:line or PR number, e.g. `2026-11-23 · scripts/verify.sh · exit=0 · .gmstack/reports/verify.log`.
 
 Templates and written process rules earn IN PROGRESS. Process PASS requires enforcement or a recorded instance. Sample tests prove CI-02 only. QA-01 needs business tests. Unrun checks are NOT STARTED or BLOCKED. Record failures as FAIL.
 

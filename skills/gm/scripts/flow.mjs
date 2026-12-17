@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Local feature evidence. The runner observes command results; review is supplied by the host caller.
 import { execFileSync, spawnSync } from "node:child_process";
-import { append, runLogged, scanLog, validLog } from "./journal.mjs";
-import { mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { taskDirectory, prepareTasks, append, runLogged, scanLog, validLog } from "./journal.mjs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { candidateId, verificationRuntime } from "./candidate.mjs";
@@ -53,7 +53,9 @@ function readHistory(dir) {
     throw error;
   }
   return names.filter((name) => /^\d{10}\.json$/.test(name)).sort().map((name, revision) => {
-    const event = JSON.parse(readFileSync(join(dir, name), "utf8"));
+    const file = join(dir, name);
+    if (!lstatSync(file).isFile()) reject("invalid feature record");
+    const event = JSON.parse(readFileSync(file, "utf8"));
     if (event.revision !== revision || (revision === 0 && ![1, 2].includes(event.schemaVersion))) {
       reject("feature history is incomplete or uses a different schema version");
     }
@@ -61,7 +63,7 @@ function readHistory(dir) {
   });
 }
 
-function start(dir, root, args) {
+function start(dir, root, args, local) {
   const { values } = parseArgs({ args, options: { author: REPEATED, ac: REPEATED, profile: STRING } });
   const authors = (values.author ?? []).map((author) => required(author, "--author"));
   const criteria = (values.ac ?? []).map((value) => {
@@ -75,6 +77,7 @@ function start(dir, root, args) {
   checkProfile(profile);
   const runtime = profile ? verificationRuntime().join("/") : undefined;
   const definition = { authors, criteria, profile, runtime };
+  if (local) prepareTasks(root);
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const prior = readHistory(dir)[0];
   if (!prior) {
@@ -223,8 +226,11 @@ function main(argv) {
   if (flow !== "feature" || !["start", "run", "review", "check"].includes(command)) reject(USAGE);
   identifier(id, "task ID");
   const root = git(process.cwd(), ["rev-parse", "--show-toplevel"]);
-  const dir = resolve(root, git(root, ["rev-parse", "--git-path", "gmstack/flow"]), id);
-  if (command === "start") return start(dir, root, args);
+  const legacy = resolve(root, git(root, ["rev-parse", "--git-path", "gmstack/flow"]), id);
+  const local = taskDirectory(root, "flow", id);
+  const dir = existsSync(legacy) ? legacy : local;
+  if (dir === legacy && existsSync(local)) reject("conflicting feature journals");
+  if (command === "start") return start(dir, root, args, dir === local);
   const history = readHistory(dir);
   if (!history.length) reject(`no feature task ${id}; run start first`, 1);
   if (history[0].schemaVersion === 2) {

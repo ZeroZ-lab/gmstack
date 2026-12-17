@@ -76,8 +76,9 @@ At tier M the README also carries the requirements (PRD-01): user stories with a
 !.env.example
 *.pem
 *.key
-reports/
-.gm/trail/
+/.gmstack/reports/
+/.gmstack/trail/
+/.gmstack/tasks/
 ```
 
 ## Initial commit message

@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review a diff, commit, branch or PR with a fresh reviewer. Return findings and a verdict without changing files.
+description: Run the independent reviewer step on a pinned diff and its evidence. Route ordinary code review requests through the gm review playbook first.
 ---
 
 # Review

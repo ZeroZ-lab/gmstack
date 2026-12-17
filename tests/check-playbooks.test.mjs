@@ -239,3 +239,13 @@ test("the examples in references/project-playbooks.md anchor on the current bund
   const r = run({ "doc-example.md": pb("extends: feature\nwhen: doc example", changes.trim()), "release-notes.md": standalone });
   assert.deepEqual(r.problems, []);
 });
+
+test("new playbooks override only same-name legacy files", () => {
+  const body = pb("extends:\nwhen: example", "1. Run tests");
+  const { root, env } = setup({ "old.md": body, "example.md": "obsolete" });
+  mkdirSync(join(root, ".gmstack/playbooks"), { recursive: true });
+  writeFileSync(join(root, ".gmstack/playbooks/example.md"), body);
+  const result = check(root, { env });
+  assert.deepEqual(result.problems, []);
+  assert.deepEqual(result.playbooks.map(p => p.path).sort(), [".gm/playbooks/old.md", ".gmstack/playbooks/example.md"]);
+});

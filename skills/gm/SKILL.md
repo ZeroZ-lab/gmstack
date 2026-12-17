@@ -1,6 +1,6 @@
 ---
 name: gm
-description: Route software work to a gmstack playbook for changes, investigation, review, setup, release checks or handoff. Skip general questions and single-source lookups.
+description: Route software work to a gmstack playbook for changes, investigation, review, new projects, repository onboarding, release checks or handoff. Skip general questions and single-source lookups.
 ---
 
 # gm
@@ -10,9 +10,10 @@ Open with the goal and minimum change. Respect user scope and permissions. Lead 
 ## Routing
 
 - Answer general questions and single-source lookups directly without tasks. Read the authoritative source and cite its field or line. Directly edit and verify a fully specified one-liner only for non-bugs with unchanged behavior and contracts.
+- For a plan or design alone, use [plan](../plan/SKILL.md) and stop. When implementation is also requested, choose the delivery playbook and plan within it.
 - Choose by outcome from the [index](references/playbook-index.md). Diagnosis only, conflicting sources or runtime investigation → investigation. Diff assessment → review. Both read-only. Bug reports → bug-fix unless limited by the user. Reproduce even obvious bugs.
 - Without root `CHECKLIST.md`, gate stops at `not releasable: no CHECKLIST.md`, progress at `not onboarded`. Init creates it. For other ungated tasks announce ungated mode once, skip only inapplicable checklist work and use project checks if verify is absent.
-- For [project playbooks](references/project-playbooks.md) in `.gm/playbooks/` or `$XDG_CONFIG_HOME/gmstack/playbooks/` (default `~/.config/gmstack/playbooks/`), run `node <gm directory>/scripts/check-playbooks.mjs` from repo root. On errors report every `problem:` and use bundled workflows only. Otherwise consider matching standalone workflows too and read the result with `--show <bundled-or-standalone-name>`.
+- Run `node <gm directory>/scripts/check-playbooks.mjs` from the repo root to discover project and user workflows. If none exist, read the bundled playbook directly. On errors report every `problem:` and use bundled workflows only. If workflows are listed, consider matching standalone ones and run the same command with `--show <bundled-or-standalone-name>`. Read [project playbooks](references/project-playbooks.md) only for extension details.
 - Before investigation read the entire resolved workflow or unmodified `playbooks/<name>.md`. If none fits use the default loop.
 
 ## Execution

@@ -1,3 +1,4 @@
+import { isLocalOutput } from "./local-output.mjs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstatSync, readlinkSync } from "node:fs";
@@ -48,7 +49,7 @@ export function snapshot(root, start) {
   }
   const dirty = paths(...diff, "--name-only", "--");
   for (const path of paths("ls-files", "--others", "--exclude-standard", "-z")) {
-    if (!path.startsWith("reports/") && !path.startsWith(".gm/trail/")) dirty.push(path);
+    if (!isLocalOutput(path)) dirty.push(path);
   }
   for (const path of dirty) files.set(path, (files.get(path) ?? "") + "work:" + content(root, path));
   const entries = [...files].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);

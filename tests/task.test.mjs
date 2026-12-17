@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, renameSync, symlinkSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -130,7 +130,7 @@ test("compact restores bounded task data, respects routing off and drops archive
   assert.equal(compact("off"), "");
   cli(["archive", "calc", "1"]);
   assert.equal(compact(), before);
-  write(git("rev-parse", "--git-path", "gmstack/tasks/0000000002.json"), "{");
+  write(".gmstack/tasks/0000000002.json", "{");
   assert.match(compact(), /checkpoint unreadable/);
   assert.ok(compact().startsWith(before));
 });
@@ -173,4 +173,29 @@ test("an unstaged file-to-directory refactor stays checkable and detects later c
   cli(["save", "calc", "0"], { next: "test exports" });
   write("src/sum/index.js", "another edit");
   assert.equal(cli(["check"]).drift, true);
+});
+
+test("read-only checks create nothing and legacy tasks finish in place", t => {
+  const { cwd, cli, git } = fixture(t);
+  const local = join(cwd, ".gmstack/tasks");
+  cli(["check"]);
+  assert.equal(existsSync(join(cwd, ".gmstack")), false);
+  cli(["start", "old"], plan);
+  assert.equal(git("status", "--porcelain"), "");
+  const legacy = join(cwd, git("rev-parse", "--git-path", "gmstack/tasks"));
+  mkdirSync(join(legacy, ".."), { recursive: true });
+  renameSync(local, legacy);
+  assert.equal(cli(["check"]).id, "old");
+  cli(["archive", "old", "0"]);
+  assert.ok(existsSync(join(legacy, "0000000001.json")));
+  cli(["start", "fresh"], plan);
+  assert.ok(existsSync(join(local, "0000000000.json")));
+  assert.deepEqual(cli(["check"]).outside, []);
+});
+
+test("task storage refuses symlinked directories", t => {
+  const { cwd, cli } = fixture(t);
+  symlinkSync("src", join(cwd, ".gmstack"), "dir");
+  cli(["start", "calc"], plan, 2);
+  assert.equal(existsSync(join(cwd, "src/tasks")), false);
 });

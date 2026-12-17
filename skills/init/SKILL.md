@@ -1,6 +1,6 @@
 ---
 name: init
-description: Set up a new project or onboard a repository to gmstack with a tier, checklist, verification and CI. Skip throwaway demos.
+description: Build the skeleton, checklist, verification and CI within the gm init playbook. Start new projects and repository onboarding with gm. Skip throwaway demos.
 ---
 
 # Init

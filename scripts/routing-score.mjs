@@ -13,7 +13,8 @@ function shownPlaybook(command, content) {
   const text = Array.isArray(content) ? content.map(b => b.text).join("\n") : content;
   if (typeof text !== "string") return;
   const header = text.split("\n").find(line => !line.startsWith("note: ") && line.trim());
-  if (header === `# Playbook: ${name}` || header === `<!-- .gm/playbooks/${name}.md -->` ||
+  if (header === `# Playbook: ${name}` || header === `<!-- .gmstack/playbooks/${name}.md -->` ||
+      header === `<!-- .gm/playbooks/${name}.md -->` ||
       header === `<!-- ~/.config/gmstack/playbooks/${name}.md -->`) return name;
 }
 

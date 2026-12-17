@@ -1,7 +1,33 @@
 import { createHash, randomUUID } from "node:crypto";
-import { spawnSync } from "node:child_process";
-import { closeSync, linkSync, lstatSync, openSync, readSync, unlinkSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { closeSync, mkdirSync, readFileSync, linkSync, lstatSync, openSync, readSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+
+// Resolve only real, untracked directories in this worktree. Reads create nothing.
+export function taskDirectory(root, ...parts) {
+  let dir = root;
+  for (const part of [".gmstack", "tasks", ...parts]) {
+    dir = join(dir, part);
+    const stat = lstatSync(dir, { throwIfNoEntry: false });
+    if (stat && !stat.isDirectory()) throw new Error("invalid task directory: " + dir);
+  }
+  if (execFileSync("git", ["ls-files", "--", ".gmstack/tasks"], { cwd: root }).length)
+    throw new Error("task storage must be untracked");
+  return dir;
+}
+
+export function prepareTasks(root) {
+  const dir = taskDirectory(root);
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const ignore = join(dir, ".gitignore");
+  try {
+    writeFileSync(ignore, "*\n", { flag: "wx", mode: 0o600 });
+  } catch (error) {
+    if (error.code !== "EEXIST") throw error;
+  }
+  if (!lstatSync(ignore).isFile() || readFileSync(ignore, "utf8").trim() !== "*")
+    throw new Error("expected a single * in .gmstack/tasks/.gitignore");
+}
 
 export function append(dir, event) {
   const temporary = join(dir, `.pending-${randomUUID()}`);

@@ -5,9 +5,13 @@ description: Plan a software change before implementation. Use for requested des
 
 # Plan
 
+For a standalone planning request, stop after the proposal. If the user requests a chat response only or forbids file edits, return the plan and any proposed ADR inline. Within a delivery playbook, return to its next step after planning.
+
 Restate the goal. Quote PRD or README requirements, or write observable acceptance criteria. Trace callers, callees, data, configuration and tests. List affected files.
 
-Use one task line for an obvious single-file edit. Within one module, put data, signatures and acceptance criteria in tasks or the PR. Across modules or agents, or for shared signature, schema or contract changes, save `docs/plans/<YYYY-MM-DD>-<slug>.md`. From tier S add an ADR in `docs/architecture/adr/` for lasting decisions.
+Use one task line for an obvious single-file edit. Within one module, put data, signatures and acceptance criteria in tasks or the PR.
+
+For work across modules or agents, or changes to shared signatures, schemas or contracts, write a plan document. When file edits are allowed, save it in `.gmstack/plans/<YYYY-MM-DD>-<slug>.md`. Reuse existing plans in `docs/plans/` when resuming. At tier S and above, document lasting decisions in `docs/architecture/adr/`. Commit plans only when requested or required by the project.
 
 ## Plan document
 

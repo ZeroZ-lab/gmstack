@@ -297,6 +297,8 @@ test("portable evidence releases the same commit from an attached or detached ch
   const { root, path, commit, evidence, judge } = portableEvidence(t);
   const detached = join(dirname(path), "detached");
   git(root, "worktree", "add", "--quiet", "--detach", detached, commit);
+  mkdirSync(join(detached, ".gmstack/reports"), { recursive: true });
+  writeFileSync(join(detached, ".gmstack/reports/result.log"), "result");
   mkdirSync(join(detached, "reports"));
   writeFileSync(join(detached, "reports", "verify-output.log"), "Untracked verification output\n");
   for (const checkout of [root, detached]) {

@@ -24,7 +24,7 @@ Run these steps in this order: `format` → `lint` → `typecheck` → `build` �
 
 ## Output
 
-1. Each step's full output is appended to `reports/verify-<UTC timestamp>.log` (`reports/` is git-ignored).
+1. Each step's full output is appended to `.gmstack/reports/verify-<UTC timestamp>.log` (`.gmstack/reports/` is git-ignored).
 2. At the end, print a summary table:
 
 ```
@@ -37,7 +37,7 @@ Run these steps in this order: `format` → `lint` → `typecheck` → `build` �
 | test        | PASS    | 0    | 8.1s  |
 | arch        | SKIPPED | -    | -     |
 | secret-scan | PASS    | 0    | 0.9s  |
-Log: reports/verify-20261123T101500Z.log
+Log: .gmstack/reports/verify-20261123T101500Z.log
 ```
 
 3. Exit code: non-zero if any step FAILed, zero otherwise.
@@ -51,9 +51,9 @@ Adapt the commands per stack; keep the structure.
 # Verify entry point — see AGENTS.md. Protected file: changes need human approval.
 set -u
 cd "$(dirname "$0")/.."
-mkdir -p reports
+mkdir -p .gmstack/reports || exit 1
 ts=$(date -u +%Y%m%dT%H%M%SZ)
-log="reports/verify-$ts.log"
+log=".gmstack/reports/verify-$ts.log"
 summary=""
 failed=0
 
@@ -101,4 +101,4 @@ Secret scanning is `gitleaks` in both pre-commit and CI, because pre-commit can 
 
 - CI calls the same entry point. Failure blocks merge; branch protection must be turned on by a human, so remind the user.
 - GitHub Actions: top-level `permissions: contents: read`; third-party Actions pinned to a full commit SHA.
-- Upload `reports/` as a build artifact so results are retained.
+- Upload `.gmstack/reports/` as a build artifact. If the uploader skips hidden directories, enable hidden files only for this log directory.

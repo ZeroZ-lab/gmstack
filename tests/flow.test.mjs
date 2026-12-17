@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, renameSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -234,4 +234,18 @@ test("portable runs survive staging and commit, while review follows the task an
   assert.match(flow(1, "check", "test-flow").message, /profile/i);
   delete env.GMSTACK_VERIFY_PROFILE;
   assert.match(flow(1, "check", "test-flow").message, /profile/i);
+});
+
+test("new feature journals stay local and legacy IDs resume in place", t => {
+  const { root, flow, git } = fixture(t);
+  const args = ["start", "sample", "--author", "dev", "--ac", "A:probe:output"];
+  flow(0, ...args);
+  const local = join(root, ".gmstack/tasks/flow/sample");
+  assert.ok(existsSync(join(local, "0000000000.json")));
+  git("check-ignore", "-q", ".gmstack/tasks/flow/sample/0000000000.json");
+  const legacy = join(root, ".git/gmstack/flow/sample");
+  mkdirSync(join(legacy, ".."), { recursive: true });
+  renameSync(local, legacy);
+  assert.equal(flow(0, ...args).replayed, true);
+  assert.equal(existsSync(local), false);
 });

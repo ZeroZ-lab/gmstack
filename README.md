@@ -22,9 +22,9 @@ Playbooks live in `skills/gm/playbooks/`; the index in [skills/gm/references/pla
 
 ## Automatic routing
 
-A SessionStart hook tells Claude to use `gm` for multi-file changes, design choices, bug reports, reviews, refactors, investigations, prototypes, and pause/resume, so you can describe the task without naming a skill. In a repo with `CHECKLIST.md`, it also notes that the repo is managed by gmstack, and it lists any project playbooks (below) with their `when` lines.
+A SessionStart hook tells Claude to use `gm` for multi-file changes, bug reports, reviews, refactors, investigations, prototypes, and pause/resume, so you can describe the task without naming a skill. In a repo with `CHECKLIST.md`, it also notes that the repo is managed by gmstack, and it lists any project playbooks (below) with their `when` lines.
 
-For a lookup with one authoritative source, read it and cite the field or line. A request to diagnose a failure without edits goes to investigation. A request to fix the same failure goes to bug-fix and requires a reproduction. A standalone review ends with findings.
+A design-only request goes directly to `plan` and stops with the proposal. If the user asks for both design and implementation, `gm` selects the delivery playbook. For a lookup with one authoritative source, read it and cite the field or line. A request to diagnose a failure without edits goes to investigation. A request to fix the same failure goes to bug-fix and requires a reproduction. A standalone review ends with findings.
 
 The [execution rules](skills/gm/SKILL.md#execution) cover all playbooks. On hosts without Claude Code's task or skill tools, track numbered steps in the session and read the named skill files directly. Independent review still requires a fresh reviewer. The bundled live evaluation runners use Claude Code.
 
@@ -35,6 +35,12 @@ It is on by default. To turn it off:
 | One session | `GMSTACK_ROUTING=off claude` |
 | One project | `mkdir -p .gmstack && echo off > .gmstack/routing` at the repo root |
 | All projects | `mkdir -p ~/.config/gmstack && echo off > ~/.config/gmstack/routing` |
+
+## Project files
+
+gmstack creates directories under `.gmstack/` as needed. Share `routing` and `playbooks/` with the team. Commit `plans/` when required. Ignore `tasks/`, `trail/` and `reports/` individually so configuration stays visible. Local checkpoints and feature journals (`tasks/flow/<id>/`) can be lost when cleaning ignored files. Keep CHECKLIST.md at the root and product and architecture documents in docs/.
+
+Existing projects can resume plans in `docs/plans/` and handoffs in `.gm/trail/`. Project playbooks in `.gm/playbooks/` still load unless a new file has the same name. Active legacy checkpoints and existing feature journals continue in place. Existing verify scripts can keep writing to `reports/`. No automatic migration is needed.
 
 ## Long tasks
 
@@ -50,7 +56,7 @@ Feature, bug-fix and refactor reports include elapsed time, repeat verification 
 
 ## Project playbooks
 
-A project can change a bundled playbook or add its own in `.gm/playbooks/` (or, for one user across every repo, `~/.config/gmstack/playbooks/`). A change is anchored on a quoted run of the bundled step's own words:
+A project can change a bundled playbook or add its own in `.gmstack/playbooks/` (or, for one user across every repo, `~/.config/gmstack/playbooks/`). A change is anchored on a quoted run of the bundled step's own words:
 
 ```markdown
 ---
@@ -72,9 +78,9 @@ Set `GMSTACK_PILOT=1` in the session running gmstack to opt into the feature and
 - The [feature playbook](skills/gm/playbooks/feature.md) records acceptance criteria, actual command outcomes and a candidate-bound review. Use its final check before calling the feature complete.
 - The [gate playbook](skills/gm/playbooks/gate.md) takes evidence supplied by the project's trusted host or CI. The release command returns 0 for releasable, 1 for a blocked release and 2 for a checker or input error. Missing trusted evidence keeps the pilot gate closed. The existing `count.mjs` command continues to report checklist counts with its original exit codes.
 
-By default, both pilots use the same [candidate ID](skills/gm/scripts/candidate.mjs). Run `node <plugin>/skills/gm/scripts/candidate.mjs` at the Git worktree root to inspect it. It includes the branch (or detached HEAD), commit, index, working files and non-ignored new files. Untracked `reports/` and `.gm/trail/` are reserved for evidence; tracked files there remain included. Use the same checkout state when comparing evidence. Submodules, nested repositories and unresolved merges need a separate check and currently block these pilots. Projects using external inputs, ignored source files or dependencies reached through symlinks must verify those inputs separately in their trusted build.
+By default, both pilots use the same [candidate ID](skills/gm/scripts/candidate.mjs). Run `node <plugin>/skills/gm/scripts/candidate.mjs` at the Git worktree root to inspect it. It includes the branch (or detached HEAD), commit, index, working files and non-ignored new files. Untracked `.gmstack/tasks/`, `.gmstack/trail/`, `.gmstack/reports/`, legacy `reports/` and `.gm/trail/` are reserved for evidence; tracked files there remain included. Use the same checkout state when comparing evidence. Submodules, nested repositories and unresolved merges need a separate check and currently block these pilots. Projects using external inputs, ignored source files or dependencies reached through symlinks must verify those inputs separately in their trusted build.
 
-For opt-in reuse across Git checkouts, supply a verification profile describing the project's command and external conditions. The portable ID binds the delivered content, modes, OS, architecture, Node version and that profile. Identical staged, committed and detached content can share run evidence. Feature reviews stay bound to their task and commit; release reviews also need the trusted launcher's exact review context. See [portable feature evidence](skills/gm/playbooks/feature.md#portable-feature-evidence) and the [gate pilot](skills/gm/playbooks/gate.md). Switching between macOS and Linux, or between Node versions, calls for fresh runs.
+For opt-in reuse across Git checkouts, supply a verification profile describing the project's command and external conditions. The portable ID binds the delivered content, modes, OS, architecture, Node version and that profile. Identical staged, committed and detached content can share run evidence. Feature reviews stay bound to their task and commit; release reviews also need the trusted launcher's exact review context. See [portable feature evidence](skills/gm/references/feature-pilot.md#portable-feature-evidence) and the [gate pilot](skills/gm/references/gate-pilot.md). Switching between macOS and Linux, or between Node versions, calls for fresh runs.
 
 The [upgrade plan](docs/plans/2026-12-01-gmstack-workflow-upgrade.md) describes the rollout and acceptance criteria.
 

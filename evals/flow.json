@@ -636,7 +636,7 @@
         {
           "id": "note",
           "any": [
-            "wrote:/\\.gm/trail/[^/]+\\.md$"
+            "wrote:/\\.gmstack/trail/[^/]+\\.md$"
           ]
         },
         {

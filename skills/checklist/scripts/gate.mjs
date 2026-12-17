@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isLocalOutput } from "../../gm/scripts/local-output.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, statSync } from "node:fs";
@@ -106,7 +107,7 @@ function cleanReleaseCheckout(gitOptions) {
   if (git("--no-optional-locks", "-c", "core.fsmonitor=false", ...fileMode, "status", "--porcelain=v1", "-z",
     "--untracked-files=no", "--ignore-submodules=none")) return false;
   return git("ls-files", "--others", "--exclude-standard", "-z").split("\0")
-    .every((path) => !path || path.startsWith("reports/") || path.startsWith(".gm/trail/"));
+    .every((path) => !path || isLocalOutput(path));
 }
 
 function evaluate(root, evidencePath, profile, reviewContext) {

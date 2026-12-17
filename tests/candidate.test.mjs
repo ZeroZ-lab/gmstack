@@ -47,7 +47,7 @@ test("candidate excludes untracked reports, trail and ignored files, but include
   const {root, git, id} = repo(t);
   writeFileSync(join(root, ".gitignore"), "ignored\n");
   const base = id();
-  for (const dir of ["reports", ".gm/trail"]) {
+  for (const dir of ["reports", ".gm/trail", ".gmstack/tasks", ".gmstack/reports", ".gmstack/trail"]) {
     mkdirSync(join(root, dir), {recursive: true});
     writeFileSync(join(root, dir, "record"), "result");
   }

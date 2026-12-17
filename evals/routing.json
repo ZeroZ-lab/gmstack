@@ -2,6 +2,24 @@
   "description": "Routing eval for natural-language prompts. Score the first successfully selected skill or playbook in request order, excluding the gm router. Use skill:<name> for a direct skill invocation or skill file read, show:<name> for a confirmed standalone --show command. Playbooks require gm first. Use say:<regex> for assistant text. direct requires no skill, playbook or task-list attempts. lookup:<path> also requires a successful read of that fixture file. Join conditions with '&' or alternatives with '|'. An overlay adds project files to the fixture.",
   "cases": [
     {
+      "id": "plan-only",
+      "fixture": "project",
+      "expect": "skill:plan",
+      "prompt": "Design the --json option for tinycalc. Give me a plan in chat only and leave all files unchanged."
+    },
+    {
+      "id": "zh-plan-only",
+      "fixture": "project",
+      "expect": "skill:plan",
+      "prompt": "给 tinycalc 加 --json 参数，先只给设计方案和验收标准，不要改文件。"
+    },
+    {
+      "id": "zh-plan-and-build",
+      "fixture": "project",
+      "expect": "feature",
+      "prompt": "先规划再实现 tinycalc 的 --json 参数，输出只含 sum 字段的 JSON 对象。"
+    },
+    {
       "id": "feature",
       "fixture": "project",
       "expect": "feature",

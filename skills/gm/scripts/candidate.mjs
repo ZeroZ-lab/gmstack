@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isLocalOutput } from "./local-output.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { closeSync, existsSync, lstatSync, openSync, readlinkSync, readSync, realpathSync } from "node:fs";
@@ -83,7 +84,7 @@ export function candidateId(root = process.cwd(), { profile } = {}) {
   }
   for (const path of staged) paths.add(path);
   for (const path of records(git("ls-files", "--others", "--exclude-standard", "-z"))) {
-    if (path.startsWith("reports/") || path.startsWith(".gm/trail/")) continue;
+    if (isLocalOutput(path)) continue;
     if (path.endsWith("/")) throw new Error("nested repositories require a separate candidate check: " + path);
     paths.add(path);
   }

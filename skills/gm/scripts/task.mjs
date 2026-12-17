@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { snapshot } from "./task-snapshot.mjs";
-import { append, runLogged, scanLog, validLog } from "./journal.mjs";
+import { taskDirectory, prepareTasks, append, runLogged, scanLog, validLog } from "./journal.mjs";
 
 const usage = "task.mjs start ID | context | check | save ID REV | run ID REV STEP -- command | close ID REV | archive ID REV";
 const idPattern = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/;
@@ -39,7 +39,9 @@ function latest(dir) {
   if (!existsSync(dir)) return;
   const names = readdirSync(dir).filter(name => /^\d{10}\.json$/.test(name)).sort();
   if (!names.length) return;
-  const state = JSON.parse(readFileSync(join(dir, names.at(-1)), "utf8"));
+  const file = join(dir, names.at(-1));
+  if (!lstatSync(file).isFile()) reject("invalid checkpoint file");
+  const state = JSON.parse(readFileSync(file, "utf8"));
   if (state.version !== 1 || state.revision !== names.length - 1 ||
       !["active", "closed", "archived"].includes(state.status)) reject("invalid checkpoint history");
   definition(state.plan);
@@ -76,8 +78,13 @@ function summary({ id, revision, plan, next, blocker }) {
 function main([action, id, revision, ...args]) {
   const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trimEnd();
   const root = git("rev-parse", "--show-toplevel");
-  const dir = resolve(git("rev-parse", "--git-path", "gmstack/tasks"));
-  const previous = latest(dir);
+  const legacy = resolve(git("rev-parse", "--git-path", "gmstack/tasks"));
+  const local = taskDirectory(root);
+  const old = latest(legacy);
+  const current = latest(local);
+  if (old?.status === "active" && current?.status === "active") reject("conflicting active checkpoints");
+  const dir = old?.status === "active" ? legacy : local;
+  const previous = dir === legacy ? old : current;
   function inspect(state) {
     const { initial, ...task } = state;
     const { branchChanged, changed, fingerprint } = snapshot(root, initial);
@@ -87,7 +94,7 @@ function main([action, id, revision, ...args]) {
   }
   const publish = state => {
     const record = { ...state, revision: (previous?.revision ?? -1) + 1 };
-    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    if (dir === local) prepareTasks(root);
     if (!append(dir, record)) reject("revision conflict, run check", 1);
     const { initial, ...task } = record;
     return task;

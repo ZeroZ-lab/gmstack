@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0
+
+- Keep new checkpoints, feature journals, plans, handoffs and reports under `.gmstack/`. Continue active legacy tasks and journals in place. Prefer project playbooks in `.gmstack/playbooks/` over legacy files with the same name.
+- Route design-only requests to `plan` and ordinary reviews and project setup through `gm`. Add English and Chinese routing cases for planning and implementation.
+- Load feature and release pilot instructions on demand. Preserve the numbered steps used by project extensions.
+- Exclude untracked local evidence from delivery snapshots while retaining tracked changes. Reject conflicting active checkpoints and symlinked task directories.
+
 ## 0.9.0
 
 - Shorten all nine skill guides while preserving skill names, descriptions and playbook step anchors.

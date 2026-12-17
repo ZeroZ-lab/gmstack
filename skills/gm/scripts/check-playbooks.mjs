@@ -3,7 +3,7 @@
 //
 // Project playbooks live in two folders, one Markdown file each:
 //   user:    ${XDG_CONFIG_HOME:-~/.config}/gmstack/playbooks/   (applies in every repo)
-//   project: <repo root>/.gm/playbooks/
+//   project: <repo root>/.gmstack/playbooks/ (fallback .gm/playbooks/)
 //
 // Frontmatter:
 //   extends: feature, bug-fix   bundled playbooks this one changes; empty = standalone playbook
@@ -130,6 +130,7 @@ export function playbookDirs(root, env = process.env) {
   const config = env.XDG_CONFIG_HOME || join(env.HOME || homedir(), ".config");
   return [
     { scope: "user", dir: join(config, "gmstack/playbooks"), label: "~/.config/gmstack/playbooks" },
+    { scope: "project", dir: join(root, ".gmstack/playbooks"), label: ".gmstack/playbooks" },
     { scope: "project", dir: join(root, ".gm/playbooks"), label: ".gm/playbooks" },
   ];
 }
@@ -142,6 +143,7 @@ export function check(root, { bundledDir = BUNDLED, env = process.env } = {}) {
   for (const { scope, dir, label } of playbookDirs(root, env)) {
     if (!existsSync(dir)) continue;
     for (const f of readdirSync(dir).filter((f) => f.endsWith(".md")).sort()) {
+      if (label === ".gm/playbooks" && existsSync(join(root, ".gmstack/playbooks", f))) continue;
       const path = `${label}/${f}`;
       const name = f.slice(0, -3);
       const { front, body } = splitFrontmatter(readFileSync(join(dir, f), "utf8"));
@@ -302,7 +304,7 @@ function main(argv) {
     console.log(text);
     return 0;
   }
-  if (!result.playbooks.length) { console.log("No project playbooks (.gm/playbooks/ or ~/.config/gmstack/playbooks/)."); return 0; }
+  if (!result.playbooks.length) { console.log("No project playbooks (.gmstack/playbooks/, .gm/playbooks/ or ~/.config/gmstack/playbooks/)."); return 0; }
   console.log("Project playbooks:");
   for (const p of result.playbooks) {
     const kind = p.bases.length ? `extends ${p.bases.join(", ")}` : "standalone";

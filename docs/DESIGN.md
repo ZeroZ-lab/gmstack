@@ -28,7 +28,7 @@
 | 单入口 `poteto-mode` + SessionStart hook 路由 | **借**：入口 `gm`，同样用 hook 路由 |
 | 22 个 playbook | **精简**到 10 个，覆盖初始化和发布门禁这两块 pstack 没有的 |
 | 约 25 个 `principle-*` 独立 skill | **改**：原则放进入口 skill 的 `references/principles/`，按路径读取，不占 skill 列表的预算 |
-| 证据写在回复和 `.audit/` 决策记录里 | **改**：证据统一写进 `CHECKLIST.md`（项目级、长期）和 `reports/`（单次） |
+| 证据写在回复和 `.audit/` 决策记录里 | **改**：证据统一写进 `CHECKLIST.md`（项目级、长期）和 `.gmstack/reports/`（单次） |
 | 项目级 playbook 放 `.agents/playbooks/`，用 After / Before / Replace 锚点扩展 | **借**，保留同样的锚点语法和一致性检查脚本 |
 | 独立审查者，没有就 BLOCKED | **借**，并接到 GATE 门禁上 |
 | 可逆操作直接做，不可逆操作停下 | **借**，不可逆清单直接复用 AGENTS.md 里的人工审批列表 |
@@ -48,9 +48,9 @@
             ↓ 读写
 ┌──────────────────────────────────────────────┐
 │ 项目状态  AGENTS.md · CHECKLIST.md · verify 入口 │
-│          docs/（PRD / ADR / risks）· reports/   │
-│          .gm/playbooks/（项目级扩展）           │
-│          .gm/trail/（单次任务决策记录，不提交）   │
+│          docs/（PRD / ADR / risks）· .gmstack/reports/   │
+│          .gmstack/playbooks/（项目级扩展）           │
+│          .gmstack/trail/（单次任务决策记录，不提交）   │
 └──────────────────────────────────────────────┘
 ```
 
@@ -84,7 +84,7 @@
 | **review** | 审查一个 diff 或 PR | 独立子代理执行，输出分级问题清单 |
 | **gate** | "能发布了吗" | 重新核验 PASS 项，按 GATE 判断，列出阻断项 |
 | **progress** | "检查进度" | 读 CHECKLIST，过期证据重新取证，给出接下来的 3 项 |
-| **handoff** | 暂停、交接、新会话接续 | 写 `.gm/trail/` 交接记录；接续时先读它 |
+| **handoff** | 暂停、交接、新会话接续 | 写 `.gmstack/trail/` 交接记录；接续时先读它 |
 
 ## 6. 能力层 skill（v1）
 
@@ -125,13 +125,13 @@
 <日期或 commit> · <命令> · exit=<码> · <日志路径 | CI 链接 | 文件:行号 | PR 号>
 ```
 
-- 单次任务的验证报告写入 `reports/verify-<时间戳>.log`（被 .gitignore 忽略）。
+- 单次任务的验证报告写入 `.gmstack/reports/verify-<时间戳>.log`（被 .gitignore 忽略）。
 - 影响 checklist 条目的结论回填 `CHECKLIST.md`。
-- 决策记录写入 `.gm/trail/<任务>.md`，默认不提交。
+- 决策记录写入 `.gmstack/trail/<任务>.md`，默认不提交。
 
 ## 9. 项目级扩展
 
-- 项目在 `.gm/playbooks/<名字>.md` 里扩展或新增 playbook，frontmatter 写 `extends`（基于哪个内置 playbook）和 `when`（适用于什么请求）。
+- 项目在 `.gmstack/playbooks/<名字>.md` 里扩展或新增 playbook，frontmatter 写 `extends`（基于哪个内置 playbook）和 `when`（适用于什么请求）。
 - 修改语法沿用 pstack：`**After** "原步骤文字"`、`**Before**`、`**Replace**`、`**In**`。
 - 附带一个检查脚本 `skills/gm/scripts/check-playbooks.mjs`：内置 playbook 升级导致锚点失效时报错，不允许 agent 猜测插入位置。`--show <名字>` 输出合并后的 playbook。
 - 用户级扩展放 `~/.config/gmstack/playbooks/`，先于项目级应用；同名独立 playbook 以项目级为准。
