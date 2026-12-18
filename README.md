@@ -50,9 +50,11 @@ SessionStart shows a short reminder after startup, resume, clear or compact when
 
 ## Delivery and follow-up
 
-After independent approval, a spelling or layout correction in human-facing prose can close with an inspection of the complete delta. Changes to code, tests, config or executable Markdown require verification and a fresh review. Refactors compare public outputs, errors and compatibility against the original baseline. A change in test count calls for an explanation of coverage.
+Feature, bug-fix and refactor use [shared delivery](skills/gm/references/delivery.md#shared-delivery). Record time and evidence from intake. Load each instruction at first use. Use the shared delivery rules from intake. Defer cleanup and reporting skills until first use. Keep the pre-change refactor verification, early pilot and checkpoint checks. Refresh missing, truncated or changed instructions. Cleanup runs full verification. The final step cites that run only when its log, snapshot, command and inputs still match. Each workflow keeps its numbered extension anchors, behavioral checks and independent review. After approval only a change to spelling, punctuation or layout in human-facing prose with unchanged meaning can close by inspecting the entire delta.
 
-Feature, bug-fix and refactor reports include elapsed time, repeat verification and actionable review findings. The [delivery checks](skills/gm/references/delivery.md) define the comparison and the field observation row. The feature evals and opt-in pilots exercise exact-candidate delivery.
+Chat summaries give the outcome, checks, review verdict, blockers and a link to the evidence. Detailed records include timing, repeat runs and review findings. Ask for the full report to see it inline. If a record cannot be saved and linked, the full report stays in chat.
+
+The feature evals and opt-in pilots exercise exact-candidate delivery.
 
 ## Project playbooks
 
@@ -67,7 +69,9 @@ when: the change adds or changes a command-line flag
 - **After** "Update docs the feature changes": Add the flag's entry to `docs/flags.md`.
 ```
 
-`gm` runs `skills/gm/scripts/check-playbooks.mjs` and reads the playbook through `--show <name>`, which prints it with every project change applied. When a gmstack upgrade rewords a step and an anchor no longer matches, the script fails and `gm` reports it instead of guessing. Format: [skills/gm/references/project-playbooks.md](skills/gm/references/project-playbooks.md). Run the check in CI to catch a broken anchor on upgrade.
+On hosts without native Skill/Read tools, a clear bundled match can start with `node skills/gm/scripts/check-playbooks.mjs --start feature` (substitute the bundled name). It validates project and user workflows first. With no custom files it prints the full workflow and appends the shared delivery rules for feature, bug-fix and refactor. With any custom workflow it lists the choices so a matching standalone workflow can take precedence. Unknown bundled names exit 2. Invalid extensions exit 1 without printing a workflow.
+
+For native Skill/Read hosts or uncertain matches, run the script without arguments for discovery. Read the shared delivery rules separately when the selected workflow requires them and they are absent. After a listing, select the workflow and run the script with `--show <name>` to read every applicable change. When a gmstack upgrade rewords a step and an anchor no longer matches, the script fails and `gm` reports it instead of guessing. Format: [skills/gm/references/project-playbooks.md](skills/gm/references/project-playbooks.md). Run the check in CI to catch a broken anchor on upgrade.
 
 Principles (in `skills/gm/references/principles.md`): 12 short rules the playbooks cite — smallest change, data shape first, prove it works, fix root causes, and more.
 

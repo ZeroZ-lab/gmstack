@@ -2,11 +2,9 @@
 
 **When**: something is broken, throwing, wrong, or failing — even when the cause looks obvious. If the user wants only a diagnosis, use [investigation](investigation.md).
 
-**Start**: before step 1, create the task list and follow [gm execution](../SKILL.md#execution) for named skills and evidence.
+**Start**: before step 1, create the task list and note UTC start. Follow gm execution and [shared delivery](../references/delivery.md#shared-delivery) throughout. Read it now if absent below. Defer cleanup and reporting skills until their first use.
 
 Every line that ships traces to evidence. A change that "might help" is a hypothesis, not a fix; if evidence refutes it, revert it.
-
-Start a [field observation](../references/delivery.md#field-observations) when taking the task and include it in the delivery report.
 
 1. Restate the goal: the symptom (what happens), the expected behavior, and where it was seen.
 2. **Build a feedback loop**: one command that drives the real bug path and asserts the user's exact symptom — a failing test, a CLI run diffed against expected output, a curl, a browser script. Run it and record the command and its red output. No red-capable command → do not start hypothesizing; try harder (fixture input, replayed payload, throwaway harness, more repetitions for flaky bugs), and if it is truly impossible, say what you tried and ask for access or a captured artifact.

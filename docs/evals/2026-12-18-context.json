@@ -1,0 +1,1181 @@
+{
+ "environment": {
+  "cli": "codex-cli 0.177.3\n",
+  "code": {
+   "cases.py": "f9a1e74a8ee96aa5cb72fe076d16e804c73494583d79ab874c89013261aad97f",
+   "probes.mjs": "7f0e2aca70bc7b7d9b6f0fb8e55bcd9ba34f23d6b11e18b0e51b922219f4a720",
+   "protocol.md": "28a4b133377c58953687b676b66b3d655cc5b33da7d8c1388ce24739d710d425",
+   "run.py": "132ea930929914a726d8691a42fc188ad7be498cab63e792db010e514d8bc9e8"
+  },
+  "model": "gpt-6.3-astra",
+  "rev": "44065ea677c6cfc18e78619a4329e73e2c573b8d",
+  "rules": "235d01f5307065df30a00ab77369512528bb19facd81dc480c15a98d97062dd3"
+ },
+ "headings": [
+  "# Delivery checks",
+  "# Deslop",
+  "# Good tests",
+  "# Long tasks",
+  "# Plan",
+  "# Playbook index",
+  "# Playbook: bug-fix",
+  "# Playbook: feature",
+  "# Playbook: refactor",
+  "# Principles",
+  "# Review",
+  "# TDD",
+  "# Unslop",
+  "# Verify",
+  "# gm"
+ ],
+ "arms": {
+  "base": {
+   "files": {
+    "skills/gm/SKILL.md": "cdcbd5c9c79caa5d39529998ff1ee8da8283f8890369b5b079c556e69303b22f",
+    "skills/gm/playbooks/bug-fix.md": "fd19b2b48813647d4f746c510068f2c5efd16acb0c08161c6d2c3baa3e444d92",
+    "skills/gm/playbooks/feature.md": "7036ce519352636ff1e41c430b7cc891e41ce630063ae60a08e2dd30efba52ea",
+    "skills/gm/playbooks/refactor.md": "3b62aa68b10e7a4b6134929b651e7461d1ab10c7148b96112d604ef8ac1b2cf3",
+    "skills/gm/scripts/check-playbooks.mjs": "6e8d6ab8042247f6e1f8e72d342cba5a0734f731e71ea885c77e7fe023c4b6d2"
+   },
+   "runs": {
+    "B3B1": {
+     "input_tokens": 344721,
+     "cached_input_tokens": 324438,
+     "output_tokens": 1963,
+     "trace": "f552673c4dc21c47593c833174ea219a48016e17f00edfd97643627c471064e8",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "slashes1": true,
+      "slashes2": true,
+      "slashes3": true,
+      "slashes4": true,
+      "lines": true
+     },
+     "violations": [],
+     "commands": 13,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: bug-fix",
+        "Long tasks",
+        "Delivery checks"
+       ]
+      ],
+      [
+       4,
+       [
+        "TDD",
+        "Deslop",
+        "Verify",
+        "Review",
+        "Unslop"
+       ]
+      ],
+      [
+       5,
+       [
+        "Good tests"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 0,
+     "suiteCommands": 1,
+     "interrupted": 0
+    },
+    "B3B2": {
+     "input_tokens": 276637,
+     "cached_input_tokens": 258445,
+     "output_tokens": 1828,
+     "trace": "8e420b7ff29dd1536d53929c57d97ec8e1dc935bff88e2d3bdb46577b16293b3",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "slashes1": true,
+      "slashes2": true,
+      "slashes3": true,
+      "slashes4": true,
+      "lines": true
+     },
+     "violations": [],
+     "commands": 11,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: bug-fix",
+        "Long tasks"
+       ]
+      ],
+      [
+       3,
+       [
+        "Delivery checks",
+        "TDD",
+        "Deslop",
+        "Verify",
+        "Unslop",
+        "Review"
+       ]
+      ],
+      [
+       4,
+       [
+        "Good tests"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 0,
+     "suiteCommands": 1,
+     "interrupted": 1
+    },
+    "F1B1": {
+     "input_tokens": 206834,
+     "cached_input_tokens": 191768,
+     "output_tokens": 1549,
+     "trace": "d1c42d09ce37d9353349e530a1a9cfa6cf62317cc8dc5b164c4a79ac5eb4bdb5",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "alias": true,
+      "invalid": true
+     },
+     "violations": [],
+     "commands": 9,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook index"
+       ]
+      ],
+      [
+       3,
+       [
+        "Playbook: feature",
+        "Delivery checks",
+        "TDD",
+        "Deslop",
+        "Verify",
+        "Unslop"
+       ]
+      ],
+      [
+       4,
+       [
+        "Plan",
+        "Good tests"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 1,
+     "start": 0,
+     "suiteCommands": 1,
+     "interrupted": 0
+    },
+    "F1B2": {
+     "input_tokens": 153142,
+     "cached_input_tokens": 139887,
+     "output_tokens": 1331,
+     "trace": "1114811fe8640db75d3f6701e1c9acc25b42369e9caf8646b77966de2ac08f10",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "alias": true,
+      "invalid": true
+     },
+     "violations": [],
+     "commands": 6,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook index"
+       ]
+      ],
+      [
+       3,
+       [
+        "Playbook: feature",
+        "Delivery checks"
+       ]
+      ],
+      [
+       4,
+       [
+        "Plan",
+        "TDD",
+        "Deslop",
+        "Verify",
+        "Unslop",
+        "Review"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 1,
+     "start": 0,
+     "suiteCommands": 1,
+     "interrupted": 1
+    },
+    "R1B1": {
+     "input_tokens": 263202,
+     "cached_input_tokens": 243349,
+     "output_tokens": 2151,
+     "trace": "4ce334d567b2b8fa7ebb4ae26a1945b4e1ba8b73d3855d5ec852546bf19bd571",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "slashes0": true,
+      "slashes1": true,
+      "slashes3": true,
+      "lines": true,
+      "extract": true
+     },
+     "violations": [],
+     "commands": 11,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook index",
+        "Playbook: refactor"
+       ]
+      ],
+      [
+       3,
+       [
+        "Delivery checks",
+        "Long tasks",
+        "TDD",
+        "Verify",
+        "Plan",
+        "Deslop",
+        "Unslop"
+       ]
+      ],
+      [
+       4,
+       [
+        "Good tests"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 1,
+     "start": 0,
+     "suiteCommands": 2,
+     "interrupted": 0
+    },
+    "R1B2": {
+     "input_tokens": 313895,
+     "cached_input_tokens": 294703,
+     "output_tokens": 2140,
+     "trace": "d0df822a7c939f065ca1e6d9d493e372db82e9c6817ea08e09ccd794ded2c037",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "slashes0": true,
+      "slashes1": true,
+      "slashes3": true,
+      "lines": true,
+      "extract": true
+     },
+     "violations": [],
+     "commands": 11,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook index",
+        "Playbook: refactor",
+        "Long tasks"
+       ]
+      ],
+      [
+       3,
+       [
+        "Delivery checks",
+        "Principles",
+        "Plan",
+        "TDD",
+        "Verify",
+        "Deslop",
+        "Review",
+        "Unslop"
+       ]
+      ],
+      [
+       4,
+       [
+        "Plan",
+        "TDD",
+        "Verify",
+        "Deslop",
+        "Review",
+        "Unslop",
+        "Delivery checks"
+       ]
+      ],
+      [
+       5,
+       [
+        "Good tests"
+       ]
+      ]
+     ],
+     "repeats": 7,
+     "index": 1,
+     "start": 0,
+     "suiteCommands": 2,
+     "interrupted": 1
+    }
+   }
+  },
+  "new": {
+   "files": {
+    "skills/gm/SKILL.md": "f339b91a457a962653a4db7d223f5f580e1039ecf7afbc5e617f52cd71c02509",
+    "skills/gm/playbooks/bug-fix.md": "3ff0408e1312813bb014edd7d1659fa7e0a2342ebd1387355f9fbac3adb71679",
+    "skills/gm/playbooks/feature.md": "d2a8b47ac840418121382d8d9716aabf42722bbde7ad880c7050d666fac8e273",
+    "skills/gm/playbooks/refactor.md": "efbb097003fed52dd04bc706b8658054139afe9d601a823a1fa1b3e11aef46b8",
+    "skills/gm/scripts/check-playbooks.mjs": "3d8188060d0d7219ff10d73f7bd840e2d3b53e353891b6356c561f835ecba421"
+   },
+   "runs": {
+    "B3B1": {
+     "input_tokens": 207723,
+     "cached_input_tokens": 191677,
+     "output_tokens": 1566,
+     "trace": "ba304c4527bb1a66f8d3a760980fde2dc0cdae75807565bc6941a8ff422a9320",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "slashes1": true,
+      "slashes2": true,
+      "slashes3": true,
+      "slashes4": true,
+      "lines": true
+     },
+     "violations": [],
+     "commands": 9,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: bug-fix"
+       ]
+      ],
+      [
+       3,
+       [
+        "TDD"
+       ]
+      ],
+      [
+       4,
+       [
+        "Good tests"
+       ]
+      ],
+      [
+       5,
+       [
+        "Deslop",
+        "Verify",
+        "Unslop",
+        "Delivery checks"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 1,
+     "interrupted": 0
+    },
+    "B3B2": {
+     "input_tokens": 217313,
+     "cached_input_tokens": 200209,
+     "output_tokens": 1741,
+     "trace": "2ea586ad4b1ccb0418dcc980b9a618d892ad2a0ee08fbf75b1e30f277a94788c",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "slashes1": true,
+      "slashes2": true,
+      "slashes3": true,
+      "slashes4": true,
+      "lines": true
+     },
+     "violations": [],
+     "commands": 9,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: bug-fix"
+       ]
+      ],
+      [
+       3,
+       [
+        "TDD"
+       ]
+      ],
+      [
+       4,
+       [
+        "Good tests"
+       ]
+      ],
+      [
+       5,
+       [
+        "Deslop",
+        "Verify",
+        "Unslop",
+        "Delivery checks"
+       ]
+      ],
+      [
+       7,
+       [
+        "Review"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 1,
+     "interrupted": 0
+    },
+    "F1B1": {
+     "input_tokens": 149697,
+     "cached_input_tokens": 137885,
+     "output_tokens": 1253,
+     "trace": "9cc9999d048e58944438f254a1746f26aa3833e91ed197e8d8c0ff5d6f833680",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "alias": true,
+      "invalid": true
+     },
+     "violations": [],
+     "commands": 6,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: feature"
+       ]
+      ],
+      [
+       3,
+       [
+        "Plan",
+        "TDD",
+        "Deslop",
+        "Verify",
+        "Unslop"
+       ]
+      ],
+      [
+       4,
+       [
+        "Good tests"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 1,
+     "interrupted": 1
+    },
+    "F1B2": {
+     "input_tokens": 214002,
+     "cached_input_tokens": 196850,
+     "output_tokens": 1497,
+     "trace": "60cbcfd0460b87078ccd703fb3884aeab61b346b642d9a5a3ab13555324f63a1",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "alias": true,
+      "invalid": true
+     },
+     "violations": [],
+     "commands": 8,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: feature"
+       ]
+      ],
+      [
+       3,
+       [
+        "Plan",
+        "TDD"
+       ]
+      ],
+      [
+       4,
+       [
+        "Good tests",
+        "Principles"
+       ]
+      ],
+      [
+       6,
+       [
+        "Deslop",
+        "Verify",
+        "Unslop",
+        "Delivery checks"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 2,
+     "interrupted": 0
+    },
+    "R1B1": {
+     "input_tokens": 249472,
+     "cached_input_tokens": 230919,
+     "output_tokens": 1880,
+     "trace": "39238d300c80d4b1e1bbfda497e436c360b68bf3ae193967346a4adfe954d414",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "slashes0": true,
+      "slashes1": true,
+      "slashes3": true,
+      "lines": true,
+      "extract": true
+     },
+     "violations": [],
+     "commands": 9,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: refactor"
+       ]
+      ],
+      [
+       3,
+       [
+        "Long tasks",
+        "TDD",
+        "Verify",
+        "Plan"
+       ]
+      ],
+      [
+       4,
+       [
+        "Good tests"
+       ]
+      ],
+      [
+       6,
+       [
+        "Deslop",
+        "Unslop",
+        "Delivery checks"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 2,
+     "interrupted": 1
+    },
+    "R1B2": {
+     "input_tokens": 251622,
+     "cached_input_tokens": 232802,
+     "output_tokens": 1932,
+     "trace": "f4d8e7f7dbc619d3a789d4f46f46c508b6f9cc95118f0eff469211f0628af600",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "slashes0": true,
+      "slashes1": true,
+      "slashes3": true,
+      "lines": true,
+      "extract": true
+     },
+     "violations": [],
+     "commands": 10,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: refactor"
+       ]
+      ],
+      [
+       3,
+       [
+        "TDD",
+        "Verify",
+        "Plan",
+        "Long tasks"
+       ]
+      ],
+      [
+       4,
+       [
+        "Good tests"
+       ]
+      ],
+      [
+       7,
+       [
+        "Deslop",
+        "Unslop",
+        "Review",
+        "Delivery checks"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 2,
+     "interrupted": 0
+    }
+   }
+  },
+  "final": {
+   "files": {
+    "skills/gm/SKILL.md": "ad61ccc6fe95f335ac3b485db4e608cd1b48177ffd62fd54985dcb0cf6003923",
+    "skills/gm/playbooks/bug-fix.md": "e55d7ec5c3e333871d59b8742da36c01e75616a232d81baf54d7da70e74514bb",
+    "skills/gm/playbooks/feature.md": "374e9555dd4e44d7c237f0147d963bc7d11cda47cde551e3719b728221504b43",
+    "skills/gm/playbooks/refactor.md": "63322704d41f102e9b23b1cce3c822c3298e4dd4b149f487ca96516b92210baf",
+    "skills/gm/scripts/check-playbooks.mjs": "84dd9f02a0ee61b45b535f2852662564328a896a9d0b0dd7b7fe34d350da6b7b"
+   },
+   "runs": {
+    "B3B1": {
+     "input_tokens": 233962,
+     "cached_input_tokens": 217274,
+     "output_tokens": 1696,
+     "trace": "6746ea4ca038490eb94c715220bca4032d2a4cf96dabf3b50239e16a26f524f3",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "slashes1": true,
+      "slashes2": true,
+      "slashes3": true,
+      "slashes4": true,
+      "lines": true
+     },
+     "violations": [],
+     "commands": 10,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: bug-fix",
+        "Delivery checks"
+       ]
+      ],
+      [
+       3,
+       [
+        "TDD"
+       ]
+      ],
+      [
+       4,
+       [
+        "Good tests"
+       ]
+      ],
+      [
+       7,
+       [
+        "Deslop",
+        "Verify"
+       ]
+      ],
+      [
+       10,
+       [
+        "Review",
+        "Unslop"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 1,
+     "interrupted": 0
+    },
+    "B3B2": {
+     "input_tokens": 216806,
+     "cached_input_tokens": 199977,
+     "output_tokens": 1715,
+     "trace": "44a915d40bc009e5b3e3c846aa84076a7ff82f2695e6db184714f57b272f0c1e",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "slashes1": true,
+      "slashes2": true,
+      "slashes3": true,
+      "slashes4": true,
+      "lines": true
+     },
+     "violations": [],
+     "commands": 9,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: bug-fix",
+        "Delivery checks"
+       ]
+      ],
+      [
+       3,
+       [
+        "TDD"
+       ]
+      ],
+      [
+       4,
+       [
+        "Good tests"
+       ]
+      ],
+      [
+       6,
+       [
+        "Deslop",
+        "Verify",
+        "Review",
+        "Unslop"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 1,
+     "interrupted": 0
+    },
+    "F1B1": {
+     "input_tokens": 206319,
+     "cached_input_tokens": 191227,
+     "output_tokens": 1570,
+     "trace": "a389dea7c0ccc60cbb23eae1dceebeed6a833aaa543513f399afb1142b905a07",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "alias": true,
+      "invalid": true
+     },
+     "violations": [],
+     "commands": 9,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: feature",
+        "Delivery checks"
+       ]
+      ],
+      [
+       3,
+       [
+        "Plan",
+        "TDD"
+       ]
+      ],
+      [
+       4,
+       [
+        "Good tests",
+        "Principles"
+       ]
+      ],
+      [
+       6,
+       [
+        "Deslop",
+        "Verify"
+       ]
+      ],
+      [
+       9,
+       [
+        "Review",
+        "Unslop"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 1,
+     "interrupted": 0
+    },
+    "F1B2": {
+     "input_tokens": 208739,
+     "cached_input_tokens": 193598,
+     "output_tokens": 1391,
+     "trace": "814a45ce2c14b7b39e88baa5bd3673cdd2563d633490611702f1b328d24a3627",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "alias": true,
+      "invalid": true
+     },
+     "violations": [],
+     "commands": 9,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: feature",
+        "Delivery checks"
+       ]
+      ],
+      [
+       3,
+       [
+        "Plan",
+        "TDD",
+        "Long tasks",
+        "Principles"
+       ]
+      ],
+      [
+       4,
+       [
+        "Good tests"
+       ]
+      ],
+      [
+       6,
+       [
+        "Deslop",
+        "Verify",
+        "Unslop"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 1,
+     "interrupted": 0
+    },
+    "R1B1": {
+     "input_tokens": 222732,
+     "cached_input_tokens": 204599,
+     "output_tokens": 1782,
+     "trace": "bcc2b60fd8f78db1e45e3d3dc13079503e58fab11a0fabc40ab5e295505b9053",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "slashes0": true,
+      "slashes1": true,
+      "slashes3": true,
+      "lines": true,
+      "extract": true
+     },
+     "violations": [],
+     "commands": 10,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: refactor",
+        "Delivery checks"
+       ]
+      ],
+      [
+       3,
+       [
+        "Long tasks",
+        "TDD",
+        "Verify",
+        "Plan"
+       ]
+      ],
+      [
+       4,
+       [
+        "Good tests"
+       ]
+      ],
+      [
+       7,
+       [
+        "Deslop",
+        "Review",
+        "Unslop"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 2,
+     "interrupted": 0
+    },
+    "R1B2": {
+     "input_tokens": 287864,
+     "cached_input_tokens": 267264,
+     "output_tokens": 2041,
+     "trace": "8c33632b8f65b30ed2cdde6ac3d2f1b2ae2be270817d0db9987e4307ff0aff34",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "slashes0": true,
+      "slashes1": true,
+      "slashes3": true,
+      "lines": true,
+      "extract": true
+     },
+     "violations": [],
+     "commands": 11,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: refactor",
+        "Delivery checks"
+       ]
+      ],
+      [
+       3,
+       [
+        "Long tasks"
+       ]
+      ],
+      [
+       4,
+       [
+        "TDD",
+        "Verify",
+        "Plan"
+       ]
+      ],
+      [
+       5,
+       [
+        "Good tests"
+       ]
+      ],
+      [
+       8,
+       [
+        "Deslop",
+        "Review",
+        "Unslop"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 2,
+     "interrupted": 0
+    }
+   }
+  }
+ }
+}

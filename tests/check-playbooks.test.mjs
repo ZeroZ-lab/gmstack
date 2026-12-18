@@ -249,3 +249,45 @@ test("new playbooks override only same-name legacy files", () => {
   assert.deepEqual(result.problems, []);
   assert.deepEqual(result.playbooks.map(p => p.path).sort(), [".gm/playbooks/old.md", ".gmstack/playbooks/example.md"]);
 });
+
+test("delivery extensions retain their order and the shared handoff rules", () => {
+  for (const name of Object.keys(deliveryStages)) {
+    const result = run({ "audit.md": pb(`extends: ${name}\nwhen: always`,
+      '- **After** "Independent review with": Audit the verdict.\n- **Before** "Report:": Inspect the final delta.') });
+    assert.deepEqual(result.problems, []);
+    const flow = resolvePlaybook(result, name);
+    assert.match(flow, /delivery\.md#shared-delivery[\s\S]*Independent review with[\s\S]*Audit the verdict\.[\s\S]*Inspect the final delta\.[\s\S]*\d+\. Report:/);
+  }
+});
+
+test("--start returns the complete workflow only after clean discovery", () => {
+  const start = (fixture, ...args) => spawnSync("node", [SCRIPT, "--root", fixture.root, "--start", ...args],
+    { env: { ...process.env, ...fixture.env }, encoding: "utf8" });
+  const clean = setup();
+  for (const name of loadBundled().keys()) {
+    const selected = start(clean, name);
+    assert.equal(selected.status, 0, name);
+    const workflow = readFileSync(join(BUNDLED, `${name}.md`), "utf8").trim();
+    const sections = [workflow];
+    if (Object.hasOwn(deliveryStages, name)) {
+      sections.push(readFileSync(resolve(BUNDLED, "../references/delivery.md"), "utf8").trim());
+    }
+    assert.equal(selected.stdout.trim(), sections.join("\n\n"));
+  }
+
+  const custom = setup({ "docs.md": pb("extends: feature\nwhen: CLI", '- **After** "Report:": Save notes.') },
+    { "notes.md": pb("extends:\nwhen: taking notes", "1. Write notes.") });
+  const list = start(custom, "feature");
+  assert.equal(list.status, 0);
+  assert.match(list.stdout, /notes · standalone/);
+  assert.match(list.stdout, /docs · extends feature/);
+  assert.doesNotMatch(list.stdout, /# Playbook:|# Delivery checks/);
+
+  const invalid = start(setup({ "bad.md": pb("extends: feature\nwhen: CLI", '- **After** "missing anchor": Stop.') }), "feature");
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stdout, /problem: .*missing anchor/);
+  assert.doesNotMatch(invalid.stdout, /# Playbook:/);
+  for (const args of [[], ["../feature"], ["feature", "--show", "feature"], ["feature", "--start", "bug-fix"]]) {
+    assert.equal(start(clean, ...args).status, 2);
+  }
+});

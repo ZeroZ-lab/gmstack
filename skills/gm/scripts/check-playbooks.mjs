@@ -19,6 +19,7 @@
 //
 // Usage (from the repo root, or pass --root):
 //   node check-playbooks.mjs                 check every project playbook; list them
+//   node check-playbooks.mjs --start <name>  print a bundled workflow if no custom files, else list them
 //   node check-playbooks.mjs --show <name>   print the playbook with project changes applied
 //                                            (<name> is a bundled or standalone playbook)
 // Exit: 0 ok (notes may print), 1 problems found (nothing is resolved), 2 usage error.
@@ -278,8 +279,13 @@ function main(argv) {
   const args = argv.slice(2);
   const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
   if (args.includes("-h") || args.includes("--help")) {
-    console.log("usage: check-playbooks.mjs [--root <dir>] [--show <playbook>]");
+    console.log("usage: check-playbooks.mjs [--root <dir>] [--start <bundled> | --show <playbook>]");
     return 0;
+  }
+  const start = opt("--start");
+  if (args.includes("--start") && (!start || args.includes("--show") || args.lastIndexOf("--start") !== args.indexOf("--start"))) {
+    console.error("use --start once with a bundled name, separately from --show");
+    return 2;
   }
   const root = repoRoot(resolve(opt("--root") ?? process.cwd()));
   const result = check(root);
@@ -291,6 +297,21 @@ function main(argv) {
     for (const p of result.problems) console.log(`problem: ${p}`);
     console.log(`\n${result.problems.length} problem(s). Project playbooks were not applied. Report these lines to the user; do not guess where an unanchored change belongs.`);
     return 1;
+  }
+  if (start) {
+    if (!result.bundled.has(start)) {
+      console.error(`no bundled playbook named "${start}"`);
+      return 2;
+    }
+    if (!result.playbooks.length) {
+      const workflow = render(result.bundled.get(start).blocks);
+      const sections = [workflow];
+      if (workflow.includes("../references/delivery.md#shared-delivery")) {
+        sections.push(readFileSync(join(BUNDLED, "../references/delivery.md"), "utf8").trim());
+      }
+      console.log(sections.join("\n\n"));
+      return 0;
+    }
   }
   if (show) {
     const text = resolvePlaybook(result, show);

@@ -1,33 +1,25 @@
 # Delivery checks
 
+## Shared delivery
+
+Follow [gm execution](../SKILL.md#execution) and start a field observation at intake. Apply these rules at the numbered steps, including extensions. Keep their order and all pilot checks.
+
+- Record evidence once. Finish docs and checklist before cleanup. Pin the cleaned snapshot before `deslop` runs full `verify`. At final verification decide reuse below. Keep TDD, refactor baseline, behavioral acceptance and independent review separate.
+- Treat all Report fields and skill outputs as one evidence record. Include files, snapshot, red/green with failure quotes, verification logs, review findings and disposition, checklist changes and Count even if unchanged, principles applied, gaps and timing. Cite existing records by path and section. Keep remaining details in an authorized task log or a new private local report outside the worktree. Never overwrite, stage or expose secrets.
+- When the record is accessible, default to four short lines covering outcome, checks, independent verdict, blockers, uncertainties and the record link. Leave tables and timing in the record. Always surface failures, skipped checks and required decisions. Give full details inline on request or if evidence cannot be saved and linked. Never mark missing evidence as passed.
+
 ## Reusing the cleanup run
 
-At final verification, cite the full verify run from the end of cleanup when its retained log shows all required checks passed and the delivery snapshot, command and verification inputs still match. Compare staged, unstaged and untracked delivery files. Include dependencies, toolchain and relevant environment or external inputs in the comparison. If the run failed, its log is missing or incomplete, or any match is uncertain, run the full checks on the final snapshot. Record the reason with the new run.
-
-Keep the original command, exit code and log reference when reusing a run. Complete the playbook's behavioral checks and independent review on the final delivery. Where a project or pilot requires a particular runner, candidate or journal, collect the cleanup run under that contract to reuse it.
+Reuse only a complete passing log for the same staged, unstaged and untracked delivery, command, dependencies, toolchain, environment, external inputs and required runner, candidate and journal. Cite the original command, exit and log. Otherwise run full checks on the final snapshot and state why. Retain failures. Confirm verification left the snapshot intact before accepting it.
 
 ## After review
 
-For a feature, bug fix or refactor, pin the delivery snapshot used for final verification and acceptance, including staged, unstaged and untracked delivery files. Before first approval, check that the reviewer saw that same snapshot with its results. If anything changes between these steps, including a project extension edit, rerun final verification and the affected acceptance checks and obtain independent review of the updated snapshot.
+Verify, accept and independently review the same snapshot. Before approval any edit requires full verification, affected acceptance and fresh review. Resolve blockers and repeat. Save the approved commit or diff including untracked content.
 
-After approval, keep the reviewed commit or a saved copy of the reviewed diff and untracked content. At handoff compare the **entire delta since that snapshot**, including extension edits.
-
-| What changed since approval? | What to do before handoff |
-|---|---|
-| Only spelling, punctuation or layout in human-facing prose, with the same meaning and behavior | Inspect every changed hunk, cite the reviewed snapshot and the small delta, and say why the previous checks still apply. This diff inspection completes the follow-up. Report the earlier verify and review against their actual snapshot. |
-| Implementation, tests, configuration, generated inputs, skill/playbook Markdown, prompts, hooks, or other instructions consumed by tools or agents | Run final verify and the affected acceptance checks on the updated delivery. Give a fresh independent reviewer the new diff and the results. |
-| Changed meaning, mixed changes, uncertain impact, missing snapshot or outstanding blocking finding | Resolve any blocking finding and take the full verification and review path. |
-
-A typo in human-facing README prose can qualify. A changed command, URL, example, requirement, evidence record or Markdown indentation that changes how an example renders takes the full path. Inspect content and its consumers even when every changed file ends in `.md`. On the full path, feature work repeats the affected real-entry checks, bug fixes repeat the original reproduction and regression check, and refactors repeat the public-behavior comparison against the original baseline. Apply project-required checks and exact-candidate contracts, including the feature and gate pilots, as specified by those contracts.
+At handoff inspect the entire delta including extensions. Only human-facing spelling, punctuation or layout edits with identical meaning and behavior may close by inspecting each hunk. Cite the approved snapshot, delta and rationale. For code, tests, configuration, generated inputs, executable Markdown, prompts, hooks, commands, URLs, examples, requirements, evidence, mixed or uncertain changes or missing snapshots, repeat full verification, affected acceptance and fresh independent review. Repeat feature surface checks, original bug reproduction and regression, or public behavior comparison with the original refactor baseline as applicable. Honor stricter project and pilot rules.
 
 ## Field observations
 
-For real feature, bug-fix and refactor work, note the UTC start when taking the task and the UTC finish at handoff. Use the task's existing timeline, command logs and review verdict. Keep one row per real task in its delivery report; where a project already keeps a task log, use that same row there.
+One row per real task in the report or existing task log. Record task/type/reference, UTC start through handoff (preserve on resume, include waits and note pauses), elapsed minutes, each full verify duration from logs, total attempts and repeats, review severity, findings and disposition. Mark unknowns. Zero findings requires completed review.
 
-| Task / type / evidence reference | Start → finish (elapsed wall time) | Full verify runs / repeats and reasons | Independent review findings and action |
-|---|---|---|---|
-| task identifier, playbook, PR or local run reference | UTC timestamps and elapsed minutes | count complete verify attempts, including failures; repeats = attempts after the first | severity, finding and disposition; record zero only after a completed review |
-
-Count one execution of the project's verify entry point, or one complete pass over the project checks used in its place, as one attempt. Record each attempt's duration from the command logs. Citing the same run adds zero attempts. Classify each repeat by its trigger: a refactor's planned baseline-to-final comparison, a required rerun (for example after rework or missing evidence), or an avoidable duplicate when the cleanup run already met the reuse conditions. Keep focused tests and reviewer spot checks separate. Include waits in elapsed time and identify pauses when known. Mark missing measurements as unknown. Preserve the original start on resume.
-
-Once there are real examples of all three task types, report sample counts, verification time, and necessary and avoidable repeat counts by type. Compare these with elapsed time and findings that changed the delivery. Keep fixture, replay and model-eval runs separate from field observations.
+Count each verify invocation or equivalent complete project pass including failures. Exclude citations, focused tests and reviewer spot checks. Classify each repeat as planned baseline comparison, required rerun with reason, or avoidable duplicate. Once all three types have real examples, compare sample counts, verify time, required and avoidable repeats, elapsed time and findings that changed delivery by type. Separate fixtures, replays and model evals.

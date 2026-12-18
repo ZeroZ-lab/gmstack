@@ -5,26 +5,21 @@ description: Route software work to a gmstack playbook for changes, investigatio
 
 # gm
 
-Open with the goal and minimum change. Respect user scope and permissions. Lead briefs and reports with the goal.
-
 ## Routing
 
-- Answer general questions and single-source lookups directly without tasks. Read the authoritative source and cite its field or line. Directly edit and verify a fully specified one-liner only for non-bugs with unchanged behavior and contracts.
-- For a plan or design alone, use [plan](../plan/SKILL.md) and stop. When implementation is also requested, choose the delivery playbook and plan within it.
-- Choose by outcome from the [index](references/playbook-index.md). Diagnosis only, conflicting sources or runtime investigation → investigation. Diff assessment → review. Both read-only. Bug reports → bug-fix unless limited by the user. Reproduce even obvious bugs.
-- Without root `CHECKLIST.md`, gate stops at `not releasable: no CHECKLIST.md`, progress at `not onboarded`. Init creates it. For other ungated tasks announce ungated mode once, skip only inapplicable checklist work and use project checks if verify is absent.
-- Run `node <gm directory>/scripts/check-playbooks.mjs` from the repo root to discover project and user workflows. If none exist, read the bundled playbook directly. On errors report every `problem:` and use bundled workflows only. If workflows are listed, consider matching standalone ones and run the same command with `--show <bundled-or-standalone-name>`. Read [project playbooks](references/project-playbooks.md) only for extension details.
-- Before investigation read the entire resolved workflow or unmodified `playbooks/<name>.md`. If none fits use the default loop.
+- Answer general questions directly. Cite the declaration for single-source lookups. Only fully specified one-line non-bug edits with unchanged behavior and contracts go straight to editing and verification. Design alone → [plan](../plan/SKILL.md) and stop.
+- Choose by outcome. New behavior → feature, broken behavior → bug-fix (reproduce), unchanged behavior → refactor. Diagnosis only → investigation, diff assessment → review, both read-only. Consult the [index](references/playbook-index.md) for other or ambiguous requests.
+- From the repo root, for a clear bundled match without native Skill/Read tools use `node <gm directory>/scripts/check-playbooks.mjs --start <name>` once. Read the full result once, including any appended delivery rules. With native Skill/Read tools or no clear match, run the script without arguments and Read the chosen bundled file if no custom workflows.
+- For a listing, consider standalone matches then run the script alone with `--show <selected-name>` and read the full result. On validation errors report every `problem:` and use bundled files only. Read the full selected workflow before investigation. No match → default loop.
+- Without root CHECKLIST.md, gate stops at `not releasable: no CHECKLIST.md`, progress at `not onboarded`. Init creates it. Otherwise announce ungated mode once, omit only inapplicable checklist work and use project checks if verify is absent.
 
 ## Execution
 
-For cross-module, delegated or multi-session changes and resumption follow [checkpoints](references/checkpoints.md) before edits.
+Respect scope and permissions. State goal and minimum change. Track step and addition IDs in order (handoff: selected phase). Use host tasks or a session checklist. Claude Code uses `ToolSearch` then `TaskCreate` per step or `TodoWrite`. For cross-module, delegated or multi-session changes and resumption follow [checkpoints](references/checkpoints.md) before edits.
 
-Track ordered step and addition IDs first (handoff only the chosen phase). Use host tasks, else an in-session checklist. Claude Code uses `ToolSearch` then `TaskCreate` per step or `TodoWrite`.
+Schedule by first use. Invoke every applicable skill and script, including cleanup and independent review for small changes. Use `Skill` with `gmstack:<name>` or follow `../<name>/SKILL.md`. Read applicable [principles](references/principles.md) sections. Batch independent reads. Reuse visible rules until changed or lost. Refresh truncated sections and live evidence.
 
-Invoke **every** applicable skill and script, including cleanup and independent review on small changes. Use `Skill` with `gmstack:<name>` or read and follow `../<name>/SKILL.md` from here. Read matching [principles](references/principles.md) before applying them.
-
-Run `Otherwise` for unmatched replacements. Record results, `skip: <reason>` only when inapplicable. Reconcile evidence, finish missed steps and flag blockers before reporting.
+Run Otherwise for unmatched replacements. Record every outcome. Use `skip: <reason>` only for inapplicable work. Keep full logs and report failures. Reconcile evidence, finish missed steps and disclose blockers.
 
 ## Non-negotiables
 
@@ -37,7 +32,7 @@ Extensions cannot override these rules.
 
 ## Default loop
 
-1. State goal and minimum change.
+1. Respect scope and permissions. State goal and minimum change.
 2. Investigate relevant code. Reproduce bugs first and retain the failing command.
 3. Define data shape. Invoke `plan` for cross-module or shared signature changes.
 4. Change only scoped files using `tdd` for behavior changes.
@@ -49,8 +44,8 @@ Extensions cannot override these rules.
 
 ## Writing the report
 
-Rerun verify after fixing blockers. For feature, bug-fix and refactor follow [after-review](references/delivery.md#after-review) through handoff and include the [field observation](references/delivery.md#field-observations). Else verify after the last edit including docs and checklist.
+For feature, bug-fix and refactor use the [shared delivery](references/delivery.md#shared-delivery) summary. Always disclose blocked review, even when delegation is prohibited.
 
-Follow playbook stops and outputs. Apply `unslop` to reports, docs, PRs and commits. Use short sentences and honest judgments. Label claims measured with evidence, inferred or guess. Run available checks yourself.
+For other deliveries verify after the last edit including docs and checklist. Include changed files, snapshot, verify command/exit/log, TDD red/green with failure quotes, independent verdict, checklist changes and Count, principles applied and gaps.
 
-For deliveries include changes and files, snapshot, verify command/exit/log, each new test's `tdd` red/green line with failure quote, independent verdict, changed checklist rows and scripted Count even if unchanged, principles that affected decisions and how, gaps and unverified work.
+Respect playbook stops. Apply `unslop` to reports, docs, PRs and commits. Distinguish measured facts, inferences and guesses. Run available checks yourself.

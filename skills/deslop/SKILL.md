@@ -13,4 +13,4 @@ Inspect every hunk of committed changes with `git diff <base>...HEAD` (PR base, 
 
 Preserve behavior. Report behavioral fixes separately unless a test proves a clear bug. Avoid rewrites and reformatting beyond formatter output. Never edit ignores, lint/test/coverage config, verify, CI or other [protected files](../verify/SKILL.md).
 
-Always invoke `verify`, even after no edits. Run the verification command alone in a foreground call to capture its own exit code. Revert any cleanup causing regression. Report edit kinds and count, remaining issues and reasons, verify result, command, exit and log in one or two sentences.
+Always invoke `verify`, even after no edits. Run the verification command alone in a foreground call to capture its own exit code. For delivery, pass the checked snapshot, inputs, command, exit and log to the [reuse decision](../gm/references/delivery.md#reusing-the-cleanup-run). Revert any cleanup causing regression. Report edit kinds and count, remaining issues and reasons, verify result, command, exit and log in one or two sentences.

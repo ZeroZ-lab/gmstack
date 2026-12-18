@@ -2,9 +2,7 @@
 
 **When**: adding new behavior — a feature, an option, an endpoint, a screen.
 
-**Start**: before step 1, create the task list and follow [gm execution](../SKILL.md#execution) for named skills and evidence.
-
-Start a [field observation](../references/delivery.md#field-observations) when taking the task and include it in the delivery report.
+**Start**: before step 1, create the task list and note UTC start. Follow gm execution and [shared delivery](../references/delivery.md#shared-delivery) throughout. Read it now if absent below. Defer cleanup and reporting skills until their first use.
 
 If `GMSTACK_PILOT=1` or the user requests the pilot, read the [feature pilot](../references/feature-pilot.md) before step 1. Start the journal at step 2. Its candidate checks apply to all extensions, before an authorized commit and again immediately before reporting.
 

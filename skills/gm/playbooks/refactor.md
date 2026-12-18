@@ -2,11 +2,9 @@
 
 **When**: restructuring code without changing what it does — renaming, extracting, moving, simplifying, replacing an internal API, migrating callers.
 
-**Start**: before step 1, create the task list and follow [gm execution](../SKILL.md#execution) for named skills and evidence.
+**Start**: before step 1, create the task list and note UTC start. Follow gm execution and [shared delivery](../references/delivery.md#shared-delivery) throughout. Read it now if absent below. Defer cleanup and reporting skills until their first use.
 
 The contract is **behavior unchanged**, proven by tests that ran before and after. A refactor that changes behavior is a feature or a fix: stop and switch playbooks.
-
-Start a [field observation](../references/delivery.md#field-observations) when taking the task and include it in the delivery report.
 
 1. Restate the goal: what gets simpler, and the target shape.
 2. Investigate: read the code and list every caller of what will change.

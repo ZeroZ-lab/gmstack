@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.0
+
+- Add `check-playbooks.mjs --start <name>` for shell hosts. Return the workflow with its required shared delivery rules after clean discovery, or list custom choices before selection. Defer cleanup and reporting skills until needed.
+- Share delivery instructions across feature, bug-fix and refactor. Pass cleanup verification evidence to the final reuse decision and link compact summaries to the full record. Keep numbered extension anchors and independent review.
+- Compare six paired engineering runs against the previous working snapshot. Total input tokens fell 11.7% and output tokens fell 7.0%. Feature tasks used more tokens. All six candidate patches passed replay and 30 hidden checks.
+
 ## 0.12.0
 
 - Shorten standalone design proposals in chat. Lead with the decision, show contract changes and examples in one table, then cover rollout, rollback and open decisions. Saved plans and detailed implementation requests keep the full structure.

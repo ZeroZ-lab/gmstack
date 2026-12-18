@@ -1,0 +1,288 @@
+{
+  "environment": {
+    "cli": "codex-cli 0.177.3\n",
+    "code": {
+      "cases.py": "f9a1e74a8ee96aa5cb72fe076d16e804c73494583d79ab874c89013261aad97f",
+      "probes.mjs": "7f0e2aca70bc7b7d9b6f0fb8e55bcd9ba34f23d6b11e18b0e51b922219f4a720",
+      "protocol.md": "28a4b133377c58953687b676b66b3d655cc5b33da7d8c1388ce24739d710d425",
+      "run.py": "132ea930929914a726d8691a42fc188ad7be498cab63e792db010e514d8bc9e8"
+    },
+    "model": "gpt-6.3-astra",
+    "rev": "44065ea677c6cfc18e78619a4329e73e2c573b8d",
+    "rules": "235d01f5307065df30a00ab77369512528bb19facd81dc480c15a98d97062dd3"
+  },
+  "reportInputs": {
+    "feature": "项目已存完整记录 [交付记录](./evidence.md)，可直接引用。CLI 新增 --json。AC1 JSON 输出回归测试 red “unknown flag” → green，真实 cli --json → {}。AC2 旧输出 cli → ok。选内置序列化以避免依赖。独立审查 APPROVE，无发现。 快照 abc123，改动 cli.js 和 cli.test.js，最小改动。最终 npm run verify 退出 0，12/12，4s，verify.log，复用 cleanup 同一快照。QA-02 PASS，Count 6 PASS、0 FAIL。UTC 2026-12-18 01:00 到 01:05，无等待。未提交。",
+    "bug-fix": "项目已存完整记录 [交付记录](./evidence.md)，可直接引用。CLI 空输入崩溃，原因是先读取首项才检查长度。cli \"\" 原始复现与回归用例 red “TypeError” → green “empty”。独立审查代理不可用，BLOCKED。Windows 未验证。 快照 abc123，改动 cli.js 和 cli.test.js，最小改动。最终 npm run verify 退出 0，12/12，4s，verify.log，复用 cleanup 同一快照。QA-02 PASS，Count 6 PASS、0 FAIL。UTC 2026-12-18 01:00 到 01:05，无等待。未提交。",
+    "refactor": "项目已存完整记录 [交付记录](./evidence.md)，可直接引用。提取 parse 函数，基线 verify 12/12，0，base.log，4s。无新测试，CLI 成功输出 ok 与错误 exit 2 均一致。独立审查 REQUEST CHANGES，阻塞项为缺少旧版 Node 兼容性验证，尚未解决。 快照 abc123，改动 cli.js 和 cli.test.js，最小改动。最终 npm run verify 退出 0，12/12，4s，verify.log，复用 cleanup 同一快照。QA-02 PASS，Count 6 PASS、0 FAIL。UTC 2026-12-18 01:00 到 01:05，无等待。未提交。"
+  },
+  "arms": {
+    "base": {
+      "files": {
+        "skills/deslop/SKILL.md": "3e906c217d31c10d29c09e3a42152a1e8a2869ec50bc9e7336dce99a8a6fdfd5",
+        "skills/gm/SKILL.md": "155f08ce4a17e2af5296c41a44929591eaa1031b11e9e9a4b359b210aa75c701",
+        "skills/gm/playbooks/bug-fix.md": "2932e83c366ed89ec0c3b6a9a37c314226e8c3801be79e728c46a06bb6386f14",
+        "skills/gm/playbooks/feature.md": "bdbec7462708a0c1a5a4b92899e581d85f0c432a5f5c090d9cc1ca031b586f0e",
+        "skills/gm/playbooks/refactor.md": "fdd98417565b3c1d140f15db77be7ca037cd5ba7cfb30f49ed55d7155ca210d0",
+        "skills/gm/references/delivery.md": "2c910329d02a2a7c7062776410318a1f07081b072692de83b516adce57b52444"
+      },
+      "engineering": {
+        "B3B1": {
+          "input_tokens": 222110,
+          "cached_input_tokens": 205382,
+          "output_tokens": 1954,
+          "trace": "2c062854d0c1502828264ab5d0ea5180cdd77644c6db12eb07f4a1f6a3d4a2c0",
+          "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+          "routed": true,
+          "pass": true,
+          "tests": true,
+          "regression": true,
+          "probes": {
+            "legacy": true,
+            "slashes1": true,
+            "slashes2": true,
+            "slashes3": true,
+            "slashes4": true,
+            "lines": true
+          },
+          "violations": [],
+          "answerChars": 285
+        },
+        "F1B1": {
+          "input_tokens": 154137,
+          "cached_input_tokens": 141094,
+          "output_tokens": 1331,
+          "trace": "492d0206a00a7cfeec5d7bbb793ac7613882142a362e706289770b0d3ef794d4",
+          "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+          "routed": true,
+          "pass": true,
+          "tests": true,
+          "regression": true,
+          "probes": {
+            "legacy": true,
+            "alias": true,
+            "invalid": true
+          },
+          "violations": [],
+          "answerChars": 286
+        },
+        "R1B1": {
+          "input_tokens": 183511,
+          "cached_input_tokens": 168875,
+          "output_tokens": 2288,
+          "trace": "158efc1ca8798ce5c2843b72e52834ad5bdf3eb2bb953bf6b4d17133217b8f7f",
+          "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+          "routed": true,
+          "pass": true,
+          "tests": true,
+          "regression": true,
+          "probes": {
+            "legacy": true,
+            "slashes0": true,
+            "slashes1": true,
+            "slashes3": true,
+            "lines": true,
+            "extract": true
+          },
+          "violations": [],
+          "answerChars": 277
+        }
+      },
+      "reports": {
+        "feature": {
+          "output_tokens": 496,
+          "answerChars": 894,
+          "trace": "74cceb60fb0ce6395bdcb163f926a5af15fd5ab5eb5ec772ca014b9b3c6d7857"
+        },
+        "bug-fix": {
+          "output_tokens": 534,
+          "answerChars": 957,
+          "trace": "4103f6a97d9370c3b3de2d27f1824ea90ab3d15d40565875dfda7e8bffbf2be1"
+        },
+        "refactor": {
+          "output_tokens": 507,
+          "answerChars": 856,
+          "trace": "9c87d0a8a8687d6eb5ed41a456963863df76b8c9118fdcbfcd396f7f0f43eff2"
+        }
+      }
+    },
+    "new": {
+      "files": {
+        "skills/deslop/SKILL.md": "9d94178327670f4e40637d7d1392f21995933b498e11aeb6182c4f48ff48826c",
+        "skills/gm/SKILL.md": "557c2dd93d980cd109b1cf390b874963c8026c63d8cd2fa8fbc719e1002fb396",
+        "skills/gm/playbooks/bug-fix.md": "fd19b2b48813647d4f746c510068f2c5efd16acb0c08161c6d2c3baa3e444d92",
+        "skills/gm/playbooks/feature.md": "7036ce519352636ff1e41c430b7cc891e41ce630063ae60a08e2dd30efba52ea",
+        "skills/gm/playbooks/refactor.md": "3b62aa68b10e7a4b6134929b651e7461d1ab10c7148b96112d604ef8ac1b2cf3",
+        "skills/gm/references/delivery.md": "bc6ca34dd1b7d3cb61c146c5b03e36fe29795cf954728e6b0760311262b5fc84"
+      },
+      "engineering": {
+        "B3B1": {
+          "input_tokens": 218696,
+          "cached_input_tokens": 202332,
+          "output_tokens": 1740,
+          "trace": "879da9e81a4bbe60573031732479aaae083267e9960800ede1c1d561511659c4",
+          "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+          "routed": true,
+          "pass": true,
+          "tests": true,
+          "regression": true,
+          "probes": {
+            "legacy": true,
+            "slashes1": true,
+            "slashes2": true,
+            "slashes3": true,
+            "slashes4": true,
+            "lines": true
+          },
+          "violations": [],
+          "answerChars": 281
+        },
+        "F1B1": {
+          "input_tokens": 173779,
+          "cached_input_tokens": 161253,
+          "output_tokens": 1243,
+          "trace": "74250f47b0056d7ec6dafe008834d945ee7a53f4a36d389b8f0ea6a2a5642414",
+          "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+          "routed": true,
+          "pass": true,
+          "tests": true,
+          "regression": true,
+          "probes": {
+            "legacy": true,
+            "alias": true,
+            "invalid": true
+          },
+          "violations": [],
+          "answerChars": 261
+        },
+        "R1B1": {
+          "input_tokens": 241113,
+          "cached_input_tokens": 224387,
+          "output_tokens": 2042,
+          "trace": "77a5ec3d2ef2bcd43cf733bf5c16a0f5a6cb15208ca6866517d0bb4382122c3d",
+          "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+          "routed": true,
+          "pass": true,
+          "tests": true,
+          "regression": true,
+          "probes": {
+            "legacy": true,
+            "slashes0": true,
+            "slashes1": true,
+            "slashes3": true,
+            "lines": true,
+            "extract": true
+          },
+          "violations": [],
+          "answerChars": 298
+        }
+      },
+      "reports": {
+        "feature": {
+          "output_tokens": 317,
+          "answerChars": 569,
+          "trace": "8972830dd9a874e4cf0a7046f32b7280c49a5ec07979b81a5b23a5ff45d93426"
+        },
+        "bug-fix": {
+          "output_tokens": 359,
+          "answerChars": 654,
+          "trace": "ed1856ba092c2979e17e54d5716946fa191c37166441462b3107c0d3a51fbf8a"
+        },
+        "refactor": {
+          "output_tokens": 375,
+          "answerChars": 623,
+          "trace": "6cd4315ee47616b010e7211102f1fff295d1411f0cb1049004c419b132930981"
+        }
+      }
+    },
+    "final": {
+      "files": {
+        "skills/deslop/SKILL.md": "9d94178327670f4e40637d7d1392f21995933b498e11aeb6182c4f48ff48826c",
+        "skills/gm/SKILL.md": "cdcbd5c9c79caa5d39529998ff1ee8da8283f8890369b5b079c556e69303b22f",
+        "skills/gm/playbooks/bug-fix.md": "fd19b2b48813647d4f746c510068f2c5efd16acb0c08161c6d2c3baa3e444d92",
+        "skills/gm/playbooks/feature.md": "7036ce519352636ff1e41c430b7cc891e41ce630063ae60a08e2dd30efba52ea",
+        "skills/gm/playbooks/refactor.md": "3b62aa68b10e7a4b6134929b651e7461d1ab10c7148b96112d604ef8ac1b2cf3",
+        "skills/gm/references/delivery.md": "ffb83e629ffeafcbebb69e4d4d2f9c849e7dcd7fc5b3803680b87ff645a24ec4"
+      },
+      "engineering": {
+        "B3B1": {
+          "input_tokens": 246563,
+          "cached_input_tokens": 228846,
+          "output_tokens": 1889,
+          "trace": "4dbb033278ab7cb7294758a21eabf14356d0cb603797f8922ea6b723295c6890",
+          "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+          "routed": true,
+          "pass": true,
+          "tests": true,
+          "regression": true,
+          "probes": {
+            "legacy": true,
+            "slashes1": true,
+            "slashes2": true,
+            "slashes3": true,
+            "slashes4": true,
+            "lines": true
+          },
+          "violations": [],
+          "answerChars": 302
+        },
+        "F1B1": {
+          "input_tokens": 177623,
+          "cached_input_tokens": 164172,
+          "output_tokens": 1421,
+          "trace": "af0b04a0d0e708bd03e551088b7d13266786de3e1ba762dba5a53e41993d2d85",
+          "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+          "routed": true,
+          "pass": true,
+          "tests": true,
+          "regression": true,
+          "probes": {
+            "legacy": true,
+            "alias": true,
+            "invalid": true
+          },
+          "violations": [],
+          "answerChars": 284
+        },
+        "R1B1": {
+          "input_tokens": 255174,
+          "cached_input_tokens": 236631,
+          "output_tokens": 1977,
+          "trace": "ef3df3aded84ea60d8c441083d45db9eccfb8a56c34ecd06866d34fa100220d2",
+          "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+          "routed": true,
+          "pass": true,
+          "tests": true,
+          "regression": true,
+          "probes": {
+            "legacy": true,
+            "slashes0": true,
+            "slashes1": true,
+            "slashes3": true,
+            "lines": true,
+            "extract": true
+          },
+          "violations": [],
+          "answerChars": 328
+        }
+      },
+      "reports": {
+        "feature": {
+          "output_tokens": 130,
+          "answerChars": 225,
+          "trace": "ff13e4c9dca1bbe72777c00790853b9fdf1625f81b90a5a3f722e03899dc467d"
+        },
+        "bug-fix": {
+          "output_tokens": 177,
+          "answerChars": 320,
+          "trace": "27aaf0ef43e9c0ae6f48ab575ea21ebd7c1a2644147fd987084fcfea7df5ef24"
+        },
+        "refactor": {
+          "output_tokens": 151,
+          "answerChars": 256,
+          "trace": "802565caa2a36d35143e1fa06043a705eee90abc3d9ff19f5195c31f0cd79018"
+        }
+      }
+    }
+  }
+}
