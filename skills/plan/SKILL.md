@@ -13,9 +13,19 @@ Use one task line for an obvious single-file edit. Within one module, put data, 
 
 For work across modules or agents, or changes to shared signatures, schemas or contracts, write a plan document. When file edits are allowed, save it in `.gmstack/plans/<YYYY-MM-DD>-<slug>.md`. Reuse existing plans in `docs/plans/` when resuming. At tier S and above, document lasting decisions in `docs/architecture/adr/`. Commit plans only when requested or required by the project.
 
+## Chat-only proposals
+
+For a standalone design in chat, use this shorter format unless the user requests a full implementation plan. Aim for one screen (about 500 Chinese characters or 300 English words). Expand for material risks. Stop after these three parts.
+
+1. Recommend a decision. Cite existing behavior and limits at the producer and consumer. State a measurable success condition.
+2. Give one compact table of ordered changes. Each row names the affected path or interface, the contract change and a concrete input → expected result. Cover both success and unsafe or ambiguous cases. Share one verification command.
+3. Give the rollout order, how to roll back and what cannot be recovered. List only decisions still needed, with recommended defaults, approval needs and unresolved assumptions.
+
+Keep facts in one place. Omit diagrams, full schemas and implementation bodies unless essential to a decision.
+
 ## Plan document
 
-Include these sections in order. For chat-only plans, lead with the decision and keep each fact in one place. Use a compact task table, share commands across rows and reference task IDs for review and rollback. Show only changed shapes and signatures, not implementation bodies. Keep concrete failure cases, migration order, rollback limits and unknowns. Expand on request.
+For saved plans and detailed implementation requests, include these sections in order.
 
 - Goal and acceptance criteria
 - Chosen design and why. Compare ownership, interfaces and caller impact for material alternatives.

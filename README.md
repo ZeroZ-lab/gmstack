@@ -171,6 +171,8 @@ Sandbox probe: one short headless run with the flow eval's exact permissions tha
 
 ### Focused Codex evaluation
 
+The [three-arm experiment](docs/evals/2026-12-18-grid.md) compares native Codex, automatic routing and explicit skill requests on 12 tasks from this repository. All three groups passed every hidden implementation check. The shorter chat proposal format reduced output tokens by 58.8% across six paired runs on two design tasks. See the [per-run data](docs/evals/2026-12-18-grid.json) and [reproduction guide](evals/grid/README.md) for the scoring rules and limits.
+
 The [engineering suite](evals/engineering.md) covers eight skills using repository slices and isolated Codex sessions. The [baseline and paired results](docs/evals/2026-12-17-engineering.md) separate task outcomes, evidence collection and output size. Live trials consume quota. Hidden mutation checks currently require macOS and Node 24.
 
 

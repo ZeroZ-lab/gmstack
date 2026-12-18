@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0
+
+- Shorten standalone design proposals in chat. Lead with the decision, show contract changes and examples in one table, then cover rollout, rollback and open decisions. Saved plans and detailed implementation requests keep the full structure.
+- Add a three-arm Codex evaluation with 12 engineering tasks, 108 baseline sessions and 8 follow-up sessions. On six paired runs of two design tasks, the revised plan skill used 58.8% fewer output tokens and passed all six quality and routing checks. These results cover repeated tasks in one repository.
+- Score missing probe results as failures, check that regression tests actually run, and invalidate cached scores when patches or scoring inputs change. Publish the per-run metrics and reproduction instructions.
+
 ## 0.11.0
 
 - Add isolated Codex evaluations for all nine skills, with paired comparisons, routing replay and hidden mutation checks for generated regression tests. Include the baseline reports and reproduction steps.
