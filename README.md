@@ -1,4 +1,4 @@
-# gmstack
+# <img src="./assets/icon.png" width="40" height="40" align="center" alt=""> gmstack
 
 An evidence-first skill stack for AI-assisted software development, for Claude Code.
 
