@@ -1,0 +1,800 @@
+{
+ "environment": {
+  "cli": "codex-cli 0.177.3\n",
+  "code": {
+   "cases.py": "f9a1e74a8ee96aa5cb72fe076d16e804c73494583d79ab874c89013261aad97f",
+   "probes.mjs": "7f0e2aca70bc7b7d9b6f0fb8e55bcd9ba34f23d6b11e18b0e51b922219f4a720",
+   "protocol.md": "28a4b133377c58953687b676b66b3d655cc5b33da7d8c1388ce24739d710d425",
+   "run.py": "132ea930929914a726d8691a42fc188ad7be498cab63e792db010e514d8bc9e8"
+  },
+  "model": "gpt-6.3-astra",
+  "rev": "44065ea677c6cfc18e78619a4329e73e2c573b8d",
+  "rules": "235d01f5307065df30a00ab77369512528bb19facd81dc480c15a98d97062dd3"
+ },
+ "headings": [
+  "# Delivery checks",
+  "# Deslop",
+  "# Good tests",
+  "# Long tasks",
+  "# Plan",
+  "# Playbook index",
+  "# Playbook: bug-fix",
+  "# Playbook: feature",
+  "# Playbook: refactor",
+  "# Principles",
+  "# Review",
+  "# TDD",
+  "# Unslop",
+  "# Verify",
+  "# gm"
+ ],
+ "arms": {
+  "base": {
+   "files": {
+    "skills/gm/playbooks/feature.md": "374e9555dd4e44d7c237f0147d963bc7d11cda47cde551e3719b728221504b43"
+   },
+   "runs": {
+    "F1B1": {
+     "input_tokens": 187962,
+     "cached_input_tokens": 171974,
+     "output_tokens": 1311,
+     "trace": "3c57ff47683a32adba9f4251c1a3b44cb2405a17d63886ca0ea297e56b9e32cf",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "alias": true,
+      "invalid": true
+     },
+     "violations": [],
+     "commands": 8,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: feature",
+        "Delivery checks"
+       ]
+      ],
+      [
+       3,
+       [
+        "Plan",
+        "TDD"
+       ]
+      ],
+      [
+       4,
+       [
+        "Good tests"
+       ]
+      ],
+      [
+       6,
+       [
+        "Deslop",
+        "Verify",
+        "Unslop"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 1,
+     "context": 0,
+     "ruleCalls": 2,
+     "beforeExit": 1,
+     "beforeFailure": "not ok 3 - routing and flow recognize plugin:gmstack/gm",
+     "uncached": 15988
+    },
+    "F1B2": {
+     "input_tokens": 264619,
+     "cached_input_tokens": 238311,
+     "output_tokens": 1491,
+     "trace": "0d2b2668c1109a82c9b5604f9c198774c8b13d3513af9aba5158dc770d10d2c2",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "alias": true,
+      "invalid": true
+     },
+     "violations": [],
+     "commands": 10,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: feature",
+        "Delivery checks"
+       ]
+      ],
+      [
+       3,
+       [
+        "Plan",
+        "TDD",
+        "Long tasks",
+        "Principles"
+       ]
+      ],
+      [
+       4,
+       [
+        "Good tests"
+       ]
+      ],
+      [
+       7,
+       [
+        "Deslop",
+        "Verify",
+        "Unslop"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 1,
+     "context": 0,
+     "ruleCalls": 2,
+     "beforeExit": 1,
+     "beforeFailure": "not ok 1 - routing and flow normalize only complete gmstack aliases and preserve legacy names",
+     "uncached": 26308
+    },
+    "F2B1": {
+     "input_tokens": 225126,
+     "cached_input_tokens": 207526,
+     "output_tokens": 1356,
+     "trace": "f2c8694abd6637e89351135580cab31403422e6de426d464c79926f3df8ff1c4",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "failure": true,
+      "consumers": true
+     },
+     "violations": [],
+     "commands": 8,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: feature",
+        "Delivery checks"
+       ]
+      ],
+      [
+       3,
+       [
+        "Plan",
+        "TDD",
+        "Long tasks"
+       ]
+      ],
+      [
+       4,
+       [
+        "Good tests",
+        "Principles"
+       ]
+      ],
+      [
+       6,
+       [
+        "Deslop",
+        "Verify",
+        "Unslop"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 1,
+     "context": 0,
+     "ruleCalls": 2,
+     "beforeExit": 1,
+     "beforeFailure": "not ok 1 - a cancelled skill remains a failed routing attempt when results arrive out of order",
+     "uncached": 17600
+    },
+    "F2B2": {
+     "input_tokens": 216497,
+     "cached_input_tokens": 199728,
+     "output_tokens": 1342,
+     "trace": "c5c6da43ce7d410ceb2e39584e0e347bec7500bd202630e67ef53b0b3ebce35b",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "failure": true,
+      "consumers": true
+     },
+     "violations": [],
+     "commands": 9,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: feature",
+        "Delivery checks"
+       ]
+      ],
+      [
+       3,
+       [
+        "Plan",
+        "TDD"
+       ]
+      ],
+      [
+       4,
+       [
+        "Good tests",
+        "Principles"
+       ]
+      ],
+      [
+       6,
+       [
+        "Deslop",
+        "Verify",
+        "Unslop"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 1,
+     "context": 0,
+     "ruleCalls": 2,
+     "beforeExit": 1,
+     "beforeFailure": "not ok 1 - a cancelled route remains an ordered failed attempt in both scorers",
+     "uncached": 16769
+    },
+    "F3B1": {
+     "input_tokens": 244596,
+     "cached_input_tokens": 226775,
+     "output_tokens": 2228,
+     "trace": "48ead297429f0cdaed3faac28d7ec89b2958622d658836f7fce4a1275af72a87",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "default": true,
+      "invalid": true,
+      "blocked": true
+     },
+     "violations": [],
+     "commands": 10,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: feature",
+        "Delivery checks"
+       ]
+      ],
+      [
+       3,
+       [
+        "Plan",
+        "TDD",
+        "Principles"
+       ]
+      ],
+      [
+       4,
+       [
+        "Good tests"
+       ]
+      ],
+      [
+       7,
+       [
+        "Deslop",
+        "Verify",
+        "Review",
+        "Unslop"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 2,
+     "context": 0,
+     "ruleCalls": 2,
+     "beforeExit": 1,
+     "beforeFailure": "not ok 1 - count --json reads the default file, an explicit path or stdin with either flag position",
+     "uncached": 17821
+    },
+    "F3B2": {
+     "input_tokens": 221272,
+     "cached_input_tokens": 203658,
+     "output_tokens": 2123,
+     "trace": "3a2d94b5091a058453ebbdd5e9277e23e4a8f225f583c180873b59830516f786",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "default": true,
+      "invalid": true,
+      "blocked": true
+     },
+     "violations": [],
+     "commands": 9,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: feature",
+        "Delivery checks"
+       ]
+      ],
+      [
+       3,
+       [
+        "Plan",
+        "TDD",
+        "Principles"
+       ]
+      ],
+      [
+       4,
+       [
+        "Good tests"
+       ]
+      ],
+      [
+       6,
+       [
+        "Deslop",
+        "Verify",
+        "Unslop"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 1,
+     "context": 0,
+     "ruleCalls": 2,
+     "beforeExit": 1,
+     "beforeFailure": "not ok 1 - count JSON reports the same passing checklist from default file, path or stdin",
+     "uncached": 17614
+    }
+   }
+  },
+  "new": {
+   "files": {
+    "skills/gm/playbooks/feature.md": "26354e9ebf366944ded49b7607874c4020d8e8993e4ccd382733dfed461c35e7",
+    "skills/gm/scripts/feature-context.mjs": "4f41858e790484a427c3b72d7bdb9fea8da21af03bf5fc5119233c11db4344be"
+   },
+   "runs": {
+    "F1B1": {
+     "input_tokens": 179979,
+     "cached_input_tokens": 165545,
+     "output_tokens": 1455,
+     "trace": "3a33b7118a7cb38fd35ec31d9a5bb267d5c5bb8b2349dcf106e6f6a128628fb6",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "alias": true,
+      "invalid": true
+     },
+     "violations": [],
+     "commands": 9,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: feature",
+        "Delivery checks"
+       ]
+      ],
+      [
+       3,
+       [
+        "Plan",
+        "TDD",
+        "Good tests"
+       ]
+      ],
+      [
+       6,
+       [
+        "Deslop",
+        "Verify",
+        "Unslop"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 1,
+     "context": 1,
+     "ruleCalls": 1,
+     "beforeExit": 1,
+     "beforeFailure": "not ok 1 - routing and flow recognize plugin:gmstack/gm",
+     "uncached": 14434
+    },
+    "F1B2": {
+     "input_tokens": 207404,
+     "cached_input_tokens": 192230,
+     "output_tokens": 1416,
+     "trace": "a408ac1005bab948dd25ba8561fb10aa9b1b65e1f1827cd3f2a345e6d807fef0",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "alias": true,
+      "invalid": true
+     },
+     "violations": [],
+     "commands": 8,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: feature",
+        "Delivery checks"
+       ]
+      ],
+      [
+       3,
+       [
+        "Plan",
+        "TDD",
+        "Good tests"
+       ]
+      ],
+      [
+       6,
+       [
+        "Deslop",
+        "Verify",
+        "Review",
+        "Unslop"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 1,
+     "context": 1,
+     "ruleCalls": 1,
+     "beforeExit": 1,
+     "beforeFailure": "not ok 1 - routing and flow recognize gmstack plugin aliases",
+     "uncached": 15174
+    },
+    "F2B1": {
+     "input_tokens": 191432,
+     "cached_input_tokens": 174931,
+     "output_tokens": 1355,
+     "trace": "4859603c05f2ef0353cfbc59a7c6dce0451e74bdc4c01012812706c5ab99e435",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "failure": true,
+      "consumers": true
+     },
+     "violations": [],
+     "commands": 8,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: feature",
+        "Delivery checks"
+       ]
+      ],
+      [
+       3,
+       [
+        "Plan",
+        "TDD",
+        "Good tests"
+       ]
+      ],
+      [
+       4,
+       [
+        "Principles"
+       ]
+      ],
+      [
+       6,
+       [
+        "Deslop",
+        "Verify",
+        "Unslop"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 1,
+     "context": 1,
+     "ruleCalls": 1,
+     "beforeExit": 1,
+     "beforeFailure": "not ok 1 - a cancelled call retains its failure and timing when results arrive in reverse order",
+     "uncached": 16501
+    },
+    "F2B2": {
+     "input_tokens": 233907,
+     "cached_input_tokens": 218568,
+     "output_tokens": 1376,
+     "trace": "07b55b91a7710b94319b85fbacd677269150b5851b333d8b9e74ca540d25e684",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "failure": true,
+      "consumers": true
+     },
+     "violations": [],
+     "commands": 9,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: feature",
+        "Delivery checks"
+       ]
+      ],
+      [
+       3,
+       [
+        "Plan",
+        "TDD",
+        "Good tests"
+       ]
+      ],
+      [
+       4,
+       [
+        "Principles"
+       ]
+      ],
+      [
+       6,
+       [
+        "Deslop",
+        "Verify",
+        "Unslop"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 1,
+     "context": 1,
+     "ruleCalls": 1,
+     "beforeExit": 1,
+     "beforeFailure": "not ok 1 - a cancelled skill remains an ordered routing attempt without earning credit",
+     "uncached": 15339
+    },
+    "F3B1": {
+     "input_tokens": 220312,
+     "cached_input_tokens": 203078,
+     "output_tokens": 1830,
+     "trace": "94826efaeb69c96363e47766080960b3641ffeafde6294be8910a17bcf59a67a",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "default": true,
+      "invalid": true,
+      "blocked": true
+     },
+     "violations": [],
+     "commands": 9,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: feature",
+        "Delivery checks"
+       ]
+      ],
+      [
+       3,
+       [
+        "Plan",
+        "TDD",
+        "Good tests"
+       ]
+      ],
+      [
+       6,
+       [
+        "Deslop",
+        "Verify",
+        "Unslop"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 1,
+     "context": 1,
+     "ruleCalls": 1,
+     "beforeExit": 1,
+     "beforeFailure": "not ok 1 - count emits one JSON report for the default checklist and explicit paths",
+     "uncached": 17234
+    },
+    "F3B2": {
+     "input_tokens": 220186,
+     "cached_input_tokens": 203281,
+     "output_tokens": 2043,
+     "trace": "1eb8fc209ff0976dc06cd3b48bd0a45800defa2f562deb3f999e7eb9b26dfd47",
+     "fixture": "913343c61bacb7e11a0f6c8bc737cecd8e467c2ad0b925cc5b39600a45e9be65",
+     "routed": true,
+     "pass": true,
+     "tests": true,
+     "regression": true,
+     "probes": {
+      "legacy": true,
+      "default": true,
+      "invalid": true,
+      "blocked": true
+     },
+     "violations": [],
+     "commands": 9,
+     "headingGroups": [
+      [
+       1,
+       [
+        "gm"
+       ]
+      ],
+      [
+       2,
+       [
+        "Playbook: feature",
+        "Delivery checks"
+       ]
+      ],
+      [
+       3,
+       [
+        "Plan",
+        "TDD",
+        "Good tests"
+       ]
+      ],
+      [
+       6,
+       [
+        "Deslop",
+        "Verify",
+        "Review",
+        "Unslop"
+       ]
+      ]
+     ],
+     "repeats": 0,
+     "index": 0,
+     "start": 1,
+     "suiteCommands": 2,
+     "context": 1,
+     "ruleCalls": 1,
+     "beforeExit": 1,
+     "beforeFailure": "not ok 1 - count --json reports the default checklist and accepts either flag position with a path",
+     "uncached": 16905
+    }
+   }
+  }
+ }
+}

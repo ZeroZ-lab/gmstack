@@ -1,0 +1,7 @@
+# Feature implementation context
+
+Compare shell-host feature delivery with 0.13.0. Keep the existing --start and --show contracts, native Skill invocation, approval stops, checkpoint and pilot rules, every numbered step and independent review. No approval-sensitive files or new dependencies.
+
+1. Add tests/check-playbooks.test.mjs coverage of a read-only Node entry in skills/gm/scripts/feature-context.mjs. Expect exit 1 before the file exists and exit 0 afterwards, even from a different project root. Output the canonical implementation plan, TDD and test guidance together. Exclude only standalone chat instructions and illustrative snippets. Ensure plan document, test coverage, red/green, error handling and approval requirements survive. On missing inputs fail before printing a partial packet.
+2. Update skills/gm/playbooks/feature.md outside numbered steps, README and CHANGELOG. One criterion record carries expectations to plan, test and separate surface evidence. No merged or skipped tests. Compare --start and --show with the original steps. Keep native and project-specific flows.
+3. Run the grid B arm on F1, F2 and F3 twice per version. Compare total, uncached and output tokens, commands and instruction reads. Require replay, regression, hidden probes, routing and scope. Check new regression tests against the unchanged fixture as a separate control. A 20% output drop is the grid improvement target. Report adverse results, missing evidence and small-sample limits. Verify via npm run validate, npm test and hook syntax.

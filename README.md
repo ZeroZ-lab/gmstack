@@ -56,6 +56,14 @@ Chat summaries give the outcome, checks, review verdict, blockers and a link to 
 
 The feature evals and opt-in pilots exercise exact-candidate delivery.
 
+### Feature implementation
+
+During feature discovery, list matching paths first. In step 3, group independent reads of relevant code, callers, configuration and tests. Reuse visible source during planning and TDD. Follow unresolved references and refresh missing, truncated or changed lines. Inspect the actual diff and keep final verification independent.
+
+Use one row per acceptance criterion from planning through delivery. Keep the expected behavior, red and green test results and separate real-entry evidence together. Reference the rows in required plans and reports.
+
+On shell hosts, read the implementation instructions alongside the relevant callers and tests in step 3 with `node <gm directory>/scripts/feature-context.mjs`. It reads the installed plan and TDD skills and the good-test guide, omitting the chat-only proposal section and illustrative TypeScript examples. Apply the skills at steps 4 and 5. If output is incomplete or unavailable, read the source files. Native skill invocation, pilot checks, project extensions and independent review stay in place.
+
 ## Project playbooks
 
 A project can change a bundled playbook or add its own in `.gmstack/playbooks/` (or, for one user across every repo, `~/.config/gmstack/playbooks/`). A change is anchored on a quoted run of the bundled step's own words:

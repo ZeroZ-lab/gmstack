@@ -291,3 +291,49 @@ test("--start returns the complete workflow only after clean discovery", () => {
     assert.equal(start(clean, ...args).status, 2);
   }
 });
+
+test("feature planning and test guidance load together from the plugin", () => {
+  const { root, env } = setup();
+  const skills = resolve(BUNDLED, "../..");
+  const flow = resolvePlaybook(run(), "feature");
+  assert.match(flow, /feature-context\.mjs[\s\S]*4\. Plan with[\s\S]*5\. Implement with/);
+  const script = join(skills, "gm/scripts/feature-context.mjs");
+  const result = spawnSync("node", [script], { cwd: root, env: { ...process.env, ...env }, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  const read = file => readFileSync(join(skills, file), "utf8");
+  const plan = read("plan/SKILL.md");
+  const guide = read("tdd/references/good-tests.md");
+  assert.ok(result.stdout.includes(plan.slice(0, plan.indexOf("## Chat-only proposals")).trim()));
+  assert.ok(result.stdout.includes(plan.slice(plan.indexOf("## Plan document")).trim()));
+  assert.ok(result.stdout.includes(read("tdd/SKILL.md").trim()));
+  assert.doesNotMatch(result.stdout, /Chat-only proposals|Aim for one screen|jest\.fn\(/);
+  const blocks = guide.split("```");
+  for (let i = 0; i < blocks.length; i += 2) {
+    assert.ok(result.stdout.includes(blocks[i].trim()), blocks[i]);
+  }
+  assert.equal(result.stdout.match(/^# Good tests$/gm)?.length, 1);
+});
+
+test("an incomplete plugin cannot return partial feature instructions", () => {
+  const { root } = setup();
+  const dir = join(root, "gm/scripts");
+  mkdirSync(dir, { recursive: true });
+  const script = join(dir, "feature-context.mjs");
+  cpSync(resolve(BUNDLED, "../scripts/feature-context.mjs"), script);
+  cpSync(resolve(BUNDLED, "../../plan"), join(root, "plan"), { recursive: true });
+  const result = spawnSync("node", [script], { encoding: "utf8" });
+  assert.notEqual(result.status, 0);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /tdd/);
+});
+
+test("feature investigation preserves project steps and fresh verification", () => {
+  const project = run({ "audit.md": pb("extends: feature\nwhen: always",
+    '- **Before** "Investigate: read the code": Read the project contract.') });
+  assert.deepEqual(project.problems, []);
+  const flow = resolvePlaybook(project, "feature");
+  assert.match(flow, /git grep -l/);
+  assert.match(flow, /Run final verification alone/);
+  assert.match(flow, /2a\. \[audit\] Read the project contract\.\n3\. Investigate:/);
+  assert.match(flow, /9\. Run the `verify` skill\.[\s\S]*10\. Run the program on the real surface[\s\S]*11\. Independent review/);
+});

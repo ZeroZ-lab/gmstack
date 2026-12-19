@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Reduce repeated source output during feature investigation. Group read-only lookups while preserving fresh diff checks and standalone verification.
+- Load feature planning and testing instructions together on shell hosts. Carry each acceptance criterion through planning, tests and real-entry checks while keeping all 14 workflow steps.
+
 ## 0.13.0
 
 - Add `check-playbooks.mjs --start <name>` for shell hosts. Return the workflow with its required shared delivery rules after clean discovery, or list custom choices before selection. Defer cleanup and reporting skills until needed.

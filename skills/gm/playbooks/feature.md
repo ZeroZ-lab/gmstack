@@ -4,6 +4,14 @@
 
 **Start**: before step 1, create the task list and note UTC start. Follow gm execution and [shared delivery](../references/delivery.md#shared-delivery) throughout. Read it now if absent below. Defer cleanup and reporting skills until their first use.
 
+Use one row per criterion from step 2 through handoff. Keep the expected result, test and separate real-entry evidence together. Reference it in the plan and report. Preserve every required artifact.
+
+Step 3: use known paths or `git grep -l`. Batch independent read-only work. Read relevant definitions, callers, configuration and tests together, once. Choose ranges around symbols instead of dumping files after matching lines. Follow gaps and refresh stale or truncated ranges. Reuse visible evidence through steps 4–5.
+
+On shell hosts include `node <gm directory>/scripts/feature-context.mjs` in that batch. Apply the full plan, TDD and good-test rules in order. Read originals if missing or truncated. Native hosts invoke skills normally.
+
+Keep edits, red/green runs and real-entry checks distinct. Inspect the fresh diff. Run final verification alone in the foreground with its own exit status and log, or cite an eligible standalone cleanup run.
+
 If `GMSTACK_PILOT=1` or the user requests the pilot, read the [feature pilot](../references/feature-pilot.md) before step 1. Start the journal at step 2. Its candidate checks apply to all extensions, before an authorized commit and again immediately before reporting.
 
 1. Restate the goal and the smallest change that delivers it.
