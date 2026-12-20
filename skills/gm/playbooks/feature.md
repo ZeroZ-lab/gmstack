@@ -6,7 +6,7 @@
 
 Use one row per criterion from step 2 through handoff. Keep the expected result, test and separate real-entry evidence together. Reference it in the plan and report. Preserve every required artifact.
 
-Step 3: use known paths or `git grep -l`. Batch independent read-only work. Read relevant definitions, callers, configuration and tests together, once. Choose ranges around symbols instead of dumping files after matching lines. Follow gaps and refresh stale or truncated ranges. Reuse visible evidence through steps 4–5.
+Step 3: use known paths or git grep -l, then run node <gm directory>/scripts/source.mjs before any direct source read. Use explicit symbol or range reads. It emits merged, bounded windows with file and line provenance, deduplicates repeated blocks and exits nonzero for missing matches, unsafe paths, binary input or omitted ranges. Read the relevant definitions, callers, configuration and tests together. Follow gaps with narrower requests. Reuse visible evidence through steps 4–5. A missing tool or nonzero result is an incomplete investigation. Narrow the request, or record the omission and its impact before using a direct read.
 
 On shell hosts include `node <gm directory>/scripts/feature-context.mjs` in that batch. Apply the full plan, TDD and good-test rules in order. Read originals if missing or truncated. Native hosts invoke skills normally.
 

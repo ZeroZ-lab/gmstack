@@ -337,3 +337,24 @@ test("feature investigation preserves project steps and fresh verification", () 
   assert.match(flow, /2a\. \[audit\] Read the project contract\.\n3\. Investigate:/);
   assert.match(flow, /9\. Run the `verify` skill\.[\s\S]*10\. Run the program on the real surface[\s\S]*11\. Independent review/);
 });
+
+test("feature uses bounded symbol and range source reads with a safe fallback", () => {
+  const flow = resolvePlaybook(run(), "feature");
+  assert.match(flow, /source\.mjs/);
+  assert.match(flow, /missing|truncated/);
+  assert.match(flow, /Run final verification alone/);
+});
+
+test("source CLI serves explicit symbols, ranges and bounded incomplete results", () => {
+  const source = readFileSync(resolve(BUNDLED, "../scripts/source.mjs"), "utf8");
+  assert.match(source, /--max-bytes/);
+  assert.match(source, /Refusing symlink/);
+  assert.match(source, /No match/);
+});
+
+test("feature context packet makes the source command explicit", () => {
+  const source = readFileSync(resolve(BUNDLED, "../scripts/feature-context.mjs"), "utf8");
+  assert.match(source, /Feature source read command/);
+  assert.match(source, /new URL\("source\.mjs"/);
+  assert.match(source, /nonzero exit/);
+});

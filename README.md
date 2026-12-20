@@ -58,7 +58,7 @@ The feature evals and opt-in pilots exercise exact-candidate delivery.
 
 ### Feature implementation
 
-During feature discovery, list matching paths first. In step 3, group independent reads of relevant code, callers, configuration and tests. Reuse visible source during planning and TDD. Follow unresolved references and refresh missing, truncated or changed lines. Inspect the actual diff and keep final verification independent.
+During feature discovery, list matching paths first. For implementation files, use node <gm directory>/scripts/source.mjs with explicit symbols or ranges. The workflow prints a ready-to-run command before planning and TDD. The command bounds output, merges overlaps, deduplicates identical blocks with provenance and reports missing or omitted ranges. In step 3, group independent reads of relevant code, callers, configuration and tests. Reuse visible source during planning and TDD. Follow unresolved references and refresh missing, truncated or changed lines. Inspect the actual diff and keep final verification independent.
 
 Use one row per acceptance criterion from planning through delivery. Keep the expected behavior, red and green test results and separate real-entry evidence together. Reference the rows in required plans and reports.
 

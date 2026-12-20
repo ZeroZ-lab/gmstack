@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Make the bounded source-read command explicit in the Feature context packet and require an incomplete-result record before direct-read fallback.
+
+- Add bounded Feature source reads with symbol and line-range selection, content deduplication and explicit incomplete-result errors.
+
 - Reduce repeated source output during feature investigation. Group read-only lookups while preserving fresh diff checks and standalone verification.
 - Load feature planning and testing instructions together on shell hosts. Carry each acceptance criterion through planning, tests and real-entry checks while keeping all 14 workflow steps.
 

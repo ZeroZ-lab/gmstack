@@ -1,0 +1,65 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
+
+const script = fileURLToPath(new URL("../skills/gm/scripts/source.mjs", import.meta.url));
+function fixture(t, text) {
+  const cwd = mkdtempSync(join(tmpdir(), "source-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const put = (name, data) => writeFileSync(join(cwd, name), data);
+  put("a.js", text);
+  const run = (...args) => spawnSync(process.execPath, [script, ...args], { cwd, encoding: "utf8" });
+  return { cwd, put, run };
+}
+
+test("whole identifiers, inclusive ranges and overlapping windows retain source order", t => {
+  const { run } = fixture(t, "foobar\r\nfoo()\r\n中间\r\n$名()\r\nfoo2\r\n");
+  const result = run("-s", "foo,$名", "-C", "0", "a.js", "a.js:3-4", "./a.js:2-3");
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, "a.js:2-4\nfoo()\n中间\n$名()\n");
+  assert.equal(run("-s", "foo", "-C", "1", "a.js").stdout, "a.js:1-3\nfoobar\nfoo()\n中间\n");
+});
+
+test("identical content preserves both locations and changed content reappears", t => {
+  const { run, put } = fixture(t, "first\nreturn value;");
+  put("copy file", "return value;");
+  const result = run("--ids", "a.js:2-2", "copy file:1-1");
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /copy file:1-1 = a\.js:2-2/);
+  assert.equal(result.stdout.match(/return value;/g).length, 1);
+  const id = result.stdout.match(/#([0-9a-f]{32})/)[1];
+  assert.match(run("--seen", id, "a.js:2-2").stdout, /seen/);
+  put("a.js", "first\nreturn next;");
+  assert.match(run("--seen", id, "a.js:2-2").stdout, /return next;/);
+});
+
+test("missing symbols and byte limits never look complete", t => {
+  const { run } = fixture(t, "foo\nbar\n" + "中".repeat(300));
+  const partial = run("-s", "foo,missing", "-C", "0", "a.js");
+  assert.equal(partial.status, 1);
+  assert.match(partial.stderr, /missing/);
+  assert.match(partial.stdout, /foo/);
+  const limited = run("--max-bytes", "80", "a.js:1-1", "a.js:3-3");
+  assert.equal(limited.status, 1);
+  assert.ok(Buffer.byteLength(limited.stdout) <= 80);
+  assert.match(limited.stdout, /foo/);
+  assert.match(limited.stderr, /a\.js:3-3/);
+});
+
+test("unsafe paths, binary input and bad selectors fail without partial stdout", t => {
+  const { cwd, run, put } = fixture(t, "hello");
+  symlinkSync("a.js", join(cwd, "link"));
+  symlinkSync(".", join(cwd, "dir"));
+  put("bin", Buffer.from([0, 1]));
+  for (const arg of ["../a.js:1-1", "/etc/hosts:1-1", "link:1-1", "dir/a.js:1-1", "bin:1-1",
+    "a.js:0-1", "a.js:2-1", "a.js:1-2", "--bad", "a.js"]) {
+    const result = run("a.js:1-1", arg);
+    assert.equal(result.status, 2, arg);
+    assert.equal(result.stdout, "");
+    assert.ok(result.stderr);
+  }
+});
