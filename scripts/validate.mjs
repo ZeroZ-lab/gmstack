@@ -16,6 +16,7 @@
 //      **Start** line that makes the agent build the task list and invoke named skills
 //   9. evals/*.json parse; every case names a real overlay, a known expectation or marker
 //      kind, and a playbook or skill that exists
+//  10. the DSH bundle manifest names an existing patch, Host entry, locale metadata and icon
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { join, dirname, resolve, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -39,6 +40,25 @@ try {
 if (existsSync(join(root, "package.json")) && manifest) {
   const pkg = JSON.parse(read("package.json"));
   if (pkg.version !== manifest.version) fail(`package.json version ${pkg.version} != plugin.json version ${manifest.version}`);
+
+  // 10. DSH bundle
+  if (pkg.dsh?.bundle?.patch) {
+    const patch = pkg.dsh.bundle.patch;
+    if (!existsSync(join(root, patch))) fail(`package.json: DSH patch ${patch} does not exist`);
+    else if (!/name:\s*gmstack\b/.test(read(patch))) fail(`package.json: DSH patch ${patch} does not name the gmstack row`);
+    if (!pkg.exports?.["."] || !existsSync(join(root, pkg.exports["."].replace(/^\.\//, ""))))
+      fail("package.json: DSH entry missing from exports[\".\"]");
+    if (!pkg.icon || !existsSync(join(root, pkg.icon.replace(/^\.\//, ""))))
+      fail("package.json: DSH icon does not exist");
+    for (const locale of ["en", "zh"]) {
+      const file = `locale/${locale}.json`;
+      if (!existsSync(join(root, file))) { fail(`${file}: missing`); continue; }
+      try {
+        const meta = JSON.parse(read(file)).meta ?? {};
+        if (!meta.title || !meta.description) fail(`${file}: missing meta.title or meta.description`);
+      } catch (e) { fail(`${file}: ${e.message}`); }
+    }
+  } else fail("package.json: missing dsh.bundle.patch");
 }
 
 // 2. skills

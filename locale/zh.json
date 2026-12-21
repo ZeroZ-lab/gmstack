@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "gmstack",
+    "description": "加入 gmstack 技能，并在会话开始时注入路由提示。用 gm 选择工作流，也可以直接调用 init、checklist、verify、plan、tdd、review、deslop 和 unslop。路由遵循 GMSTACK_ROUTING=off 以及 .gmstack/routing 或 ~/.config/gmstack/routing 文件。Windows 上不注入会话开始时的路由提示。"
+  }
+}

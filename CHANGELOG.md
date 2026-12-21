@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a DeepSeek Harness bundle: a Host plugin registers the nine skills and injects the SessionStart routing guidance, with Claude Code skill-name prefixes adapted to DSH names.
+
 - Make the bounded source-read command explicit in the Feature context packet and require an incomplete-result record before direct-read fallback.
 
 - Add bounded Feature source reads with symbol and line-range selection, content deduplication and explicit incomplete-result errors.

@@ -9,7 +9,7 @@ test("validate reports the skill containing an unquoted colon in a description",
   const root = dirname(fileURLToPath(new URL("../package.json", import.meta.url)));
   const copy = mkdtempSync(join(root, "tests/.validate-"));
   t.after(() => rmSync(copy, { recursive: true, force: true }));
-  for (const path of [".claude-plugin", "skills", "hooks", "evals", "scripts", "package.json"]) {
+  for (const path of [".claude-plugin", "skills", "hooks", "evals", "scripts", "dsh", "locale", "assets", "package.json"]) {
     cpSync(join(root, path), join(copy, path), { recursive: true });
   }
   const validate = () => spawnSync(process.execPath, ["scripts/validate.mjs"], { cwd: copy, encoding: "utf8" });
