@@ -1,7 +1,6 @@
 {
-  "name": "gmstack",
+  "name": "dsh-gmstack",
   "version": "0.13.0",
-  "private": true,
   "type": "module",
   "description": "An evidence-first skill stack for AI-assisted software development, for Claude Code and DeepSeek Harness.",
   "license": "MIT",
@@ -12,6 +11,25 @@
     "./cordis.patch.yml": "./dsh/cordis.patch.yml",
     "./locale/*.json": "./locale/*.json",
     "./package.json": "./package.json"
+  },
+  "files": [
+    "dsh",
+    "skills",
+    "hooks",
+    "locale",
+    "assets",
+    ".claude-plugin",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ZeroZ-lab/gmstack.git"
+  },
+  "homepage": "https://github.com/ZeroZ-lab/gmstack#readme",
+  "bugs": {
+    "url": "https://github.com/ZeroZ-lab/gmstack/issues"
   },
   "engines": {
     "dsh": "^0.3.0-rc.4"

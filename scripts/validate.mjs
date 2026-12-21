@@ -45,7 +45,8 @@ if (existsSync(join(root, "package.json")) && manifest) {
   if (pkg.dsh?.bundle?.patch) {
     const patch = pkg.dsh.bundle.patch;
     if (!existsSync(join(root, patch))) fail(`package.json: DSH patch ${patch} does not exist`);
-    else if (!/name:\s*gmstack\b/.test(read(patch))) fail(`package.json: DSH patch ${patch} does not name the gmstack row`);
+    else if (!read(patch).split(/\r?\n/).some((line) => line.trim() === `name: ${pkg.name}`))
+      fail(`package.json: DSH patch ${patch} does not name the ${pkg.name} row`);
     if (!pkg.exports?.["."] || !existsSync(join(root, pkg.exports["."].replace(/^\.\//, ""))))
       fail("package.json: DSH entry missing from exports[\".\"]");
     if (!pkg.icon || !existsSync(join(root, pkg.icon.replace(/^\.\//, ""))))

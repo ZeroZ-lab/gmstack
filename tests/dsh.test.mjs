@@ -37,14 +37,15 @@ function project(t) {
 
 test("package.json is a DSH bundle and keeps its Claude Code plugin manifest", () => {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-  assert.equal(pkg.name, "gmstack");
+  assert.equal(pkg.name, "dsh-gmstack");
+  assert.notEqual(pkg.private, true);
   assert.ok(pkg.dsh.bundle.patch);
   assert.ok(existsSync(join(root, pkg.dsh.bundle.patch)));
   assert.equal(pkg.exports["."], "./dsh/index.js");
   assert.ok(existsSync(join(root, ".claude-plugin", "plugin.json")));
   assert.match(pkg.engines.dsh, /^\^0\.3\.0-rc\.4$/);
   const patch = readFileSync(join(root, pkg.dsh.bundle.patch), "utf8");
-  assert.match(patch, /name:\s*gmstack\b/);
+  assert.match(patch, /name:\s*dsh-gmstack\b/);
   for (const locale of ["en", "zh"]) {
     const metadata = JSON.parse(readFileSync(join(root, "locale", `${locale}.json`), "utf8"));
     assert.equal(metadata.meta.title, "gmstack");

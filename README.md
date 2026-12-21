@@ -135,13 +135,13 @@ It is also listed in the [gm-skills](https://github.com/ZeroZ-lab/gm-skills) mar
 
 This repository is also a DeepSeek Harness bundle. The Claude Code plugin files stay as they are; the DSH bundle adds a Host plugin (`dsh/index.js`) that reads the same `skills/` files and runs the same [SessionStart hook](hooks/session-start.sh).
 
-In DeepSeek Harness, open **Plugins**, choose **Add plugin**, then **Install a third-party plugin** and enter the GitHub repository URL:
+In DeepSeek Harness, open **Plugins**, choose **Add plugin**, then **Install a third-party plugin** and enter the npm package name:
 
 ```text
-https://github.com/ZeroZ-lab/gmstack.git
+dsh-gmstack
 ```
 
-To install a local checkout instead, choose its directory. The bundle becomes available to every session in the profile. It requires DSH `^0.3.0-rc.4`, as declared in `engines.dsh`.
+The GitHub repository URL (`https://github.com/ZeroZ-lab/gmstack.git`) and a local checkout directory also work. The bundle becomes available to every session in the profile. It requires DSH `^0.3.0-rc.4`, as declared in `engines.dsh`.
 
 The Host plugin registers all nine skills with DSH's skill registry and injects the hook's routing context when an agent starts, resumes, clears or compacts. DSH skill names have no plugin prefix, so injected text and loaded skill bodies use `gm`/`plan`/`review` instead of `gmstack:gm`/`gmstack:plan`/`gmstack:review`. The hook's off switches still apply: `GMSTACK_ROUTING=off`, a `.gmstack/routing` file at the repo root, or `~/.config/gmstack/routing`. Session-start routing runs through `/bin/sh` and is skipped on Windows; the skills still load.
 

@@ -3,5 +3,5 @@
 # gmstack skills and injects the SessionStart routing context.
 - insert:
     - id: gmstack
-      name: gmstack
+      name: dsh-gmstack
       config: {}
