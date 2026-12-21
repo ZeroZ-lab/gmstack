@@ -1,3 +1,4 @@
+import { checklistBody } from "./checklist-fixture.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -22,7 +23,7 @@ function checklist(statuses = {}) {
   const rows = required.map((id) =>
     `| ${id} | ${id} requirement | Yes | ${statuses[id] ?? "PASS"} | 2026-12-01 · README.md:1 | @owner |`);
   return [
-    "# CHECKLIST",
+    checklistBody(),
     "",
     "## Release gate — GATE",
     "",
@@ -365,4 +366,21 @@ test("portable gate requires a host-supplied context and the portable evidence b
   blockedBy(judged, "VERIFY", /expected verification profile/);
   blockedBy(judged, "REVIEW", /current release commit/);
   blockedBy(judged, "REVIEW", /expected review context/);
+});
+
+test("even matching verify and review records cannot hide a detached blocker or missing check", t => {
+  for (const [content, reason] of [
+    [checklist() + "\n| GATE-11 | Sign-off | Yes | BLOCKED | pending | @ops |\n", /outside the release gate table/],
+    [checklist().replace(/^\| QA-01.*$/m, ""), /QA-01/],
+    [checklist().replace("NOT STARTED | pending", "PASS | 2026-01-01"), /PASS requires/],
+  ]) {
+    const { root, judge } = withEvidence(t, { content });
+    const result = judge();
+    assert.equal(result.verdict, "not_releasable");
+    assert.ok(result.blockers.some(b => reason.test(b.reason)));
+    const counted = run(countScript, root);
+    assert.equal(counted.status, 1);
+    assert.match(counted.stdout, /Release verdict: NOT RELEASABLE/);
+    assert.doesNotMatch(counted.stdout, /blocking gate items all PASS/);
+  }
 });

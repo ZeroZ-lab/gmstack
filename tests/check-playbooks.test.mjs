@@ -305,6 +305,12 @@ test("feature planning and test guidance load together from the plugin", () => {
   const guide = read("tdd/references/good-tests.md");
   assert.ok(result.stdout.includes(plan.slice(0, plan.indexOf("## Chat-only proposals")).trim()));
   assert.ok(result.stdout.includes(plan.slice(plan.indexOf("## Plan document")).trim()));
+  // The shell host drops chat formatting. Migration and verification rules must survive.
+  const planning = result.stdout.split("# Plan\n")[1].split("\n---\n")[0];
+  for (const rule of [/rollout/i, /rollback/i, /irreversible/i, /compatibility/i,
+    /refactor[^\n]*baseline/i, /docs[^\n]*config/i, /dependsOn/, /task\.mjs start/]) {
+    assert.match(planning, rule);
+  }
   assert.ok(result.stdout.includes(read("tdd/SKILL.md").trim()));
   assert.doesNotMatch(result.stdout, /Chat-only proposals|Aim for one screen|jest\.fn\(/);
   const blocks = guide.split("```");

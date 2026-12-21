@@ -11,7 +11,7 @@ When the project enables `GMSTACK_PILOT=1` or the user requests the pilot, read 
 1. Restate the goal: decide whether `<project>` at `<commit>` can be released.
 2. Read CHECKLIST.md. Missing → the answer is **not releasable: no CHECKLIST.md**; offer the init playbook and stop.
 3. Run the `verify` skill. Keep the exit code and log path; GATE-03 depends on it. Record the snapshot covered by this initial run.
-4. Recheck every stale PASS row via the `checklist` skill's *Recheck* operation.
+4. Recheck every stale PASS row via the `checklist` skill's *Recheck* operation. Confirm the tier, tags and project blocking policy against the actual project and prior checklist. Treat missing applicable items or invalid Count output as release blockers.
 5. Check that no protected verification file changed since the last release (or the first commit, if none) without recorded approval: `git log --format='%h %cs %s' <base>..HEAD -- <verify entry> <CI config> <lint/test/coverage config> CODEOWNERS`. List each change and whether its approval is on record. An unapproved loosening fails GATE-03.
    - **No baseline** (not a git repo, or no commits yet) → this check is **BLOCKED: no baseline commit**, never passed. Absence of history proves nothing, so GATE-03 cannot be PASS until a baseline commit exists.
    - Inspect staged, unstaged and untracked changes to protected files for the candidate as well. Reapply this audit when the candidate changes.

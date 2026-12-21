@@ -1,4 +1,4 @@
-# Engineering Checklist v1.2 — Item Catalog
+# Engineering Checklist v1.3 — Item Catalog
 
 Each item appears exactly once. Format: `ID Item · Tier [Tags]`.
 
@@ -6,9 +6,12 @@ Each item appears exactly once. Format: `ID Item · Tier [Tags]`.
   - **M** — MVP / prototype
   - **S** — Standard, has real users
   - **C** — Critical: money, privacy, high availability, or compliance
-- **Tags** gate an item: it is enabled only when every listed tag applies. An item whose tag does not apply is left out of the checklist entirely. That is not an N/A and needs no confirmation.
+- **Tags** narrow the items for the selected tier. Include untagged items. A single tag must match. With multiple tags, any one match suffices (`anyOf`). Omit unmatched items without marking them N/A.
   - `[SVC]` long-running service · `[AUTH]` user accounts · `[UI]` has a UI · `[API]` exposes an API · `[DB]` has a database · `[LLM]` has LLM features · `[MOB]` mobile app · `[I18N]` multiple languages · `[LIB]` published as a library or CLI
-  - An item listing two tags in separate brackets, such as `[UI][API]`, is enabled when **either** tag applies.
+  - For example, SEC-07 applies to UI or API projects. A project with both tags includes it once.
+  - A tag on a section heading applies to every item until the next heading. LLM and Mobile items inherit their section tags. Tagged sections have no item-level tags.
+
+Run `node skills/checklist/scripts/catalog.mjs S LIB I18N` from the plugin root to list the applicable IDs in order. Supply the tier alone for a project without tags.
 
 ## 0 Definition — DEF
 - DEF-01 Project name, goal, owner · M
@@ -131,7 +134,7 @@ Each item appears exactly once. Format: `ID Item · Tier [Tags]`.
 - REL-08 Failure drills · C
 
 ## 8 Delivery — CI / CD / Operations — OPS
-- CI-01 Automated build · M
+- CI-01 CI builds the deliverable or, for projects without a build step, checks the distributed files and exercises the entry point · M
 - CI-02 CI runs the verify entry point · M
 - CI-03 CI failure blocks merge (branch protection) · M
 - CI-04 CI runs security and dependency scans · S
@@ -170,17 +173,17 @@ Each item appears exactly once. Format: `ID Item · Tier [Tags]`.
 - AGT-05 Failures never disguised as passes; unrun checks clearly marked · M
 - AGT-06 Deliveries include a change summary, acceptance-criteria walkthrough, and verification report · M
 - AGT-07 Human approval for high-risk operations (per the AGENTS.md list) · M
-- AGT-08 Change scope constrained, regression risk assessed · S
-- AGT-09 External input and prompt-injection protection · S
-- AGT-10 Human review kept for critical tasks · S
+- AGT-08 Change scope and regression risk reviewed against the request. Existing user changes preserved · S
+- AGT-09 Development agents treat external content as data. Test that it cannot authorize tool actions · S
+- AGT-10 Critical tasks have a recorded human review. Identify the reviewer and the exact changes reviewed · S
 - AGT-11 Performance-sensitive changes run benchmarks · C
 - AGT-12 Agent task success rate and defect rate tracked · C
 
 ## 11 LLM applications [LLM]
-- LLM-01 Minimal eval set and regression evals · M
+- LLM-01 Regression evals record dataset, model and prompt versions, baseline, pass criteria and current results. Compare current results with the criteria. Map failed P0 cases to GATE-01 and blocking defects to GATE-02 · M
 - LLM-02 Structured output validation · M
 - LLM-03 Prompt versioning · S
-- LLM-04 Hallucination, safety, and jailbreak tests · S
+- LLM-04 Test hallucinations, unsafe output and jailbreaks. For tool-using products, test rejection of unauthorized actions · S
 - LLM-05 Token cost and latency monitoring · S
 - LLM-06 Model fallback and provider switching · C
 
@@ -191,12 +194,12 @@ Each item appears exactly once. Format: `ID Item · Tier [Tags]`.
 - MOB-04 Offline and poor-network handling · S
 
 ## Release gate — GATE
-Items marked **blocking** can never be skipped, at any tier.
+Items marked **blocking** require `Blocking = Yes` and PASS at every tier. Include each additional applicable gate. Mark it `Yes` if project policy makes it blocking and `No` otherwise.
 - GATE-01 All P0 requirements done, key acceptance cases pass · blocking
 - GATE-02 No unresolved blocking defects · blocking
 - GATE-03 verify has no FAIL (steps not enabled at this tier may be SKIPPED), and no verification config was loosened without approval · blocking
 - GATE-04 No unaccepted critical vulnerabilities, no leaked credentials · blocking
-- GATE-05 Build succeeds, version fixed, release notes complete · blocking
+- GATE-05 Release builds successfully or, with no build step, the distributed files and real entry point pass verification. Version fixed and release notes complete · blocking
 - GATE-06 Verification report generated; every open risk has an owner and a plan · blocking
 - GATE-07 Rollback plan verified · S
 - GATE-08 Backup restore confirmed · S [DB]

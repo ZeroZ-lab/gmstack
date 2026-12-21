@@ -120,15 +120,8 @@ for (const h of principles.replace(/```[\s\S]*?```/g, "").matchAll(/^## (.+)$/gm
   if (!principleIndex.has(slugOf(h[1]))) fail(`skills/gm/references/principles.md: "${h[1]}" is not in the principle index`);
 }
 
-// 5. catalog IDs
-const catalog = read("skills/checklist/references/checklist-v1.2.md");
-const ids = [...catalog.matchAll(/^- ([A-Z]+-\d{2}) /gm)].map((m) => m[1]);
-const seen = new Set();
-for (const id of ids) { if (seen.has(id)) fail(`catalog: duplicate ID ${id}`); seen.add(id); }
-for (let i = 1; i <= 12; i++) {
-  const id = `GATE-${String(i).padStart(2, "0")}`;
-  if (!seen.has(id)) fail(`catalog: missing ${id}`);
-}
+// 5. Use the same catalog checks as Count and the release gate.
+const { catalog } = await import("../skills/checklist/scripts/catalog.mjs");
 
 // 7. hooks
 if (existsSync(join(root, "hooks/hooks.json"))) {
@@ -189,8 +182,8 @@ if (existsSync(join(root, "evals/flow.json"))) {
       for (const step of c.steps) if (step.min !== undefined && !(Number.isInteger(step.min) && step.min > 0)) fail(`evals/flow.json: case ${c.id} step ${step.id} min must be a positive integer`);
       for (const step of c.steps) for (const m of step.any) {
         const [kind, ...rest] = m.replace(/^!/, "").split(":");
-        if (["agent", "review-verdict", "final-delivery"].includes(m.replace(/^!/, ""))) continue;
-        if (!["skill", "read", "wrote", "bash", "changed", "tool"].includes(kind)) fail(`evals/flow.json: case ${c.id} step ${step.id} has unknown marker "${m}"`);
+        if (["agent", "review-verdict", "final-delivery", "plan-before-source"].includes(m.replace(/^!/, ""))) continue;
+        if (!["skill", "read", "wrote", "bash", "changed", "tool", "said"].includes(kind)) fail(`evals/flow.json: case ${c.id} step ${step.id} has unknown marker "${m}"`);
         else if (kind === "skill") nameOk("evals/flow.json", c.id, "skill", rest.join(":"));
         else if (kind === "tool") continue;
         else try { new RegExp(rest.join(":")); } catch (e) { fail(`evals/flow.json: case ${c.id} step ${step.id}: ${e.message}`); }
@@ -204,4 +197,4 @@ if (problems.length) {
   for (const p of problems) console.error(`  - ${p}`);
   process.exit(1);
 }
-console.log(`gmstack validation passed: ${skillDirs.length} skills, ${mdFiles.length} markdown files, ${ids.length} checklist items.`);
+console.log(`gmstack validation passed: ${skillDirs.length} skills, ${mdFiles.length} markdown files, ${catalog.length} checklist items.`);

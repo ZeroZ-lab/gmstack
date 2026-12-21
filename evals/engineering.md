@@ -21,6 +21,8 @@ Both original checklist runs combined Count with other shell operations. A later
 
 The planning cases are taking longer than the other read-only tasks. Measure an efficiency round only if they both satisfy the primary rubric. Require at least 20% fewer total output tokens on both paired tasks summed across two runs each, no task with higher mean output, and preservation of the stated migration, rollback and test obligations. Check semantic quality manually, including safe handling of historical records. Report total input and time separately.
 
+For new plan trials, use the automated score only as a preflight. It checks consumer names, signs of an ordered rollout, a recovery action, and a proposed test command with a fixture-specific example and expected outcome. It cannot establish correct ordering, interpret every negation or prove that tests ran. Record a separate manual verdict for each answer. Verify that historical and reused IDs score correctly in both consumers, or that both gate formats preserve custom blockers. Check what remains readable after rollback. Keep the original scores of completed trials and use the same scorer for both arms of new comparisons.
+
 The Chinese handoff exceeded the length limit and included editorial commentary. Repeat both language cases twice in fresh sessions before and after. With the initial pair this gives three runs per language per version. Require at least two paired recoveries without losing any previous pass or changing a fact, threshold or qualifier. Count all visible final-answer characters including spaces and headings in Chinese and whitespace-separated words in English. Evaluate the whole response.
 
 ## Reproduction

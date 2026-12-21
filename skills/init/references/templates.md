@@ -83,4 +83,4 @@ At tier M the README also carries the requirements (PRD-01): user stories with a
 
 ## Initial commit message
 
-`chore: init project from gmstack checklist v1.2`
+`chore: init project from gmstack checklist v1.3`

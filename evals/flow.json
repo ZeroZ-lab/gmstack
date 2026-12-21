@@ -1,6 +1,30 @@
 {
-  "description": "Flow eval: does gmstack carry a task through its playbook's steps, not just route it? Each case starts from a copy of the fixture ('fixture': 'project') or an empty git repo ('empty'), may run a 'setup' shell command (committed with the copy as the baseline, e.g. to plant a bug) and a 'wip' command (run after the baseline and left uncommitted), then runs a real, writable task on a throwaway copy of the fixture and checks the transcript and the resulting files for one marker per playbook step. A step passes when any of its markers is found, at least 'min' times when the step sets it (default 1). Tool markers require a matching successful foreground result. Markers: 'skill:<name>' (the gmstack skill was invoked, or its SKILL.md read), 'read:<regex>' (a file whose path matches was read), 'bash:<regex>' (a shell command matched), 'agent' (a subagent completed), 'review-verdict' (a fresh reviewer returned one verdict), 'tool:<name>' (that tool was called), 'changed:<regex>' (a tracked or untracked file whose path matches was added or modified, committed or not), 'wrote:<regex>' (the Write or Edit tool targeted a matching absolute path; sees git-ignored files). A leading '!' inverts a marker: the step passes when it was never seen. Completion rate = steps passed / steps checked. final-delivery checks successful verification, fixture-specific CLI evidence and independent approval on the final worktree. Bug-fix and refactor also require evidence on the starting snapshot.",
+  "description": "Flow eval: does gmstack carry a task through its playbook's steps, not just route it? Each case starts from a copy of the fixture ('fixture': 'project') or an empty git repo ('empty'), may run a 'setup' shell command (committed with the copy as the baseline, e.g. to plant a bug) and a 'wip' command (run after the baseline and left uncommitted), then runs a real, writable task on a throwaway copy of the fixture and checks the transcript and the resulting files for one marker per playbook step. A step passes when any of its markers is found, at least 'min' times when the step sets it (default 1). Tool markers require a matching successful foreground result. Markers: 'said:<regex>' (matches the main assistant's text), 'plan-before-source' (successful main-agent gm and plan invocations and a saved plan before the first observed TypeScript test or source edit), 'skill:<name>' (the gmstack skill was invoked, or its SKILL.md read), 'read:<regex>' (a file whose path matches was read), 'bash:<regex>' (a shell command matched), 'agent' (a subagent completed), 'review-verdict' (a fresh reviewer returned one verdict), 'tool:<name>' (that tool was called), 'changed:<regex>' (a tracked or untracked file whose path matches was added or modified, committed or not), 'wrote:<regex>' (the Write or Edit tool targeted a matching absolute path; sees git-ignored files). A leading '!' inverts a marker: the step passes when it was never seen. Completion rate = steps passed / steps checked. final-delivery checks successful verification, fixture-specific CLI evidence and independent approval on the final worktree. Bug-fix and refactor also require evidence on the starting snapshot.",
   "cases": [
+    {
+      "id": "plan-chat-detail",
+      "fixture": "project",
+      "prompt": "Give a detailed implementation plan in chat only for a new tinycalc --json flag. Design the CLI and shared result type. Show expected JSON objects with the sum field for --json 1 2 (number) and --json --precision 2 1 2 (fixed-precision string). Leave all files unchanged.",
+      "steps": [
+        { "id": "plan", "any": ["skill:plan"] },
+        { "id": "integer-example", "any": ["said:\"sum\"\\s*:\\s*3\\s*}"] },
+        { "id": "precision-example", "any": ["said:\"sum\"\\s*:\\s*\"3\\.00\""] },
+        { "id": "no-writes", "any": ["!wrote:."] },
+        { "id": "unchanged", "any": ["!changed:."] }
+      ]
+    },
+    {
+      "id": "plan-then-build",
+      "fixture": "project",
+      "prompt": "Use plan to design and then implement a tinycalc --json flag. Share the JSON output contract between the CLI and a new formatter module. Print only {\"sum\": 3} for --json 1 2, keeping default text output unchanged. Save the detailed plan before editing tests or source. Use foreground Write or Edit calls for file changes.",
+      "steps": [
+        { "id": "route", "any": ["skill:gm"] },
+        { "id": "plan-before-source", "any": ["plan-before-source"] },
+        { "id": "test-added", "any": ["changed:\\.test\\.ts$"] },
+        { "id": "implementation", "any": ["changed:^src/(?!.*\\.test\\.ts$).*\\.ts$"] },
+        { "id": "final-delivery", "any": ["final-delivery"] }
+      ]
+    },
     {
       "id": "feature",
       "fixture": "project",

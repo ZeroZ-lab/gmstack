@@ -55,6 +55,27 @@ test("a new process recovers the locked task, checkpoint and blockers without to
   assert.equal(git("status", "--porcelain"), "");
 });
 
+test("the documented checkpoint includes the plan and ADR but rejects unrelated siblings", t => {
+  const { cli, cwd, write } = fixture(t);
+  const guide = readFileSync(new URL("../skills/gm/references/checkpoints.md", import.meta.url), "utf8");
+  const example = JSON.parse(guide.match(/start calc <<'JSON'\r?\n([\s\S]+?)\r?\nJSON/)[1]);
+  cli(["start", "calc"], example);
+  for (const directory of [".gmstack/plans", "docs/architecture/adr"]) {
+    mkdirSync(join(cwd, directory), { recursive: true });
+    const file = example.scope.find(path => path.startsWith(directory + "/") && path.endsWith(".md"));
+    assert.ok(file, `example scope must declare a file in ${directory}`);
+    write(file, "JSON sums");
+  }
+  const check = cli(["check"]);
+  assert.deepEqual(check.outside, []);
+  assert.equal(check.drift, true);
+  cli(["save", "calc", "0"], { next: "implement sum" });
+  const others = [".gmstack/plans/other.md", "docs/architecture/adr/other.md"];
+  for (const file of others) write(file, "unrelated");
+  assert.deepEqual(cli(["check"], undefined, 1).outside, others);
+  cli(["save", "calc", "1"], { next: "ignore drift" }, 1);
+});
+
 test("scope checks distinguish existing work from new staged, untracked, committed and branch drift", t => {
   const { cli, git, write } = fixture(t);
   write("user", "unsaved by user");

@@ -15,11 +15,11 @@ Keep edits, red/green runs and real-entry checks distinct. Inspect the fresh dif
 If `GMSTACK_PILOT=1` or the user requests the pilot, read the [feature pilot](../references/feature-pilot.md) before step 1. Start the journal at step 2. Its candidate checks apply to all extensions, before an authorized commit and again immediately before reporting.
 
 1. Restate the goal and the smallest change that delivers it.
-2. Write the acceptance criteria as observable behavior. Take them from the PRD or README requirements if they exist; otherwise write them and add them there (PRD-02). Unclear criteria with the user around → ask once; user away → state your assumption and continue.
+2. Write the acceptance criteria as observable behavior. Use PRD or README requirements when available. Flag missing criteria in the task list for step 6 (PRD-02). Ask once about material ambiguity before affected work. State assumptions for reversible details.
 3. Investigate: read the code the feature touches — callers, callees, data, config, existing tests.
-4. Plan with the `plan` skill, sized to the change. A change that crosses a module boundary or alters a shared signature, schema, or contract gets a plan document. Flag anything that needs approval (protected files, new dependencies) and stop for it before implementing that part.
+4. Plan with the `plan` skill, sized to the change. Write a plan document for high-risk work, changes spanning modules or implementation agents, or changes to shared signatures, schemas or contracts. Flag anything that needs approval (protected files, new dependencies) and stop for it before implementing that part.
 5. Implement with the `tdd` skill, one vertical slice per acceptance criterion. Keep each slice's red and green evidence.
-6. Update docs the feature changes (README usage, CHANGELOG `Unreleased`).
+6. Update docs the feature changes (README usage, CHANGELOG `Unreleased`). Add missing acceptance criteria to the PRD or README.
 7. Record: update CHECKLIST.md rows this work moves (PRD-02, QA-01, QA-02, and any others) with the `checklist` skill, then run its *Count* script. Record only evidence already obtained.
 8. Run the `deslop` skill on the diff.
 9. Run the `verify` skill. Reuse the [successful cleanup run](../references/delivery.md#reusing-the-cleanup-run) if its log covers the final snapshot, command and environment. Otherwise run the full checks and record why.

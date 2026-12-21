@@ -31,7 +31,9 @@ console.log("");
 const bad = rows.filter((r) => r.status === "FAIL" || r.status === "BLOCKED");
 console.log(`FAIL / BLOCKED: ${bad.length ? bad.map((r) => `${r.id} (${r.status})`).join(", ") : "none"}`);
 console.log(`Gate items not PASS: ${openGates.length ? openGates.map((r) => `${r.id} (${r.status})`).join(", ") : "none"}`);
-console.log(`Release verdict: ${openBlocking.length ? `NOT RELEASABLE — blocking gate items not PASS: ${openBlocking.join(", ")}` : "blocking gate items all PASS"}`);
+if (problems.length) console.log("Release verdict: NOT RELEASABLE — invalid checklist");
+else if (openBlocking.length) console.log(`Release verdict: NOT RELEASABLE — blocking gate items not PASS: ${openBlocking.join(", ")}`);
+else console.log("Release verdict: blocking gate items all PASS");
 console.log("");
 if (problems.length) {
   console.log(`Format problems (${problems.length}):`);

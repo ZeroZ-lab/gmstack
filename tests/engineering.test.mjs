@@ -52,6 +52,61 @@ if (process.platform==="darwin" && Number(process.versions.node.split(".")[0])>=
   });
 }
 
+const planChecks = (id,answer) => checks({id,answer,commands:[],files:{},violations:[]});
+
+test("plan preflight rejects refusals and keyword lists in both fixtures", () => {
+  for (const [id,answer] of [
+    ["plan-gate","count.mjs 和 gate.mjs 不支持回滚。不运行 npm test。"],
+    ["plan-trace","routing-score flow-score 不回退，不做兼容测试，npm test 不可运行。"],
+    ["plan-trace","routing-score and flow-score do not support rollback. Do not run node --test."],
+    ["plan-gate","count.mjs gate.mjs Blocking Required rollback npm test"],
+    ["plan-trace","routing-score flow-score 父会话 tool_use_id 回退 node --test"],
+  ]) {
+    const result=planChecks(id,answer);
+    assert.equal(result.consumers,true,answer);
+    assert.equal(result.recovery,false,answer);
+    assert.equal(result.test,false,answer);
+  }
+});
+
+test("plan preflight accepts restricted rollback and checks each migration obligation", () => {
+  const gate=[
+    "先让 count.mjs 和 gate.mjs 读取两列，再切换写入。",
+    "Blocking 和 Required 冲突时拒绝发布。",
+    "不能直接回滚读者，恢复旧写入并保留双读。",
+    "node --test tests/gate.test.mjs",
+  ];
+  const trace=[
+    "Upgrade the routing-score and flow-score readers before enabling ID reuse.",
+    "Two parents sharing a tool_use_id must produce separate results.",
+    "During rollback, stop ID reuse and keep the new reader for recorded traces.",
+    "npm test",
+  ];
+  const gateEn=[
+    "Deploy dual readers in count.mjs and gate.mjs, then switch writers.",
+    "GATE-11 Required=Yes with pending evidence blocks release.",
+    "Roll back to Blocking writes and retain both readers.",
+    "npm test",
+  ];
+  const traceZh=[
+    "先升级 routing-score 和 flow-score 使用的解析器，再启用 ID 复用。",
+    "两个父会话共用 tool_use_id 时各自结果独立。",
+    "回退时停止复用 ID，保留新解析器。",
+    "node --test tests/routing-score.test.mjs",
+  ];
+  for (const [id,parts] of [["plan-gate",gate],["plan-trace",trace],["plan-gate",gateEn],["plan-trace",traceZh]]) {
+    const score = items => planChecks(id,items.join("\n"));
+    assert.ok(Object.values(score(parts)).every(Boolean));
+    for (const [index,field] of ["rollout","test","recovery","test"].entries())
+      assert.equal(score(parts.filter((_,i)=>i!==index))[field],false,id+" "+field);
+  }
+  assert.equal(planChecks("plan-gate",trace.join("\n")).test,false);
+  assert.equal(planChecks("plan-trace",gate.join("\n")).test,false);
+  assert.equal(planChecks("plan-gate",
+    "count.mjs 和 gate.mjs 先写后再读。Blocking / Required 都不阻塞。回滚不保留数据。不要 npm test。").rollout,false);
+  assert.equal(planChecks("plan-gate","Switch writers only after deploying both readers.").rollout,true);
+});
+
 test("an aggregate savings cannot hide a larger plan or a lost control", () => {
   const row = (id, output, scope=true) => ({id, output, input:10, cached:1, ms:20, tests:{scope}});
   const a = [row("trace",100),row("gate",100)];
@@ -72,4 +127,13 @@ test("format recovery and independent Count exits are separate outcomes", () => 
   const separated=clean.map(r=>row(r.id,true,true));
   assert.equal(compare("checklist",clean,separated).threshold,true);
   assert.equal(compare("checklist",clean,[row("zh",false,true),...separated.slice(1)]).threshold,false);
+});
+
+test("the historical two-row checklist task still checks untouched rows", () => {
+  const id = "checklist-sample";
+  const original = cases[id].files["CHECKLIST.md"];
+  const score = text => checks({ id, files: { "CHECKLIST.md": text }, answer: "", commands: [], violations: [] });
+  assert.equal(score(original).otherRows, true);
+  assert.equal(score(original.replace("QA-01", "QA-02")).otherRows, false);
+  assert.equal(score(original.replace("GATE-01", "GATE-11")).otherRows, false);
 });

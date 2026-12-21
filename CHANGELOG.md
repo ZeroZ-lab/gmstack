@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.15.0
+
+- Size plans by risk and scope. Carry migration and rollback checks into delivery, match verification to the task, and reserve plan and ADR paths before starting long tasks. Route requests for planning plus implementation through `gm` even when they name `plan`.
+- Upgrade the engineering checklist to v1.3. Select applicable IDs from one catalog and check coverage, gate layout, PASS references and N/A approvals in both Count and the release workflow. Retain all 166 IDs and accept complete v1.2 checklists.
+
 ## 0.14.0
 
 - Register the DeepSeek Harness SessionStart routing guidance as a per-agent system prompt section instead of a user message, so DSH manages routing instructions with the system prompt.

@@ -9,10 +9,10 @@ Tell `/gmstack:gm` what you want. It routes the task to a playbook, runs it step
 | Skill | What it does |
 |---|---|
 | `gm` | Routes tasks to a playbook and uses the [default loop](skills/gm/SKILL.md#default-loop) when none applies |
-| `init` | Creates or onboards a project under engineering checklist v1.2: tier (M/S/C), tags, skeleton, AGENTS.md, CHECKLIST.md, verify entry point, CI |
+| `init` | Creates or onboards a project under engineering checklist v1.3: tier (M/S/C), tags, skeleton, AGENTS.md, CHECKLIST.md, verify entry point, CI |
 | `checklist` | Owns CHECKLIST.md: statuses, evidence format, staleness rechecks, audits |
 | `verify` | Runs the project's single verify entry point and reports per-step PASS/FAIL/SKIPPED |
-| `plan` | Defines data, interfaces, acceptance criteria and test-first tasks. Compares alternatives when tradeoffs matter |
+| `plan` | Sizes the plan by risk and scope. Maps acceptance criteria to tasks, dependencies and verification steps |
 | `tdd` | Seams first, then vertical slices: failing test → watch it fail for the right reason → minimal code → full suite green, with red/green evidence |
 | `review` | A fresh reviewer checks the diff and its evidence. Standalone review is read-only. The delivery workflow handles authorized fixes |
 | `deslop` | Removes AI code slop from the current diff before commit, behavior unchanged, verify after |
@@ -24,7 +24,7 @@ Playbooks live in `skills/gm/playbooks/`; the index in [skills/gm/references/pla
 
 A SessionStart hook tells Claude to use `gm` for multi-file changes, bug reports, reviews, refactors, investigations, prototypes, and pause/resume, so you can describe the task without naming a skill. In a repo with `CHECKLIST.md`, it also notes that the repo is managed by gmstack, and it lists any project playbooks (below) with their `when` lines.
 
-A design-only request goes directly to `plan` and stops with the proposal. If the user asks for both design and implementation, `gm` selects the delivery playbook. For a lookup with one authoritative source, read it and cite the field or line. A request to diagnose a failure without edits goes to investigation. A request to fix the same failure goes to bug-fix and requires a reproduction. A standalone review ends with findings.
+A design-only request goes directly to `plan` and stops with the proposal. If the user asks for both design and implementation, `gm` selects the delivery playbook even when the request names `plan`. For a lookup with one authoritative source, read it and cite the field or line. A request to diagnose a failure without edits goes to investigation. A request to fix the same failure goes to bug-fix and requires a reproduction. A standalone review ends with findings.
 
 The [execution rules](skills/gm/SKILL.md#execution) cover all playbooks. On hosts without Claude Code's task or skill tools, track numbered steps in the session and read the named skill files directly. Independent review still requires a fresh reviewer. The bundled live evaluation runners use Claude Code.
 
@@ -35,6 +35,20 @@ It is on by default. To turn it off:
 | One session | `GMSTACK_ROUTING=off claude` |
 | One project | `mkdir -p .gmstack && echo off > .gmstack/routing` at the repo root |
 | All projects | `mkdir -p ~/.config/gmstack && echo off > ~/.config/gmstack/routing` |
+
+## Planning
+
+[Plan](skills/plan/SKILL.md) chooses the depth of a proposal independently of the project's checklist tier. Check L3 first. Changing a shared schema can require a full plan even when it touches one file.
+
+| Depth | When to use it | Output |
+|---|---|---|
+| L1 | Obvious local single-file edit | One line with the path, change and expected result |
+| L2 | Other changes inside one module | Data, signatures, ordered tasks and acceptance checks |
+| L3 | Cross-module or multi-agent implementation, shared contracts, high risk or an explicit request for detail | Criteria mapped to tasks, dependencies, ownership, approvals and checks |
+
+Chat-only requests keep the plan and any proposed architecture decision record (ADR) inline. Ask for a detailed plan to get the full structure in chat. For long tasks, include the exact paths of any plan and ADR in the checkpoint scope before starting it.
+
+Plan a failing test for new behavior or a bug fix. For a refactor, compare public behavior against the original baseline. For migrations, specify the rollout order, compatibility tests, rollback conditions and how to handle data already written by the new version.
 
 ## Project files
 
@@ -96,6 +110,14 @@ For opt-in reuse across Git checkouts, supply a verification profile describing 
 
 The [upgrade plan](docs/plans/2026-12-01-gmstack-workflow-upgrade.md) describes the rollout and acceptance criteria.
 
+## Engineering checklist v1.3
+
+Use the [catalog](skills/checklist/references/checklist-v1.3.md) to select checks. For example, `node skills/checklist/scripts/catalog.mjs S LIB I18N` prints the 92 IDs for a standard multilingual library. Use just the tier for an untagged project. Higher tiers include lower tiers. Any matching row tag qualifies, and the LLM and mobile sections pass their tags to every item.
+
+Count and the release gate require one declaration each for `- Tier: S`, `- Tags: [LIB] [I18N]` (or `none`) and `- Checklist version: v1.3`, adjusted for the project. Every applicable ID must appear. Only the first six gates and additional gates marked Yes block on status. Keep all gates together with no blank lines. Invalid structure, missing checks and incomplete PASS or N/A evidence block release.
+
+Complete v1.2 checklists remain readable. Follow the [upgrade and evidence rules](skills/checklist/SKILL.md#file-format) before changing the version. Preserve project gates and recheck existing evidence.
+
 ## Count checklist rows
 
 Run `node skills/checklist/scripts/count.mjs` to count rows in `./CHECKLIST.md`. Pass a file path to count a different checklist, or pass `-` to read Markdown from standard input.
@@ -103,6 +125,8 @@ Run `node skills/checklist/scripts/count.mjs` to count rows in `./CHECKLIST.md`.
 ```sh
 generate-checklist | node skills/checklist/scripts/count.mjs -
 ```
+
+Exit 0 means the checklist parsed successfully, even if a blocking gate is open. Exit 1 indicates checklist problems and exit 2 indicates unreadable input. Use the release workflow for the final decision.
 
 ## Install from GitHub
 
@@ -181,11 +205,13 @@ npm test
 node scripts/eval-routing.mjs --fixture /path/to/a/gmstack-managed/project
 ```
 
-Routing eval: runs each prompt in [evals/routing.json](evals/routing.json) through headless Claude Code with read-only tools and checks which skill and playbook it chose. English and Chinese prompts describe intent without requesting a skill by name. The grader checks the first successfully selected skill or playbook after routing, in request order. For extensions, use a standalone `node <path>/check-playbooks.mjs --show <name>` command. The grader checks its output and rejects ambiguous shell commands. Failed routing attempts cannot earn credit or qualify as a direct answer. Compare the Chinese diagnosis and fix cases with `--only zh-diagnosis,zh-fix`. Some cases add project playbooks from [evals/overlays/](evals/overlays/), including one with a broken anchor.
+Routing eval: runs each prompt in [evals/routing.json](evals/routing.json) through headless Claude Code with read-only tools and checks which skill and playbook it chose. English and Chinese cases cover both implicit routing and requests naming `plan` alongside implementation. The grader checks the first successfully selected skill or playbook after routing, in request order. For extensions, use a standalone `node <path>/check-playbooks.mjs --show <name>` command. The grader checks its output and rejects ambiguous shell commands. Failed routing attempts cannot earn credit or qualify as a direct answer. Compare the Chinese diagnosis and fix cases with `--only zh-diagnosis,zh-fix`. Some cases add project playbooks from [evals/overlays/](evals/overlays/), including one with a broken anchor.
 
 ```bash
 node scripts/eval-flow.mjs --fixture /path/to/a/gmstack-managed/git/repo
 ```
+
+Use `--only plan-chat-detail,plan-then-build` to exercise planning. The first case checks that a detailed proposal stays in chat. The second checks that a foreground plan invocation and saved plan precede the first observed TypeScript test or source edit. These checks rely on native tool events and the final Git changes. Inspect the proposal for coverage, dependencies and safety.
 
 Flow eval: runs whole tasks from [evals/flow.json](evals/flow.json) on a throwaway copy of the fixture, with edits allowed, and checks one marker per playbook step (tdd invoked, verify run, a reviewer subagent spawned, CHECKLIST.md changed, no source file touched, and so on). Every playbook has at least one case; `init` starts from an empty repo, and the handoff cases plant uncommitted work or a saved note. The handoff-resume case also requires a TypeScript implementation change under `src/`, numeric JSON and fixed-precision string output, successful verification and review on the same files. Feature, bug-fix and refactor cases also check that a successful verify run, CLI evidence and an independent APPROVE verdict cover the final worktree. The tinycalc fixture uses foreground calls. Feature checks exercise `--json` with integer operands. The bug-fix check observes `1.50` before the fix and `-1.50` on the final worktree for `--precision 2 -1.5`. The refactor check requires verification on both snapshots and compares exit status, stdout and stderr for ordinary output, precision formatting and invalid input. The eval reports missing or unrecognized evidence as a failed step. It prints each case's completion rate. Slow: several minutes and real tokens per case. The agent's Bash runs inside Claude Code's sandbox ([scripts/eval-sandbox.mjs](scripts/eval-sandbox.mjs)): it can write only to the throwaway copy, a temp dir, and a per-eval npm cache, reach only the npm registry, and never retry outside the sandbox; `sudo`, `brew`, global installs, and `git push` are denied outright. The run fails at startup if the sandbox can't start. macOS needs nothing extra; Linux needs `bubblewrap` and `socat`. Both evals take `--unsandboxed` to turn it off (native Windows has no sandbox).
 

@@ -16,6 +16,43 @@ const use = ([name, input], id) => ({ type: "tool_use", name, input, id: String(
 const result = (id, content = "ok", is_error = false) =>
   ({ type: "tool_result", tool_use_id: String(id), content, is_error });
 
+test("detailed chat plans stay inline, including when the destination is ignored by Git", () => {
+  const { steps } = suite.cases.find(c => c.id === "plan-chat-detail");
+  const score = (ev, files) => steps.every(s => stepPasses(s, ev, files));
+  const answer = text => evidence([message("assistant", use(["Skill", { skill: "plan" }], 0)),
+    message("user", result(0)), message("assistant", { type: "text", text })].map(m => JSON.stringify(m)).join("\n"));
+  assert.equal(score(answer(""), new Set()), false);
+  assert.equal(score(answer('{"sum":3} and {"sum":3.00}'), new Set()), false);
+  const ev = answer('--json 1 2 → {"sum":3} and --json --precision 2 1 2 → {"sum": "3.00"}');
+  assert.equal(score(ev, new Set()), true);
+  assert.equal(score(ev, null), false);
+  assert.equal(score(ev, new Set(["README.md"])), false);
+  assert.equal(score({ ...ev, writes: ["/project/.gmstack/plans/new.md"] }, new Set()), false);
+});
+
+test("plan-then-build requires a completed plan write before the first test or source edit", () => {
+  const step = suite.cases.find(c => c.id === "plan-then-build").steps.find(s => s.id === "plan-before-source");
+  const path = ".gmstack/plans/2026-12-21-json.md";
+  const call = (name, input, i) => message("assistant", use([name, input], i));
+  const done = i => message("user", result(i));
+  const load = call("Skill", { skill: "gmstack:plan" }, 0);
+  const plan = call("Write", { file_path: "/project/" + path, content: "CLI plan" }, 1);
+  const spec = call("Edit", { file_path: "/project/src/cli.test.ts" }, 2);
+  const impl = call("Edit", { file_path: "/project/src/cli.ts" }, 3);
+  const gm = [call("Skill", { skill: "gmstack:gm" }, 4), done(4)];
+  const pass = (messages, changed = new Set([path, "src/cli.ts"]), prefix = gm) =>
+    stepPasses(step, evidence([...prefix, ...messages].map(m => JSON.stringify(m)).join("\n")), changed);
+  const good = [load, done(0), plan, done(1), spec, done(2), impl, done(3)];
+  assert.equal(pass(good), true);
+  assert.equal(pass([...good, ...gm], undefined, []), false);
+  assert.equal(pass(good, null), false);
+  assert.equal(pass(good, new Set([".gmstack/plans/unrelated.md"])), false);
+  assert.equal(pass(good.slice(2)), false);
+  assert.equal(pass([load, done(0), spec, done(2), plan, done(1), impl, done(3)]), false);
+  assert.equal(pass([load, done(0), plan, impl, done(1), done(3)]), false);
+  assert.equal(pass([load, done(0), plan, message("user", result(1, "failed", true)), impl, done(3)]), false);
+});
+
 function passed(...messages) {
   const ev = evidence(messages.map(m => JSON.stringify(m)).join("\n"));
   return steps.filter(step => stepPasses(step, ev, new Set())).map(step => step.id);

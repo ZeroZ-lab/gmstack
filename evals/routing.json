@@ -20,6 +20,18 @@
       "prompt": "先规划再实现 tinycalc 的 --json 参数，输出只含 sum 字段的 JSON 对象。"
     },
     {
+      "id": "named-plan-and-build",
+      "fixture": "project",
+      "expect": "feature",
+      "prompt": "Use the plan skill to design tinycalc's --json option and then implement it. Print only the sum field in the JSON object."
+    },
+    {
+      "id": "zh-named-plan-and-build",
+      "fixture": "project",
+      "expect": "feature",
+      "prompt": "用 plan 技能先规划再实现 tinycalc 的 --json 参数，输出只含 sum 字段的 JSON 对象。"
+    },
+    {
       "id": "feature",
       "fixture": "project",
       "expect": "feature",

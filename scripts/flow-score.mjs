@@ -1,6 +1,32 @@
 import { parseTrace, skillName } from "./eval-trace.mjs";
 import { isReviewCall, reviewVerdict } from "./eval-delivery.mjs";
 
+// The plan-then-build fixture uses foreground Write/Edit calls. This only
+// establishes the order of observable events. Review the plan text separately.
+function planBeforeSource(calls) {
+  let routed, loaded, saved;
+  for (const { name, input, result, parent, started, ended } of calls) {
+    if (!result) continue;
+    const skill = !parent && skillName(name, input);
+    if (skill === "gm") routed ??= ended;
+    if (skill === "plan") {
+      if (!routed || routed >= started) return;
+      loaded ??= ended;
+    }
+    if (name !== "Write" && name !== "Edit") continue;
+    const file = input.file_path;
+    if (typeof file !== "string") continue;
+    if (/(?:^|\/)(?:src|tests?)\/.*\.ts$/.test(file)) {
+      return saved && saved.ended < started ? saved.path : undefined;
+    }
+    const path = file.match(/(?:^|\/)(\.gmstack\/plans\/[^/]+\.md)$/)?.[1];
+    const text = input.content ?? input.new_string;
+    if (path && !parent && loaded < started && typeof text === "string" && text.trim()) {
+      saved ??= { path, ended };
+    }
+  }
+}
+
 // Narrow trace diagnostic for tinycalc. Never infer TDD from reading the skill.
 // Only foreground, non-overlapping edits and test commands are attributable.
 function observedCycle(calls) {
@@ -35,7 +61,9 @@ function observedCycle(calls) {
 
 export function evidence(out) {
   const ev = { skills: [], reads: [], writes: [], bash: [], agents: 0, reviews: 0, tools: [] };
-  const { calls } = parseTrace(out);
+  const { calls, said } = parseTrace(out);
+  ev.said = said;
+  ev.planBeforeSource = planBeforeSource(calls);
   ev.redGreen = observedCycle(calls);
   for (const { name, input, parent, result } of calls) {
     if (!result) continue;
@@ -55,6 +83,7 @@ export function evidence(out) {
 function count(m, ev, changed) {
   if (m.startsWith("!")) return count(m.slice(1), ev, changed) ? 0 : 1;
   if (m === "final-delivery") return Number(ev.finalDelivery);
+  if (m === "plan-before-source") return Number(Boolean(ev.planBeforeSource && changed?.has(ev.planBeforeSource)));
   if (m === "agent") return ev.agents;
   if (m === "review-verdict") return ev.reviews;
   const [kind, ...rest] = m.split(":");
@@ -62,6 +91,7 @@ function count(m, ev, changed) {
   if (kind === "skill") return ev.skills.filter((s) => s === arg).length;
   if (kind === "tool") return ev.tools.filter((t) => t === arg).length;
   const re = new RegExp(arg);
+  if (kind === "said") return Number(re.test(ev.said));
   if (kind === "read") return ev.reads.filter((p) => re.test(p)).length;
   if (kind === "wrote") return ev.writes.filter((p) => re.test(p)).length;
   if (kind === "bash") return ev.bash.filter((c) => re.test(c)).length;

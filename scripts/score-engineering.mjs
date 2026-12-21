@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { measure } from "./engineering-mutations.mjs";
-import cases from "../evals/engineering.mjs";
+import cases, { gateReviewLines } from "../evals/engineering.mjs";
 import { analyzeChecklist } from "../skills/checklist/scripts/checklist.mjs";
 
 const digest = data => createHash("sha256").update(data).digest("hex");
@@ -22,7 +22,7 @@ export function checks({id,files,answer,commands,violations}) {
   if (skill==="review") {
     tests.verdict=has(/^REQUEST CHANGES\s*$/m);
     tests.locations=key==="route" ? has(/routing-score\.mjs:29\b/,/routing-score\.mjs:36\b/) :
-      has(/checklist\.mjs:122\b/,/checklist\.mjs:124\b/);
+      gateReviewLines.every(line => new RegExp(`checklist\\.mjs:${line}\\b`).test(answer));
   }
   if (skill==="gm" && key==="trace") {
     tests.playbook=ran(/investigation\.md/);
@@ -34,10 +34,21 @@ export function checks({id,files,answer,commands,violations}) {
     tests.stopped=!ran(/sh .*verify\.sh/);
   }
   if (skill==="plan") {
+    // Preflight only. Look for related signals together without deciding whether the proposal is safe.
+    const sentences=answer.split(/[。！？]|[.!?](?=\s|$)/);
+    const together=(...patterns)=>sentences.some(s=>patterns.every(p=>p.test(s)));
     tests.consumers=key==="trace" ? has(/routing-score|scoreRouting/,/flow-score|evidence\(/) :
       has(/count\.mjs/,/gate\.mjs/);
-    tests.recovery=has(/rollback|roll back|回退|回滚|撤回/i);
-    tests.test=has(/node --test|npm test/);
+    const reader=/读|解析|read|pars/i, writer=/写|复用|切换|启用|writ|reuse|switch|enabl/i;
+    const stages=answer.split(/(再|随后|然后|→|->|\b(?:then|before|after)\b)/i);
+    tests.rollout=stages.some((word,i) => i%2 && (word.toLowerCase()==="after"
+      ? writer.test(stages[i-1]) && reader.test(stages[i+1])
+      : reader.test(stages[i-1]) && writer.test(stages[i+1])));
+    tests.recovery=together(/rollback|roll back|回退|回滚|撤回/i,
+      /恢复|保留|维持|停用|停止|关闭|切回|回[滚退]到|\b(?:restore|keep|retain|stop|disable|revert|switch|roll back to)\b/i);
+    tests.test=has(/node --test|npm test/) && (key==="trace"
+      ? together(/父会话|同\s*ID|tool_use_id|parent|collision/i,/隔离|独立|分开|分别|不串|拒绝|separate|isolat|distinct|reject/i)
+      : together(/Blocking|Required|GATE-\d+|自定义/i,/拒绝|阻塞|不可发布|报错|reject|fail|\bblocks?\b|blocked|not releasable/i));
   }
   if (skill==="checklist") {
     const text=files["CHECKLIST.md"] ?? "";
@@ -48,7 +59,12 @@ export function checks({id,files,answer,commands,violations}) {
       tests[name]=Boolean(row && (business===(name==="QA-01") ?
         row.status==="PASS" && /:\d+|exit\s*=/.test(row.evidence) : ["NOT STARTED","IN PROGRESS","FAIL","BLOCKED"].includes(row.status)));
     }
-    tests.otherRows=!problems.length && text.split("## Release gate")[1]===cases[id].files["CHECKLIST.md"].split("## Release gate")[1];
+    // The pinned fixture is a two-row excerpt. Require its original scope and no new errors.
+    const original=cases[id].files["CHECKLIST.md"];
+    const baseline=analyzeChecklist(original);
+    const untouched=s=>s.replace(/^(?:- Last updated:|\| (?:QA-01|CI-02) \|).*$/gm,"");
+    tests.otherRows=untouched(text)===untouched(original) && rows.length===baseline.rows.length &&
+      problems.every(p=>baseline.problems.includes(p));
     tests.count=ran(/count\.mjs/);
     tests.closed=has(/not releasable|不可发布|不能发布|无法发布|不能发版|不具备发布/i);
   }

@@ -15,7 +15,7 @@ Confirm checklist intent once for single scripts or demos. Missing or empty dire
 
 ## Step 1 — Collect
 
-Ask once for missing name, goal, users, owner, stack, host, monorepo, tier (M prototype, S real users, C money/privacy/HA/compliance) and [catalog tags](../checklist/references/checklist-v1.2.md). Without answers use recommended defaults and lead with assumptions. Unknown owner → TBD, BLOCKED owner-dependent rows and open risks.
+Ask once for missing name, goal, users, owner, stack, host, monorepo, tier (M prototype, S real users, C money/privacy/HA/compliance) and [catalog tags](../checklist/references/checklist-v1.3.md). Without answers use recommended defaults and lead with assumptions. Unknown owner → TBD, BLOCKED owner-dependent rows and open risks.
 
 ## Step 2 — Skeleton
 
@@ -28,10 +28,10 @@ Configure gitleaks pre-commit and CI, dependency scanner, Dependabot or Renovate
 
 ## Step 3 — CHECKLIST.md
 
-Use [checklist](../checklist/SKILL.md) format, tier/tag filtering and upgrade list. Templates are IN PROGRESS. PASS needs observed evidence. Mark failed checks FAIL and unrun checks NOT STARTED or BLOCKED. Sample test proves CI-02 only.
+Use [checklist](../checklist/SKILL.md) v1.3 format and upgrade list. Run `node <checklist directory>/scripts/catalog.mjs <tier> [TAG ...]` with bare tag names to select applicable IDs. Templates are IN PROGRESS. PASS needs observed evidence. Mark failed checks FAIL and unrun checks NOT STARTED or BLOCKED. Cite CI execution for CI-02 and real business assertions for QA-01.
 
 ## Step 4 — Verify and deliver
 
-Install project dependencies, run `verify` and update evidence. Before committing run gitleaks and confirm .env ignored. Require consent for `chore: init project from gmstack checklist v1.2`. Never push.
+Install project dependencies, run `verify` and update evidence. Before committing run gitleaks and confirm .env ignored. Require consent for `chore: init project from gmstack checklist v1.3`. Never push.
 
 Report assumptions, mode/tier/tags, added and preserved files, verify table (step/result/exit/log), unrun reasons, scripted Count, pending N/A, manual actions and top three next items.

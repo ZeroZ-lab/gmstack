@@ -1,18 +1,59 @@
+import { applicableItems, catalog } from "./catalog.mjs";
+import { evidenceProblem, MISSING_REFERENCE } from "./evidence.mjs";
+
 export const STATUSES = ["NOT STARTED", "IN PROGRESS", "PASS", "FAIL", "BLOCKED", "N/A"];
-export const BLOCKING_GATES = new Set(["GATE-01", "GATE-02", "GATE-03", "GATE-04", "GATE-05", "GATE-06"]);
+export const BLOCKING_GATES = new Set(catalog.filter((item) => item.tier === "blocking").map((item) => item.id));
+const catalogTiers = new Map(catalog.map(({ id, tier }) => [id, tier]));
 const ID = /^[A-Z]+-\d{2}$/;
-const DATED = /\b\d{4}-\d{2}-\d{2}\b|\b[0-9a-f]{7,40}\b/;
 const SEPARATOR_CELL = /^:?-{3,}:?$/;
 const trimCells = (line) => line.trim().replace(/^\||\|$/g, "");
 const markdownCells = (line) => trimCells(line).split(/(?<!\\)\|/).map((c) => c.trim());
 
+function coverageProblems(lines, rows) {
+  const fields = new Map();
+  const problems = [];
+  for (const line of lines) {
+    const match = line.match(/^ {0,3}-\s+(Tier|Tags|Checklist version):\s*(.*?)\s*$/i);
+    if (!match) continue;
+    const name = match[1].toLowerCase();
+    if (fields.has(name)) problems.push(`Duplicate ${name} declaration`);
+    fields.set(name, match[2]);
+  }
+  const tier = fields.get("tier");
+  const tags = fields.get("tags");
+  if (!["v1.2", "v1.3"].includes(fields.get("checklist version"))) {
+    problems.push("Expected Checklist version: v1.3 or v1.2");
+  }
+  if (!["M", "S", "C"].includes(tier)) problems.push("Expected Tier: M, S or C");
+  if (tags !== "none" && !/^(?:\[[A-Z0-9]+\]\s*)+$/.test(tags ?? "")) {
+    problems.push("Expected Tags: none or bracketed tags such as [DB] [SVC]");
+  }
+  if (problems.length) return problems;
+  let required;
+  try {
+    required = applicableItems(tier, tags === "none" ? [] : tags.match(/[A-Z0-9]+/g));
+  } catch (error) {
+    return [error.message];
+  }
+  const present = new Set(rows.map(({ id }) => id));
+  const missing = required.filter(({ id }) => !present.has(id) && !BLOCKING_GATES.has(id));
+  if (missing.length) problems.push(`Missing applicable items: ${missing.map(({ id }) => id).join(", ")}`);
+  return problems;
+}
+
 export function analyzeChecklist(text, cells = markdownCells) {
-  return analyzeRows(visibleMarkdown(text), cells);
+  const lines = visibleMarkdown(text);
+  const result = analyzeRows(lines, cells);
+  const issues = [...result.issues, ...gateTableIssues(lines, cells)];
+  for (const reason of coverageProblems(lines, result.rows)) issues.push({ id: "CHECKLIST", reason });
+  const problems = issues.map(({ id, reason }) => id === "CHECKLIST" ? reason : `${id}: ${reason}`);
+  return { ...result, issues, problems };
 }
 
 function analyzeRows(lines, cells) {
   const rows = [];
-  const problems = [];
+  const issues = [];
+  const problem = (reason, id = "CHECKLIST") => issues.push({ id, reason });
   const blockingIds = new Set(BLOCKING_GATES);
   let header = null;
   for (const [i, line] of lines.entries()) {
@@ -23,16 +64,27 @@ function analyzeRows(lines, cells) {
     if (!ID.test(c[0]) || !header) continue;
     const col = (name) => c[header.findIndex((h) => h.startsWith(name))] ?? "";
     if (GATE_ID.test(c[0]) && col("blocking").toLowerCase() === "yes") blockingIds.add(c[0]);
+    if (!GATE_ID.test(c[0])) {
+      const tier = catalogTiers.get(c[0]);
+      if (!tier) problem(`line ${i + 1}: unknown checklist ID ${c[0]}`);
+      else if (c.length !== header.length || !col("item") || col("tier") !== tier || !col("owner") ||
+               !header.some(h => h.startsWith("evidence")) || !header.includes("status")) {
+        problem(`line ${i + 1}: ${c[0]} requires Item, Tier ${tier}, Status, Evidence and Owner columns`);
+      }
+    }
     const row = { id: c[0], status: col("status").toUpperCase(), evidence: col("evidence"), line: i + 1 };
     rows.push(row);
-    if (!STATUSES.includes(row.status)) problems.push(`line ${row.line}: ${row.id} has unknown status "${row.status}"`);
-    if (row.status === "PASS" && !DATED.test(row.evidence)) problems.push(`line ${row.line}: ${row.id} is PASS but its evidence has no date or commit`);
-    if (row.status === "N/A" && !/confirmed by/i.test(row.evidence)) problems.push(`line ${row.line}: ${row.id} is N/A without "confirmed by <name>"`);
+    if (!STATUSES.includes(row.status)) problem(`line ${row.line}: ${row.id} has unknown status "${row.status}"`);
+    const error = evidenceProblem(row.status, row.evidence);
+    if (error) {
+      const gate = GATE_ID.test(row.id) && error === MISSING_REFERENCE;
+      problem(`line ${row.line}: ${row.id} ${error}`, gate ? row.id : "CHECKLIST");
+    }
   }
 
   const seen = new Map();
   for (const row of rows) {
-    if (seen.has(row.id)) problems.push(`line ${row.line}: ${row.id} duplicates line ${seen.get(row.id)}`);
+    if (seen.has(row.id)) problem(`line ${row.line}: ${row.id} duplicates line ${seen.get(row.id)}`);
     else seen.set(row.id, row.line);
   }
 
@@ -42,14 +94,15 @@ function analyzeRows(lines, cells) {
   const openGates = rows.filter((row) => row.id.startsWith("GATE-") && row.status !== "PASS");
   const missingBlocking = [...BLOCKING_GATES].filter((id) => !seen.has(id));
   const openBlocking = openGates.filter((row) => blockingIds.has(row.id)).map((row) => row.id).concat(missingBlocking);
-  for (const id of missingBlocking) problems.push(`${id} (blocking) is missing from the checklist`);
+  for (const id of missingBlocking) problem(`${id} (blocking) is missing from the checklist`);
 
-  return { rows, counts, openGates, openBlocking, blockingIds, problems };
+  return { rows, counts, openGates, openBlocking, blockingIds, issues };
 }
 
 function visibleMarkdown(text) {
   let fence;
   let comment = false;
+  let preview = false;
   return text.split("\n").map((raw) => {
     const token = raw.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
     if (fence) {
@@ -67,6 +120,9 @@ function visibleMarkdown(text) {
       else if (!comment && part === "<!--") comment = true;
       else if (!comment) visible += part;
     }
+    // Upgrade previews contain only IDs and names. Never hide a status-bearing row.
+    if (/^ {0,3}##\s+/.test(visible)) preview = visible.trim() === "## Enabled on tier upgrade";
+    if (preview && isTableLine(visible) && markdownCells(visible).length === 2) return "";
     return visible;
   });
 }
@@ -76,61 +132,59 @@ const GATE_HEADING = /^ {0,3}##[ \t]+Release gate — GATE(?:[ \t]+#+)?[ \t]*\r?
 const GATE_HEADER = ["ID", "Item", "Blocking", "Status", "Evidence (with date/commit)", "Owner"];
 const GATE_ID = /^GATE-\d{2}$/;
 
-function hasReference(value) {
-  return /https?:\/\/[^\s)>]+|\bPR\s+#\d+\b|[\w./-]+:\d+\b|\bexit\s*=\s*\d+\s*·\s*`?[\w./-]+/i.test(value);
-}
-
-export function analyzeReleaseChecklist(text) {
-  const lines = visibleMarkdown(text);
-  const { rows, counts, problems, blockingIds } = analyzeRows(lines, markdownCells);
+function gateTableIssues(lines, split) {
   const headingLines = lines.flatMap((line, i) => GATE_HEADING.test(line) ? [i] : []);
-  const blockers = problems.map((reason) => ({ id: "CHECKLIST", reason }));
-  const nonBlocking = [];
+  const blockers = [];
   const issue = (id, reason) => blockers.push({ id, reason });
   if (headingLines.length !== 1) {
     issue("CHECKLIST", "Expected one section named Release gate — GATE");
-    return { counts, blockingIds, blockers, nonBlocking };
+    return blockers;
   }
 
   let table = headingLines[0] + 1;
   while (table < lines.length && !lines[table].trim()) table++;
-  const header = markdownCells(lines[table] ?? "");
-  const separator = markdownCells(lines[table + 1] ?? "");
+  const header = split(lines[table] ?? "");
+  const separator = split(lines[table + 1] ?? "");
   if (!isTableLine(lines[table]) || !isTableLine(lines[table + 1]) ||
       header.length !== GATE_HEADER.length || !GATE_HEADER.every((cell, i) => header[i] === cell) ||
       separator.length !== GATE_HEADER.length || !separator.every((cell) => SEPARATOR_CELL.test(cell))) {
     issue("CHECKLIST", "The release gate table needs ID, Item, Blocking, Status, Evidence (with date/commit), and Owner columns");
-    return { counts, blockingIds, blockers, nonBlocking };
+    return blockers;
   }
 
-  const gateLines = new Set();
   const gateIds = new Set();
-  const rowsByLine = new Map(rows.map((row) => [row.line, row]));
-  for (let i = table + 2; isTableLine(lines[i]); i++) {
-    const cells = markdownCells(lines[i]);
-    const [id, item, blocking, , evidence, owner] = cells;
+  let end = table + 2;
+  for (; isTableLine(lines[end]); end++) {
+    const cells = split(lines[end]);
+    const [id, item, blocking, , , owner] = cells;
     if (cells.length !== GATE_HEADER.length || !GATE_ID.test(id) || !item || !owner) {
-      issue("CHECKLIST", `Line ${i + 1} is an invalid release gate row`);
+      issue("CHECKLIST", `Line ${end + 1} is an invalid release gate row`);
       continue;
     }
-    gateLines.add(i + 1);
     gateIds.add(id);
     const flag = blocking.toLowerCase();
     if (flag !== "yes" && flag !== "no") issue(id, "Blocking must be Yes or No");
     if (BLOCKING_GATES.has(id) && flag !== "yes") issue(id, "This required gate must be marked Blocking = Yes");
-    const { status } = rowsByLine.get(i + 1);
-    if (blockingIds.has(id)) {
-      if (status !== "PASS") issue(id, `Blocking gate status is ${status || "missing"}`);
-      else if (!hasReference(evidence)) issue(id, "PASS requires a command and log, CI link, file and line, or PR reference");
-    } else if (status !== "PASS") {
-      nonBlocking.push({ id, status });
-    }
   }
   for (const id of BLOCKING_GATES) {
     if (!gateIds.has(id)) issue(id, "Required blocking gate is missing from the release gate table");
   }
-  for (const row of rows) {
-    if (GATE_ID.test(row.id) && !gateLines.has(row.line)) issue(row.id, "Gate row is outside the release gate table");
+  // Scan visible lines directly: a blank or comment resets the table header in analyzeRows.
+  for (const [i, line] of lines.entries()) {
+    if (i >= table && i < end) continue;
+    const match = line.match(/^\s*\|?\s*[`*_~]*(GATE-\d+)[`*_~]*\s*\|/i);
+    if (match) issue(match[1], `Line ${i + 1} is outside the release gate table`);
+  }
+  return blockers;
+}
+
+export function analyzeReleaseChecklist(text) {
+  const { counts, issues, blockingIds, openGates } = analyzeChecklist(text);
+  const blockers = [...issues];
+  const nonBlocking = [];
+  for (const { id, status } of openGates) {
+    if (blockingIds.has(id)) blockers.push({ id, reason: `Blocking gate status is ${status}` });
+    else nonBlocking.push({ id, status });
   }
   return { counts, blockingIds, blockers, nonBlocking };
 }

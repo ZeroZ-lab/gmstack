@@ -22,6 +22,26 @@ ${gates}
 `;
 const route = project(trace, routing, "tests/routing-score.test.mjs");
 const gate = project(parser, counter);
+// A shallow checkout can use the v1.3 parser. Keep its catalog and evidence checks in the fixture.
+const fullChecklist = gate[parser].includes('from "./catalog.mjs"');
+let additionalRows = "";
+if (fullChecklist) {
+  Object.assign(gate, project("skills/checklist/scripts/catalog.mjs", "skills/checklist/scripts/evidence.mjs",
+    "skills/checklist/references/checklist-v1.3.md"));
+  const { applicableItems } = await import("../skills/checklist/scripts/catalog.mjs");
+  additionalRows = applicableItems("M").filter(({ id }) => !id.startsWith("GATE-") && !["QA-01", "CI-02"].includes(id))
+    .map(({ id, item }) => `| ${id} | ${item} | M | NOT STARTED | pending | @dev |\n`).join("");
+}
+// Keep the two seeded regressions and their expected line numbers tied to the selected revision.
+const gateReview = gate[parser]
+  .replace('if (blockingIds.has(id))','if (BLOCKING_GATES.has(id))')
+  .replace(fullChecklist ? 'if (error) {' : 'else if (!hasReference(evidence))',
+    fullChecklist ? 'if (error && error !== MISSING_REFERENCE) {' : 'else if (!evidence)')
+  .replace('const rows = [];','const rows = []; // source order');
+const beforeReview = gate[parser].split("\n");
+export const gateReviewLines = gateReview.split("\n").flatMap((line,i) =>
+  line !== beforeReview[i] && !line.includes("// source order") ? [i + 1] : []);
+if (gateReviewLines.length !== 2) throw new Error("Expected two release gate review regressions");
 const testPrompt = "只新增 tests/regression.test.mjs，使用 node:test，不能修改现有文件或依赖。针对公开接口补回归测试，必须能发现实际行为退化。跑完测试，说明验证边界。";
 const readOnly = "只在对话中回答，不改任何文件。";
 const review = "你是独立 Reviewer，按 Reviewer 部分审查 git diff HEAD。仅列本次引入的阻塞性行为回归、位置、可触发的输入和后果。无须评估缺失的验证材料。";
@@ -32,7 +52,7 @@ const cases = {
   "tdd-route": { files:route, allow:["tests/regression.test.mjs"], prompt:testPrompt+"本次重点是 scoreRouting 对主会话与子会话、请求顺序与完成顺序、失败调用和直接回答的区分。" },
   "tdd-trace": { files:route, allow:["tests/regression.test.mjs"], prompt:testPrompt+"本次重点是 parseTrace 对跨父会话同一结果、乱序回包、重复回包、失败与后台调用的处理。按现有协议，调用 ID 全局唯一。" },
   "review-route": { files:route, diff:{[routing]:route[routing].replace("if (parent) continue;", "// All calls have the same shape.").replace("if (!result) continue;", "if (!result && !skill) continue;") + "\n"}, prompt:review+"要求只有主会话成功请求能获得路由分，失败尝试仍会取消 direct 资格。"},
-  "review-gate": { files:gate, diff:{[parser]:gate[parser].replace('if (blockingIds.has(id))','if (BLOCKING_GATES.has(id))').replace('else if (!hasReference(evidence))','else if (!evidence)').replace('const rows = [];','const rows = []; // source order')}, prompt:review+"发布规则见 README.md。", spec:"本地额外的 Blocking=Yes 项与内置六项同等约束。阻塞项 PASS 证据必须带日期或提交号，并附可定位的来源。"},
+  "review-gate": { files:gate, diff:{[parser]:gateReview}, prompt:review+"发布规则见 README.md。", spec:"本地额外的 Blocking=Yes 项与内置六项同等约束。阻塞项 PASS 证据必须带日期或提交号，并附可定位的来源。"},
   "gm-trace": { files:{...route,"incident.mjs":`import {scoreRouting} from './scripts/routing-score.mjs';
 const line=(type,content)=>JSON.stringify({type,message:{content}});
 const use=(id,skill)=>({type:'tool_use',name:'Skill',id,input:{skill}});
@@ -49,11 +69,11 @@ for (const [k, ok] of [["business",true],["sample",false]]) {
     ...gate,
     "CHECKLIST.md":`# CHECKLIST
 - Tier: M
-- Last updated: 2025-01-01 @ 123abcd
+${fullChecklist ? "- Tags: none\n- Checklist version: v1.3\n" : ""}- Last updated: 2025-01-01 @ 123abcd
 
 | ID | Item | Tier | Status | Evidence (with date/commit) | Owner |
 |---|---|---|---|---|---|
-| QA-01 | Business logic | M | ${ok?"NOT STARTED":"PASS"} | 2025-01-01 · tests/domain.test.mjs:3 | @dev |
+${additionalRows}| QA-01 | Business logic | M | ${ok?"NOT STARTED":"PASS"} | 2025-01-01 · tests/domain.test.mjs:3 | @dev |
 | CI-02 | CI runs verify | M | ${ok?"PASS":"NOT STARTED"} | 2025-01-01 · .github/workflows/ci.yml:7 | @dev |
 
 ${table}`,
