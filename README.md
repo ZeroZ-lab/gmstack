@@ -143,7 +143,7 @@ dsh-gmstack
 
 The GitHub repository URL (`https://github.com/ZeroZ-lab/gmstack.git`) and a local checkout directory also work. The bundle becomes available to every session in the profile. It requires DSH `^0.3.0-rc.4`, as declared in `engines.dsh`.
 
-The Host plugin registers all nine skills with DSH's skill registry and injects the hook's routing context when an agent starts, resumes, clears or compacts. DSH skill names have no plugin prefix, so injected text and loaded skill bodies use `gm`/`plan`/`review` instead of `gmstack:gm`/`gmstack:plan`/`gmstack:review`. The hook's off switches still apply: `GMSTACK_ROUTING=off`, a `.gmstack/routing` file at the repo root, or `~/.config/gmstack/routing`. Session-start routing runs through `/bin/sh` and is skipped on Windows; the skills still load.
+The Host plugin registers all nine skills with DSH's skill registry and registers the hook's routing context as a per-agent system prompt section when an agent starts, resumes, clears or compacts. DSH skill names have no plugin prefix, so routing text and loaded skill bodies use `gm`/`plan`/`review` instead of `gmstack:gm`/`gmstack:plan`/`gmstack:review`. The hook's off switches still apply: `GMSTACK_ROUTING=off`, a `.gmstack/routing` file at the repo root, or `~/.config/gmstack/routing`. Session-start routing runs through `/bin/sh` and is skipped on Windows; the skills still load.
 
 ## Try it locally
 

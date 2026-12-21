@@ -1,6 +1,6 @@
 {
   "name": "dsh-gmstack",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "type": "module",
   "description": "An evidence-first skill stack for AI-assisted software development, for Claude Code and DeepSeek Harness.",
   "license": "MIT",

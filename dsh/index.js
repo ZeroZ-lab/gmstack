@@ -3,21 +3,24 @@
 // The Claude Code plugin reads skills straight from skills/ and adds routing
 // guidance through hooks/session-start.sh. DSH has neither a .claude-plugin
 // marketplace nor that hook protocol, so this Host plugin provides the same
-// two pieces: a skill provider for the SKILL.md files, and a per-agent context
-// message built by running the existing SessionStart script at agent creation.
+// two pieces: a skill provider for the SKILL.md files, and a per-agent system
+// prompt section built by running the existing SessionStart script at agent
+// creation.
 
 import { execFile } from "node:child_process";
-import { randomUUID } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const name = "gmstack";
-export const inject = ["skills"];
+export const inject = ["skills", "systemPrompt"];
 
 export const SKILLS_DIR = fileURLToPath(new URL("../skills/", import.meta.url));
 const ROUTING_SCRIPT = fileURLToPath(new URL("../hooks/session-start.sh", import.meta.url));
 const ROUTING_TIMEOUT_MS = 10000;
+// After MCP server instructions (3100) and before the tools SDK (5000).
+const ROUTING_SECTION_NAME = "gmstack:routing";
+const ROUTING_SECTION_ORDER = 3200;
 // DSH's standard bundled-skill rank. The skills are registered in the global
 // layer, so a project or user skill with the same name still takes priority.
 const SKILL_RANK = 600;
@@ -174,25 +177,15 @@ export function routingContext(cwd, options = {}) {
   });
 }
 
-/** Create the durable user message that carries routing context to a step. */
-export function createRoutingMessage(text) {
-  return {
-    id: randomUUID(),
-    role: "user",
-    content: [{ type: "text", text }],
-    source: { kind: "gmstack-routing", form: "instructions" },
-  };
-}
-
-/** Inject the SessionStart routing context for one new or resumed agent. */
-async function announceRouting(ctx, agent, signal) {
+/** Read the SessionStart routing context for one agent. */
+async function routingText(ctx, agent, signal) {
   if (signal?.aborted) return;
   const cwd = agent.session?.header?.cwd ?? ctx.get?.("workingDirectory")?.get(agent.session);
   if (!cwd) return;
 
   const text = await routingContext(cwd, { signal });
   if (!text || signal?.aborted) return;
-  agent.inject(createRoutingMessage(text));
+  return text;
 }
 
 /**
@@ -203,9 +196,34 @@ async function announceRouting(ctx, agent, signal) {
 export function apply(ctx) {
   ctx.skills.registerProvider(() => createSkillProvider());
 
+  // Sections live on agent contexts. Keep their releases so unloading the plugin
+  // also removes the section from agents that are still alive.
+  const routingSections = new Map();
+  let active = true;
+  ctx.effect(() => async () => {
+    active = false;
+    const releases = [...routingSections.values()];
+    routingSections.clear();
+    await Promise.allSettled(releases.map((release) => release()));
+  }, "gmstack:routing");
+
   ctx.on("agent/created", async ({ agent, signal }) => {
     try {
-      await announceRouting(ctx, agent, signal);
+      const text = await routingText(ctx, agent, signal);
+      if (!active || !text) return;
+      const release = agent.ctx.effect(() => {
+        const disposeSection = agent.ctx.systemPrompt.section({
+          name: ROUTING_SECTION_NAME,
+          order: ROUTING_SECTION_ORDER,
+          text,
+          interpolate: false,
+        });
+        return () => {
+          routingSections.delete(agent);
+          return disposeSection();
+        };
+      }, "gmstack:routing");
+      routingSections.set(agent, release);
     } catch (error) {
       ctx.logger?.warn?.(`gmstack: session-start routing failed: ${String(error)}`);
     }

@@ -7,9 +7,9 @@ import { fileURLToPath } from "node:url";
 
 import {
   apply,
-  createRoutingMessage,
   createSkillProvider,
   dshText,
+  inject,
   listSkills,
   parseSkillFile,
   routingContext,
@@ -33,6 +33,69 @@ function project(t) {
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   writeFileSync(join(directory, "package.json"), "{}\n");
   return directory;
+}
+
+function effectScope() {
+  const live = new Set();
+  return {
+    effect(execute) {
+      const cleanup = execute();
+      let active = true;
+      const release = () => {
+        if (!active) return;
+        active = false;
+        live.delete(release);
+        return cleanup?.();
+      };
+      live.add(release);
+      return release;
+    },
+    dispose() {
+      for (const release of [...live]) release();
+    },
+  };
+}
+
+function routedAgent(directory) {
+  const effects = effectScope();
+  let section;
+  let disposed = 0;
+  const agent = {
+    session: { header: { cwd: directory } },
+    ctx: {
+      effect: effects.effect,
+      systemPrompt: {
+        section: (value) => {
+          section = value;
+          return effects.effect(() => () => {
+            disposed += 1;
+          });
+        },
+      },
+    },
+  };
+  return {
+    agent,
+    effects,
+    section: () => section,
+    disposed: () => disposed,
+  };
+}
+
+function hostWithEffects() {
+  const pluginEffects = effectScope();
+  let provider;
+  let created;
+  const ctx = {
+    skills: { registerProvider: (factory) => { provider = factory(); } },
+    on: (event, handler) => { if (event === "agent/created") created = handler; },
+    get: () => undefined,
+    logger: { warn: () => {} },
+    effect: pluginEffects.effect,
+  };
+  apply(ctx);
+  assert.ok(provider);
+  return { ctx, pluginEffects, created };
 }
 
 test("package.json is a DSH bundle and keeps its Claude Code plugin manifest", () => {
@@ -131,35 +194,47 @@ test("routingContext lists project playbooks like the hook", async (t) => {
   assert.match(text, /flags \(extends feature\): a command line flag changes/);
 });
 
-test("the Host plugin registers a provider and injects routing at agent/created", async (t) => {
+test("the Host plugin registers routing as a scoped system prompt section at agent/created", async (t) => {
   const directory = project(t);
-  let provider;
-  let created;
-  const ctx = {
-    skills: { registerProvider: (factory) => { provider = factory(); } },
-    on: (event, handler) => { if (event === "agent/created") created = handler; },
-    get: () => undefined,
-    logger: { warn: () => {} },
-  };
-  apply(ctx);
-  assert.ok(provider);
+  assert.ok(inject.includes("systemPrompt"));
+  const host = hostWithEffects();
+  const routed = routedAgent(directory);
+  await host.created({ agent: routed.agent, source: "startup" });
 
-  const injected = [];
-  const agent = {
-    session: { header: { cwd: directory } },
-    inject: (message) => injected.push(message),
-  };
-  await created({ agent, source: "startup" });
+  const section = routed.section();
+  assert.equal(section.name, "gmstack:routing");
+  assert.equal(section.order, 3200);
+  assert.equal(section.interpolate, false);
+  assert.match(section.text, /^<gmstack-routing>/);
+  assert.match(section.text, /invoke `gm`/);
+  assert.ok(!section.text.includes("gmstack:"));
 
-  assert.equal(injected.length, 1);
-  const [message] = injected;
-  assert.equal(message.role, "user");
-  assert.deepEqual(message.source, { kind: "gmstack-routing", form: "instructions" });
-  assert.equal(message.content[0].type, "text");
-  assert.match(message.content[0].text, /<gmstack-routing>/);
-  assert.ok(!message.content[0].text.includes("gmstack:"));
+  host.pluginEffects.dispose();
+  assert.equal(routed.disposed(), 1, "plugin unload disposes a live agent's section");
+  routed.effects.dispose();
+  assert.equal(routed.disposed(), 1, "agent teardown does not dispose the section twice");
+});
 
-  const other = createRoutingMessage("x");
-  assert.notEqual(other.id, message.id);
-  assert.equal(other.content[0].text, "x");
+test("agent teardown disposes its routing section without plugin teardown", async (t) => {
+  const host = hostWithEffects();
+  const routed = routedAgent(project(t));
+  await host.created({ agent: routed.agent, source: "startup" });
+  assert.ok(routed.section());
+
+  routed.effects.dispose();
+  assert.equal(routed.disposed(), 1);
+  host.pluginEffects.dispose();
+  assert.equal(routed.disposed(), 1);
+});
+
+test("plugin unload while the routing hook is pending does not register a section", async (t) => {
+  const host = hostWithEffects();
+  const routed = routedAgent(project(t));
+  const pending = host.created({ agent: routed.agent, source: "startup" });
+
+  host.pluginEffects.dispose();
+  await pending;
+
+  assert.equal(routed.section(), undefined);
+  assert.equal(routed.disposed(), 0);
 });

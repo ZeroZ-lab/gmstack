@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "gmstack",
-    "description": "Adds the gmstack skills and injects its routing guidance at session start. Use gm to choose a playbook, or invoke init, checklist, verify, plan, tdd, review, deslop and unslop directly. Routing respects GMSTACK_ROUTING=off and the .gmstack/routing or ~/.config/gmstack/routing files. Session-start routing is skipped on Windows."
+    "description": "Adds the gmstack skills and puts its routing guidance in the agent's system prompt at session start. Use gm to choose a playbook, or invoke init, checklist, verify, plan, tdd, review, deslop and unslop directly. Routing respects GMSTACK_ROUTING=off and the .gmstack/routing or ~/.config/gmstack/routing files. Session-start routing is skipped on Windows."
   }
 }

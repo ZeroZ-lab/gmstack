@@ -1,6 +1,7 @@
 # DeepSeek Harness bundle patch. Installed from the repository directory with
 # Plugins > Add plugin, this adds one Host plugin row that registers the
-# gmstack skills and injects the SessionStart routing context.
+# gmstack skills and adds the SessionStart routing context to each agent's
+# system prompt.
 - insert:
     - id: gmstack
       name: dsh-gmstack

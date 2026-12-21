@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.14.0
 
-- Add a DeepSeek Harness bundle, published on npm as `dsh-gmstack`: a Host plugin registers the nine skills and injects the SessionStart routing guidance, with Claude Code skill-name prefixes adapted to DSH names.
+- Register the DeepSeek Harness SessionStart routing guidance as a per-agent system prompt section instead of a user message, so DSH manages routing instructions with the system prompt.
+- Add a DeepSeek Harness bundle, published on npm as `dsh-gmstack`: a Host plugin registers the nine skills and registers the SessionStart routing guidance, with Claude Code skill-name prefixes adapted to DSH names.
 
 - Make the bounded source-read command explicit in the Feature context packet and require an incomplete-result record before direct-read fallback.
 
