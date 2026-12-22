@@ -5,55 +5,59 @@ description: Plan a software change before implementation. Use for requested des
 
 # Plan
 
-For planning alone, stop after the proposal. Keep chat-only or read-only plans and proposed ADRs inline, even when detailed. For design plus implementation, start with `gm`. When called by a playbook, return to its next step.
+Planning alone ends at the proposal. Keep chat-only or read-only plans and proposed ADRs inline. For design plus implementation start with `gm`. Within a playbook return to its next step.
 
-Restate the goal, constraints and non-goals. Cite applicable PRD or README requirements and derive observable acceptance criteria. Trace callers, callees, data, configuration and tests. List affected files. Resolve conflicts from evidence and state remaining assumptions. For open decisions affecting scope, compatibility or safety, recommend an option and seek confirmation before dependent changes.
+Derive observable acceptance criteria from the goal, constraints and applicable PRD or README. Identify non-goals. Trace actual callers, callees, data, config and tests. Reuse working behavior. Cite affected paths, resolve conflicts from evidence and flag missing context. For open scope, compatibility or safety decisions, recommend a default and confirm before dependent changes.
 
 ## Planning depth
 
-Choose by risk and scope, independently of project tier. Check L3 first.
+Check L3 first, independently of project tier.
 
-- **L3**. Plan in detail for cross-module or multi-agent implementation, shared signatures, schemas or contracts, explicit requests for detail, or high risk (e.g. data loss, access changes or concurrency guarantees). Even a one-file change qualifies. In a compact chat proposal, preserve material risks and dependencies.
-- **L1**. For an obvious local single-file edit, use one task line with the path, change and expected result.
-- **L2**. For other single-module changes, put data, signatures, ordered tasks and acceptance checks in the proposal, tasks or PR.
+- **L3**. Cross-module or multi-agent implementation, shared signatures, schemas or contracts, explicit detail requests or high risk (data loss, access changes, concurrency). Even one file qualifies.
+- **L1**. Obvious local single-file edit with no material unknowns. Return one line with path, change and expected result.
+- **L2**. Other single-module changes. Give data, signatures, ordered tasks and acceptance checks inline, in tasks or PR.
 
-When edits are allowed, save L3 plans in `.gmstack/plans/<YYYY-MM-DD>-<slug>.md`. Reuse existing plans in `docs/plans/` when resuming. At tier S and above, document lasting decisions in `docs/architecture/adr/`. Before `task.mjs start` for long deliveries, include exact plan and ADR paths alongside code, tests and docs in checkpoint `scope`. Write files only within scope. Commit plans only when requested or required by the project.
+When edits are allowed save L3 in `.gmstack/plans/<YYYY-MM-DD>-<slug>.md`. Resume existing `docs/plans/` in place. At tier S and above record lasting decisions in `docs/architecture/adr/`. Before `task.mjs start` include exact plan and ADR paths alongside code, tests and docs in checkpoint scope. Write only within scope. Commit plans only on request or project requirement.
+
+## Sequencing
+
+If an unknown could invalidate the design, put the cheapest decisive probe before dependent work. Specify input, pass condition and fallback on failure or inconclusive evidence. In planning alone propose the experiment without running it.
+
+Prefer vertical slices. Pair each behavior with its check and necessary setup and docs. Separate only real prerequisites. For long work detail the next milestone first. Keep later outcomes, dependencies, risks and checks explicit. Refine before execution.
+
+Replan when evidence contradicts an assumption, scope shifts or failures repeat. Pause affected work, replace obsolete steps, preserve valid results and recheck affected criteria. Record the decision, rationale, approver and disagreements. Reuse existing checkpoints for the next action. Respect fixed scope and approvals.
 
 ## Verification by task
 
-Map each criterion to a task and a concrete input → expected result. Combine applicable checks. Keep predictions separate from observed evidence.
+Map each criterion to a task and concrete input → expected result. Check prerequisites for proposed commands. Flag missing dependencies and state where blocked checks can run. Separate predictions from evidence. Combine applicable checks.
 
-- New behavior and fixes. Specify the failing test, predicted mismatch and passing result. For fixes include the original reproduction alongside the regression test.
-- Refactoring. Compare the same public inputs, outputs and errors against a green baseline. Keep tests green throughout. Prove new characterization tests can detect regressions separately.
-- Pure docs or configuration. Check links and examples or validate and load the configuration.
-- Performance. Compare the same workload before and after against a measurable target.
-- Shared contracts, data migrations or staged deployments. Specify rollout order across readers and writers, old/new compatibility tests, conflict handling, rollback triggers and steps, and irreversible effects. Explain what can still read data written by the new version after rollback.
+- Features and fixes. Failing test, predicted mismatch and passing result. For fixes also replay the original reproduction.
+- Refactor. Compare public outputs and errors on identical inputs to a green baseline throughout. Separately prove characterization tests catch regressions.
+- Docs or config. Check links and examples or validate and load configuration.
+- Performance. Compare identical workloads against a measurable target.
+- Shared contracts, migrations or staged deployment. Cover reader/writer rollout order, old/new compatibility tests, conflicts, rollback triggers, steps, irreversible effects and readability of new data after rollback.
 
 ## Chat-only proposals
 
-For standalone chat designs beyond L1, use this format unless the user requests a full implementation plan. Aim for one screen (about 500 Chinese characters or 300 English words). Expand for material risks. Stop after these three parts.
+Beyond L1, unless asked for a detailed implementation plan, aim for one screen (about 500 Chinese characters or 300 English words). Expand for material risks. Stop after these three parts.
 
-1. Recommend a decision. Cite existing behavior and limits at the producer and consumer. State a measurable success condition.
-2. Give one compact table of ordered changes. Each row names the affected path or interface, the contract change and a concrete input → expected result. Cover both success and unsafe or ambiguous cases. Share one verification command.
-3. Summarize applicable rollout and recovery steps. List only decisions still needed, with recommended defaults, approval needs and unresolved assumptions.
+1. One sentence on the decision, current producer and consumer limits and measurable success.
+2. One ordered table, typically 2–4 rows. Group related paths by outcome. Give the change and input → expected result. Cover success and unsafe or ambiguous cases, dependencies and one shared verification command.
+3. One short paragraph on applicable rollout and recovery, unresolved assumptions, approvals and decisions with defaults.
 
-Keep facts in one place. Omit diagrams, full schemas and implementation bodies unless essential to a decision.
+State each fact once. Omit implementation bodies, diagrams and full schemas unless essential.
 
 ## Plan document
 
-For saved plans and detailed implementation requests, include these sections in order.
+For saved or detailed plans, cover in order:
 
-- Goal, constraints, non-goals, assumptions and numbered acceptance criteria
-- Chosen design and why. Compare material alternatives on ownership, caller impact, compatibility and reversibility. Include applicable rollout and recovery steps.
-- Affected data shapes as code, then interfaces with paths, minimal signatures, returns and errors
-- Review focus covering up to five likely unspecified cases, expected results and task IDs
-- Required approvals per AGENTS.md and delivery rules, including protected changes and new dependencies, or none. Hold affected work pending approval. Recommend independent design review for high-risk decisions.
-- Independently reviewable tasks, each with setup and docs included
+- Goal, constraints, non-goals, assumptions and numbered criteria
+- Decision and rationale. Compare material alternatives on ownership, caller impact, compatibility and reversibility. Include applicable rollout and recovery.
+- Affected data shapes as code and interfaces by path, minimal signature, return and errors
+- Up to five likely unspecified cases with expected results and task IDs
+- Approvals per AGENTS.md and delivery rules (protected changes, new dependencies) or none. Hold affected work until approved. Recommend independent design review for high risk.
+- Independently reviewable tasks. Use one row per task with ID, criteria, earlier prerequisites (`dependsOn` or none), inputs, outputs, paths and symbols or existing lines, check, command and expected result. Define shared commands and the full suite once.
 
-Give each task an ID, criterion IDs, earlier prerequisites (`dependsOn` or none), inputs, outputs, files and relevant symbols or existing lines. Include the check, command and expected result. Give the full-suite command once. Reuse playbook criteria and checkpoint IDs. Before handing off the plan, check that every criterion has a task and a check.
+Reuse playbook and checkpoint IDs. For parallel tasks assign one owner per write path, sequence overlaps and specify integration order and checks. Before handoff verify coverage in both directions. Every criterion has a check. Each task names its criterion and a runnable command or command ID. Dependencies resolve in order.
 
-For parallel work, assign one owner per write path, sequence overlapping edits and specify integration order and checks.
-
-## Output
-
-Return the plan or path, rationale, criteria and pending approvals. Keep L1 to one line. Track deviations, who accepted them and why. Keep disagreements visible.
+Return the plan or path, rationale, criteria and pending approvals. For optional worked examples see [examples](references/examples.md).

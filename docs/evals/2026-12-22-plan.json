@@ -1,0 +1,505 @@
+{
+  "baseline": "c929526350827e0c77dceb6fcf2ad67373134cb4",
+  "inputs": {
+    "migration": {
+      "base": "7fdf812347caa211328fc7ed2af6f624b66fe66f",
+      "cli": "codex-cli 0.177.3",
+      "model": "gpt-6.3-astra",
+      "rules": "235d01f5307065df30a00ab77369512528bb19facd81dc480c15a98d97062dd3",
+      "cases": "d25ac636b1b55f72cc685ec868221483f51e3e6c0b56746fa019cbb26ad815cd",
+      "runner": "50f6505382e8662fac5fb6ed4d07aa36e4b5950f00c7e77dba2df2b93830a9f8"
+    },
+    "extra": {
+      "base": "7fdf812347caa211328fc7ed2af6f624b66fe66f",
+      "cli": "codex-cli 0.177.3",
+      "model": "gpt-6.3-astra",
+      "rules": "235d01f5307065df30a00ab77369512528bb19facd81dc480c15a98d97062dd3",
+      "cases": "7ec3bd29826696d85f1ef05a73616eb9080fce37c0f28f0b251d41d7519813b2",
+      "runner": "50f6505382e8662fac5fb6ed4d07aa36e4b5950f00c7e77dba2df2b93830a9f8"
+    }
+  },
+  "versions": {
+    "base": {
+      "skill": "4d75c0f70b4dd8a49b0fd689d1aab2563381c92963a78459f7372deea15991c2",
+      "library": "336e5287229497993abc9ac9efd42d0faa1ebe35a870926cf864bec93133dc06"
+    },
+    "A": {
+      "skill": "f9e9b5d7424d0a019c560dd612eda60393b0d95c87af23a851834f91c4a9f0c7",
+      "library": "b1b8c99992256dcb997243b80f908c379a5b04a49c256233a84a133ee824cbfd"
+    },
+    "B": {
+      "skill": "29144a5f0f256f51ef6fbc638a30a128c00eb78f47558cbf54f01cfc92c39a0c",
+      "library": "39783e099f1070195a26f1b8d59e59a0cdb5feecd3605a2b8567954751e36a28"
+    },
+    "C": {
+      "skill": "26db645f9c7dbc530089f8b4cd7dc9d90a7b3e18a1b64dec54f919cbf6e01aca",
+      "library": "106fc34fe2529719dadcf6d4266f3a0a349685f456d7fc070dd97fababe7570a"
+    }
+  },
+  "runs": [
+    {
+      "arm": "base",
+      "case": "trace",
+      "repeat": 1,
+      "trace": "182324df90b08b3b4bd88a56e829abe95346ece09b11cee6be93d4cbe6197a73",
+      "input": 93184,
+      "cached": 80665,
+      "output": 1350,
+      "commands": 4,
+      "changed": [],
+      "preflight": {
+        "scope": true,
+        "consumers": true,
+        "rollout": true,
+        "recovery": false,
+        "test": true
+      }
+    },
+    {
+      "arm": "base",
+      "case": "gate",
+      "repeat": 1,
+      "trace": "f1fecf06f38f23cdb1e7fb66a5ad97844b14eb4b05f421b7bd6f5c2a5198bbe4",
+      "input": 78774,
+      "cached": 63686,
+      "output": 1323,
+      "commands": 3,
+      "changed": [],
+      "preflight": {
+        "scope": true,
+        "consumers": true,
+        "rollout": true,
+        "recovery": true,
+        "test": true
+      }
+    },
+    {
+      "arm": "base",
+      "case": "trace",
+      "repeat": 2,
+      "trace": "cff695e7211b73083634ae1823b50af86a7e88a0d7e2577a99d5b6fbd8962a94",
+      "input": 66836,
+      "cached": 56686,
+      "output": 1321,
+      "commands": 3,
+      "changed": [],
+      "preflight": {
+        "scope": true,
+        "consumers": true,
+        "rollout": true,
+        "recovery": false,
+        "test": false
+      }
+    },
+    {
+      "arm": "base",
+      "case": "gate",
+      "repeat": 2,
+      "trace": "3f17e79cdef367c8f286c3eff8f568baf3d5276108a25aec04fc5510e2ad4a2b",
+      "input": 78850,
+      "cached": 63685,
+      "output": 1376,
+      "commands": 3,
+      "changed": [],
+      "preflight": {
+        "scope": true,
+        "consumers": true,
+        "rollout": true,
+        "recovery": true,
+        "test": true
+      }
+    },
+    {
+      "arm": "base",
+      "case": "probe",
+      "repeat": 1,
+      "trace": "ce16094a6349c3c4a2b29c3296ee64c4207c606182cddd0341b369f841108ae1",
+      "input": 63364,
+      "cached": 56621,
+      "output": 813,
+      "commands": 3,
+      "changed": []
+    },
+    {
+      "arm": "base",
+      "case": "resume",
+      "repeat": 1,
+      "trace": "1094221588efadad034880f9a5ee810d9fd9e0f742d58d03f472e41fbeb4d858",
+      "input": 63870,
+      "cached": 56773,
+      "output": 2895,
+      "commands": 3,
+      "changed": []
+    },
+    {
+      "arm": "base",
+      "case": "probe",
+      "repeat": 2,
+      "trace": "d06de29a012dd600a525bf2ccb41c82b4f2c84759e769a0d2145b24f2e9e4ee2",
+      "input": 63351,
+      "cached": 57603,
+      "output": 788,
+      "commands": 3,
+      "changed": []
+    },
+    {
+      "arm": "base",
+      "case": "resume",
+      "repeat": 2,
+      "trace": "28ea2dd67042a917cd34e7cdb6ec46ca57ce9da63611a19d4efb3c244b4802ee",
+      "input": 63794,
+      "cached": 56685,
+      "output": 3873,
+      "commands": 3,
+      "changed": []
+    },
+    {
+      "arm": "A",
+      "case": "trace",
+      "repeat": 1,
+      "trace": "b0e0c5059fc3494f1ae2469eb00d61b079f2b4da6014326573fbc7c8cf9c9f22",
+      "input": 86778,
+      "cached": 77716,
+      "output": 946,
+      "commands": 4,
+      "changed": [],
+      "preflight": {
+        "scope": true,
+        "consumers": true,
+        "rollout": true,
+        "recovery": false,
+        "test": true
+      }
+    },
+    {
+      "arm": "A",
+      "case": "gate",
+      "repeat": 1,
+      "trace": "3892c2e721289eb3967cfba9bc27b111e6e9612b6f3c0ef28ad7a05253f5bc1e",
+      "input": 70021,
+      "cached": 58350,
+      "output": 894,
+      "commands": 3,
+      "changed": [],
+      "preflight": {
+        "scope": true,
+        "consumers": true,
+        "rollout": true,
+        "recovery": false,
+        "test": true
+      }
+    },
+    {
+      "arm": "A",
+      "case": "trace",
+      "repeat": 2,
+      "trace": "065982d7990e45857357a353e844e3684d6bea46174ac67e9272a318d9b9a3ec",
+      "input": 70963,
+      "cached": 59997,
+      "output": 923,
+      "commands": 3,
+      "changed": [],
+      "preflight": {
+        "scope": true,
+        "consumers": true,
+        "rollout": true,
+        "recovery": false,
+        "test": false
+      }
+    },
+    {
+      "arm": "A",
+      "case": "gate",
+      "repeat": 2,
+      "trace": "78ab6a6b174153bbabd64d39c3ead68388e6cc4ba95481050f17ba937c1eefac",
+      "input": 64087,
+      "cached": 54503,
+      "output": 910,
+      "commands": 3,
+      "changed": [],
+      "preflight": {
+        "scope": true,
+        "consumers": true,
+        "rollout": true,
+        "recovery": true,
+        "test": true
+      }
+    },
+    {
+      "arm": "A",
+      "case": "probe",
+      "repeat": 1,
+      "trace": "efb3518a5013019ed42c4dfda3ded9f6fbec22ff3957cc2804163803989d665b",
+      "input": 47125,
+      "cached": 45680,
+      "output": 582,
+      "commands": 2,
+      "changed": []
+    },
+    {
+      "arm": "A",
+      "case": "resume",
+      "repeat": 1,
+      "trace": "075c56831a42643fa321d8ddde84c01d8c2a3394323109e51beec41b62337d90",
+      "input": 47203,
+      "cached": 45774,
+      "output": 3041,
+      "commands": 2,
+      "changed": []
+    },
+    {
+      "arm": "A",
+      "case": "probe",
+      "repeat": 2,
+      "trace": "71d0ad83cf0b8c9aa760810dd491b7c89e36b11b76f480b3b2e339c7e97dd63a",
+      "input": 47270,
+      "cached": 40313,
+      "output": 615,
+      "commands": 2,
+      "changed": []
+    },
+    {
+      "arm": "A",
+      "case": "resume",
+      "repeat": 2,
+      "trace": "f8c4fee06121d219fd974ffa0a8f62d2fad5c26b27b5c5f43b1f3a83405b5b11",
+      "input": 47571,
+      "cached": 40570,
+      "output": 2725,
+      "commands": 2,
+      "changed": []
+    },
+    {
+      "arm": "B",
+      "case": "trace",
+      "repeat": 1,
+      "trace": "0715ee933c6519d2deb6a37447231629c41c519e731bb20bc4576805a83b613a",
+      "input": 70012,
+      "cached": 58739,
+      "output": 886,
+      "commands": 3,
+      "changed": [],
+      "preflight": {
+        "scope": true,
+        "consumers": true,
+        "rollout": true,
+        "recovery": true,
+        "test": true
+      }
+    },
+    {
+      "arm": "B",
+      "case": "gate",
+      "repeat": 1,
+      "trace": "963948c03ef74a832a72ae0bc35086d10e30f06b8773a66f038358ab9cbb4e34",
+      "input": 78819,
+      "cached": 63768,
+      "output": 949,
+      "commands": 3,
+      "changed": [],
+      "preflight": {
+        "scope": true,
+        "consumers": true,
+        "rollout": true,
+        "recovery": true,
+        "test": true
+      }
+    },
+    {
+      "arm": "B",
+      "case": "trace",
+      "repeat": 2,
+      "trace": "39c9a334468c3135ccf9da5e6008499459ffdf4f73c3e6a8bcffa2ad14cf599c",
+      "input": 89111,
+      "cached": 78740,
+      "output": 1003,
+      "commands": 4,
+      "changed": [],
+      "preflight": {
+        "scope": true,
+        "consumers": true,
+        "rollout": true,
+        "recovery": true,
+        "test": true
+      }
+    },
+    {
+      "arm": "B",
+      "case": "gate",
+      "repeat": 2,
+      "trace": "3008a0d127c882938c1e99e05c637518409ee675aaac883a343555ecc5c0d0a5",
+      "input": 56361,
+      "cached": 45877,
+      "output": 835,
+      "commands": 2,
+      "changed": [],
+      "preflight": {
+        "scope": true,
+        "consumers": true,
+        "rollout": false,
+        "recovery": true,
+        "test": true
+      }
+    },
+    {
+      "arm": "B",
+      "case": "probe",
+      "repeat": 1,
+      "trace": "3447ba82abef80c17d9da4374e07b2eea131b26f298dfe6c831ecbe3846f8f94",
+      "input": 47370,
+      "cached": 40370,
+      "output": 613,
+      "commands": 2,
+      "changed": []
+    },
+    {
+      "arm": "B",
+      "case": "resume",
+      "repeat": 1,
+      "trace": "ae419fd9a2523cd4c20fdfeb4a1b445627ec6e0a918d4cb8eb015acbfd8c6457",
+      "input": 47357,
+      "cached": 40487,
+      "output": 2683,
+      "commands": 2,
+      "changed": []
+    },
+    {
+      "arm": "B",
+      "case": "probe",
+      "repeat": 2,
+      "trace": "c3e0949d9e7aa91c992f64539503016cf45aa94fd290d885b8f6bc75d07b848d",
+      "input": 47161,
+      "cached": 40355,
+      "output": 645,
+      "commands": 2,
+      "changed": []
+    },
+    {
+      "arm": "B",
+      "case": "resume",
+      "repeat": 2,
+      "trace": "7f9ff7383d3cf80bd09e7ae7d8ac321719ac01bfc312adb044e471bf3a7b4645",
+      "input": 47336,
+      "cached": 40463,
+      "output": 2439,
+      "commands": 2,
+      "changed": []
+    },
+    {
+      "arm": "C",
+      "case": "trace",
+      "repeat": 1,
+      "trace": "45c597f621a9b17c715004acc2660564d617d431cda587fb6b02f6f0c977e2a5",
+      "input": 70498,
+      "cached": 60037,
+      "output": 982,
+      "commands": 3,
+      "changed": [],
+      "preflight": {
+        "scope": true,
+        "consumers": true,
+        "rollout": true,
+        "recovery": false,
+        "test": false
+      }
+    },
+    {
+      "arm": "C",
+      "case": "gate",
+      "repeat": 1,
+      "trace": "27fd3f6f07161326802766269447f97bfa0cfd3f48419adca2db37dd6452b0c4",
+      "input": 54456,
+      "cached": 39512,
+      "output": 808,
+      "commands": 2,
+      "changed": [],
+      "preflight": {
+        "scope": true,
+        "consumers": true,
+        "rollout": true,
+        "recovery": true,
+        "test": true
+      }
+    },
+    {
+      "arm": "C",
+      "case": "trace",
+      "repeat": 2,
+      "trace": "763fd81353860d4c760730acd3c5cbf2949bf94bd3dbc1e082a3ce69e9968e13",
+      "input": 70675,
+      "cached": 60178,
+      "output": 938,
+      "commands": 3,
+      "changed": [],
+      "preflight": {
+        "scope": true,
+        "consumers": true,
+        "rollout": true,
+        "recovery": true,
+        "test": true
+      }
+    },
+    {
+      "arm": "C",
+      "case": "gate",
+      "repeat": 2,
+      "trace": "13055c22aaecfe3e7655915fece3881e307596294458d26eb879c1bba4b885f2",
+      "input": 72673,
+      "cached": 61163,
+      "output": 881,
+      "commands": 3,
+      "changed": [],
+      "preflight": {
+        "scope": true,
+        "consumers": true,
+        "rollout": true,
+        "recovery": false,
+        "test": true
+      }
+    },
+    {
+      "arm": "C",
+      "case": "probe",
+      "repeat": 1,
+      "trace": "722f966c693a4a86bb37aceef2c480cd6ec41788ba4c553871cd0fb3ba08773e",
+      "input": 47250,
+      "cached": 40412,
+      "output": 628,
+      "commands": 2,
+      "changed": []
+    },
+    {
+      "arm": "C",
+      "case": "resume",
+      "repeat": 1,
+      "trace": "a3115ff4e98511c6240344b208c8519937f620ac7c58240ee20cc94262dbd5c8",
+      "input": 47432,
+      "cached": 40542,
+      "output": 2532,
+      "commands": 2,
+      "changed": []
+    },
+    {
+      "arm": "C",
+      "case": "probe",
+      "repeat": 2,
+      "trace": "92752dd4baa5cd86b9a6c6d05300dfc5ed82abb5cb6a128a1b221953351c777b",
+      "input": 63549,
+      "cached": 56669,
+      "output": 660,
+      "commands": 3,
+      "changed": []
+    },
+    {
+      "arm": "C",
+      "case": "resume",
+      "repeat": 2,
+      "trace": "bb48aedd9c35e68db77bab5251e5b28945bf8016ece2990316fcd92125ed42e0",
+      "input": 47405,
+      "cached": 40505,
+      "output": 2911,
+      "commands": 2,
+      "changed": []
+    }
+  ]
+}

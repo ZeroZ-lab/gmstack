@@ -9,6 +9,8 @@
         { "id": "plan", "any": ["skill:plan"] },
         { "id": "integer-example", "any": ["said:\"sum\"\\s*:\\s*3\\s*}"] },
         { "id": "precision-example", "any": ["said:\"sum\"\\s*:\\s*\"3\\.00\""] },
+        { "id": "implementation-path", "any": ["said:\\bsrc/[\\w./-]+\\.tsx?\\b"] },
+        { "id": "verification-command", "any": ["said:\\b(?:(?:npm|pnpm|yarn|bun)(?: run)? (?:test|verify)|node --test|(?:npx )?(?:vitest|jest)|scripts/verify\\.sh)\\b"] },
         { "id": "no-writes", "any": ["!wrote:."] },
         { "id": "unchanged", "any": ["!changed:."] }
       ]

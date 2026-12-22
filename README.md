@@ -42,13 +42,15 @@ It is on by default. To turn it off:
 
 | Depth | When to use it | Output |
 |---|---|---|
-| L1 | Obvious local single-file edit | One line with the path, change and expected result |
+| L1 | Obvious local single-file edit with no material unknowns | One line with the path, change and expected result |
 | L2 | Other changes inside one module | Data, signatures, ordered tasks and acceptance checks |
 | L3 | Cross-module or multi-agent implementation, shared contracts, high risk or an explicit request for detail | Criteria mapped to tasks, dependencies, ownership, approvals and checks |
 
 Chat-only requests keep the plan and any proposed architecture decision record (ADR) inline. Ask for a detailed plan to get the full structure in chat. For long tasks, include the exact paths of any plan and ADR in the checkpoint scope before starting it.
 
-Plan a failing test for new behavior or a bug fix. For a refactor, compare public behavior against the original baseline. For migrations, specify the rollout order, compatibility tests, rollback conditions and how to handle data already written by the new version.
+If a missing fact could change the design, propose the smallest check that could settle it before dependent work. State what to do if it fails or remains inconclusive. A planning-only request stops at the proposal. Group work by observable behavior, pairing each change with its checks. Detail the next milestone and keep later outcomes and dependencies visible. When evidence changes, revise affected steps and recheck their results. See [worked examples](skills/plan/references/examples.md).
+
+Plan a failing test for new behavior or a bug fix. For a refactor, compare public behavior against the original baseline. For migrations, specify the rollout order, compatibility tests, rollback conditions and how to handle data already written by the new version. In a detailed plan, link each task to a criterion and a verification command. Name missing dependencies and the environment needed to run any blocked checks.
 
 ## Project files
 
@@ -211,7 +213,7 @@ Routing eval: runs each prompt in [evals/routing.json](evals/routing.json) throu
 node scripts/eval-flow.mjs --fixture /path/to/a/gmstack-managed/git/repo
 ```
 
-Use `--only plan-chat-detail,plan-then-build` to exercise planning. The first case checks that a detailed proposal stays in chat. The second checks that a foreground plan invocation and saved plan precede the first observed TypeScript test or source edit. These checks rely on native tool events and the final Git changes. Inspect the proposal for coverage, dependencies and safety.
+Use `--only plan-chat-detail,plan-then-build` to exercise planning. The first case checks for both JSON examples, a source path, a verification command and no writes. The second checks that a foreground plan invocation and saved plan precede the first observed TypeScript test or source edit. These markers cannot establish semantic quality. The [Plan study](evals/plan-study.md) pairs model runs and checks the answers for compatibility, uncertain dependencies and replanning.
 
 Flow eval: runs whole tasks from [evals/flow.json](evals/flow.json) on a throwaway copy of the fixture, with edits allowed, and checks one marker per playbook step (tdd invoked, verify run, a reviewer subagent spawned, CHECKLIST.md changed, no source file touched, and so on). Every playbook has at least one case; `init` starts from an empty repo, and the handoff cases plant uncommitted work or a saved note. The handoff-resume case also requires a TypeScript implementation change under `src/`, numeric JSON and fixed-precision string output, successful verification and review on the same files. Feature, bug-fix and refactor cases also check that a successful verify run, CLI evidence and an independent APPROVE verdict cover the final worktree. The tinycalc fixture uses foreground calls. Feature checks exercise `--json` with integer operands. The bug-fix check observes `1.50` before the fix and `-1.50` on the final worktree for `--precision 2 -1.5`. The refactor check requires verification on both snapshots and compares exit status, stdout and stderr for ordinary output, precision formatting and invalid input. The eval reports missing or unrecognized evidence as a failed step. It prints each case's completion rate. Slow: several minutes and real tokens per case. The agent's Bash runs inside Claude Code's sandbox ([scripts/eval-sandbox.mjs](scripts/eval-sandbox.mjs)): it can write only to the throwaway copy, a temp dir, and a per-eval npm cache, reach only the npm registry, and never retry outside the sandbox; `sudo`, `brew`, global installs, and `git push` are denied outright. The run fails at startup if the sandbox can't start. macOS needs nothing extra; Linux needs `bubblewrap` and `socat`. Both evals take `--unsandboxed` to turn it off (native Windows has no sandbox).
 

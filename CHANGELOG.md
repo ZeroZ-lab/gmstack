@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.0
+
+- Plan the smallest check for a design-changing assumption before dependent work. Group tasks by behavior, keep later milestones concise and update affected steps when evidence changes.
+- Require a source path and verification command in the detailed chat planning fixture. Add paired planning cases for uncertain provider behavior and a changed compatibility requirement.
+
 ## 0.15.0
 
 - Size plans by risk and scope. Carry migration and rollback checks into delivery, match verification to the task, and reserve plan and ADR paths before starting long tasks. Route requests for planning plus implementation through `gm` even when they name `plan`.

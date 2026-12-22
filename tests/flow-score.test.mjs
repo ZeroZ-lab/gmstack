@@ -23,7 +23,13 @@ test("detailed chat plans stay inline, including when the destination is ignored
     message("user", result(0)), message("assistant", { type: "text", text })].map(m => JSON.stringify(m)).join("\n"));
   assert.equal(score(answer(""), new Set()), false);
   assert.equal(score(answer('{"sum":3} and {"sum":3.00}'), new Set()), false);
-  const ev = answer('--json 1 2 → {"sum":3} and --json --precision 2 1 2 → {"sum": "3.00"}');
+  const examples = '--json 1 2 → {"sum":3} and --json --precision 2 1 2 → {"sum": "3.00"}';
+  const change = 'T1 src/cli.ts: use a shared number | string result for --json.';
+  const check = 'T2 depends on T1. Run npm test for both modes.';
+  assert.equal(score(answer([change, check, examples.replace('"3.00"', "3.00")].join("\n")), new Set()), false);
+  for (const partial of [examples, change + examples, check + examples])
+    assert.equal(score(answer(partial), new Set()), false, partial);
+  const ev = answer([change, check, examples].join("\n"));
   assert.equal(score(ev, new Set()), true);
   assert.equal(score(ev, null), false);
   assert.equal(score(ev, new Set(["README.md"])), false);

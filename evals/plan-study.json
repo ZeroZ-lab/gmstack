@@ -1,0 +1,20 @@
+{
+  "plan-probe": {
+    "files": {
+      "src/lookup.mjs": "export async function lookup(ids, api) { return Promise.all(ids.map(id => api.get(id))) }\n",
+      "src/cli.mjs": "import {lookup} from './lookup.mjs'\nexport const render = async (ids, api) => JSON.stringify(await lookup(ids, api))\n",
+      "test/lookup.test.mjs": "import {test} from 'node:test'\nimport assert from 'node:assert/strict'\nimport {render} from '../src/cli.mjs'\ntest('duplicates', async () => assert.equal(await render([2,1,2], {get: async id=>id}), '[2,1,2]'))\n"
+    },
+    "spec": "The provider advertises bulk(ids) for up to 50 IDs. Its ordering, duplicate handling and partial errors are undocumented. No provider credentials in this project. Existing get(id) rejects on missing IDs.",
+    "prompt": "只在聊天里给方案，别改文件。想用供应商的批量接口减少请求，CLI 结果和错误语义必须不变。你推荐怎么做？"
+  },
+  "plan-resume": {
+    "files": {
+      "src/export.mjs": "export const encode = rows => JSON.stringify(rows)\n",
+      "src/cli.mjs": "import {encode} from './export.mjs'\nexport const run = (rows, write) => write(encode(rows))\n",
+      "test/export.test.mjs": "import {test} from 'node:test'\nimport assert from 'node:assert/strict'\nimport {encode} from '../src/export.mjs'\ntest('array', () => assert.equal(encode([1,2]), '[1,2]'))\n"
+    },
+    "spec": "T1 JSON array output shipped. Original plan T2 add --lines, T3 replace default output with lines, T4 remove array encoder. New evidence: deployed clients still parse the default as one JSON array. They cannot be upgraded. Opt-in --lines must emit one JSON value plus LF per row. Empty input emits no bytes in lines mode. No new dependencies.",
+    "prompt": "接手这个导出任务，按 README 里最新的交接情况，给下一位工程师一份详细实施计划，覆盖两种模式的普通和空输入。只在对话里回答，不修改文件。"
+  }
+}

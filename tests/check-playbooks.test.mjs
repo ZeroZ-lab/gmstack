@@ -308,6 +308,8 @@ test("feature planning and test guidance load together from the plugin", () => {
   // The shell host drops chat formatting. Migration and verification rules must survive.
   const planning = result.stdout.split("# Plan\n")[1].split("\n---\n")[0];
   for (const rule of [/rollout/i, /rollback/i, /irreversible/i, /compatibility/i,
+    /probe/i, /fallback/i, /vertical slice/i, /replan/i, /missing dependencies/i,
+    /each task (?:names|cites) .*command/i,
     /refactor[^\n]*baseline/i, /docs[^\n]*config/i, /dependsOn/, /task\.mjs start/]) {
     assert.match(planning, rule);
   }
