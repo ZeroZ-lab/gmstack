@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.1
+
+- Allow Codex grid evaluations to select a plugin revision while keeping the project fixture fixed.
+- Add paired usage reports for six engineering tasks and document two experiments that missed the efficiency targets. Skills and runtime behavior remain unchanged from 0.18.0.
+
 ## 0.18.0
 
 - Shorten routing, delivery, review and writing instructions. Keep all 96 numbered steps across the 10 bundled playbooks so existing extensions can still target them.

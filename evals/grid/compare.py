@@ -10,6 +10,9 @@ def compare(base, candidate, ids):
 
     old, new = (read(folder, 'manifest') for folder in (base, candidate))
     before, after = old.pop('plugin'), new.pop('plugin')
+    for manifest in (old, new):
+        manifest.pop('pluginRev', None)
+        manifest.pop('pluginVersion', None)
     if old != new or before == after:
         raise ValueError('Need a plugin change and identical experiment settings')
     if len(ids) < 2 or len(set(ids)) != len(ids):

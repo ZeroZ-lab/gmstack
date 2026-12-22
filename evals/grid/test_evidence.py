@@ -33,7 +33,7 @@ class Evidence(unittest.TestCase):
             ids = ['P1B1', 'P2B1']
             for arm in (base, candidate):
                 arm.mkdir()
-                (arm / 'manifest.json').write_text(json.dumps(dict(plugin=arm.name)))
+                (arm / 'manifest.json').write_text(json.dumps(dict(plugin=arm.name, pluginRev=arm.name, pluginVersion=arm.name)))
                 for key in ids:
                     (arm / key).mkdir()
                     (arm / key / 'prompt').write_text(key)

@@ -1,4 +1,4 @@
-import os,sys,json,hashlib,shutil,tempfile,subprocess,time,concurrent.futures
+import re,os,sys,json,hashlib,shutil,tempfile,subprocess,time,concurrent.futures
 from pathlib import Path
 from cases import cases,mutations
 
@@ -24,11 +24,18 @@ def freeze(path,data):
 sources='scripts/eval-trace.mjs scripts/routing-score.mjs scripts/flow-score.mjs scripts/eval-delivery.mjs scripts/eval-refactor-probe.mjs scripts/replay-routing.mjs evals/flow.json evals/routing.json skills/gm/scripts/candidate.mjs skills/gm/scripts/local-output.mjs skills/checklist/scripts/checklist.mjs skills/checklist/scripts/count.mjs skills/checklist/scripts/gate.mjs tests/gate.test.mjs tests/routing-score.test.mjs tests/flow-score.test.mjs tests/eval-delivery.test.mjs'.split()
 files={p:cmd('git','show',rev+':'+p) for p in sources}
 rules=(home/'AGENTS.md').read_bytes()
+plugin_rev=cmd('git','rev-parse','--verify','--end-of-options',os.getenv('GRID_PLUGIN_REV',rev)+'^{commit}').decode().strip()
+descriptor='.claude-plugin/plugin.json'
+version=json.loads(cmd('git','show',plugin_rev+':'+descriptor))['version']
+if not re.fullmatch(r'[0-9]+[.][0-9]+[.][0-9]+',version):
+    raise ValueError('invalid plugin version')
 plugin=out/'plugin'
 if not plugin.exists():
     plugin.mkdir()
-    subprocess.run(['tar','-xf','-','-C',plugin],input=cmd('git','archive',rev,'skills','hooks','.claude-plugin'),check=True)
+    subprocess.run(['tar','-xf','-','-C',plugin],input=cmd('git','archive',plugin_rev,'skills','hooks','.claude-plugin'),check=True)
 if not (plugin/'skills/gm/SKILL.md').is_file():raise ValueError('missing plugin')
+if json.loads((plugin/descriptor).read_text())['version']!=version:
+    raise ValueError('plugin version differs from GRID_PLUGIN_REV')
 config=b'''[plugins."gmstack@gmstack"]
 enabled = true
 [hooks.state."gmstack@gmstack:hooks/hooks.json:session_start:0:0"]
@@ -52,7 +59,7 @@ def hooks(cfg,w):
         p.terminate()
         p.wait(timeout=10)
 def activate(cfg,w):
-    cache=cfg/'plugins/cache/gmstack/gmstack/0.11.0'
+    cache=cfg/'plugins/cache/gmstack/gmstack'/version
     shutil.copytree(plugin,cache)
     for path in ['hooks/hooks.json','hooks/session-start.sh']:
         if (cache/path).read_bytes()!=files_hooks[path]:raise ValueError('unexpected executable')
@@ -66,7 +73,7 @@ def activate(cfg,w):
     if h['trustStatus']!='trusted' or not h['enabled']:raise ValueError(h)
     return h
 files_hooks={p:cmd('git','show',rev+':'+p) for p in ['hooks/hooks.json','hooks/session-start.sh']}
-manifest=dict(rev=rev,model=model,cli=cmd('codex','--version').decode(),rules=digest(rules),plugin=snapshot(plugin),code={p.name:digest(p.read_bytes()) for p in here.glob('*') if p.is_file() and p.name in ['run.py','cases.py','probes.mjs','protocol.md']})
+manifest=dict(rev=rev,pluginRev=plugin_rev,pluginVersion=version,model=model,cli=cmd('codex','--version').decode(),rules=digest(rules),plugin=snapshot(plugin),code={p.name:digest(p.read_bytes()) for p in here.glob('*') if p.is_file() and p.name in ['run.py','cases.py','probes.mjs','protocol.md']})
 freeze(out/'manifest.json',json.dumps(manifest,sort_keys=True).encode())
 def setup(w,key):
     w.mkdir()

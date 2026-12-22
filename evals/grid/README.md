@@ -20,3 +20,46 @@ For a candidate, use a new output directory. Copy the baseline plugin directory 
 After collection we tightened two checks. Missing, malformed or non-object probe output fails all expected probes for the task. The regression file now runs separately with Node's TAP reporter. It must exit successfully and report at least one passing test. An empty file, comments alone or only skipped tests cannot qualify. This checks execution but cannot establish that a test would fail before the fix. In the export, `regression` describes the full patch alongside `fullTests`. The strict verdict still uses the restricted replay.
 
 For this study the private archive has sibling directories v11, plan and review. From the repository checkout, run score.py on each directory, then run `python3 -B evals/grid/export.py /path/to/parent` for the combined report. Use `python3 -B evals/grid/test_evidence.py` to check missing probes, regression execution, paired acceptance, trace validation and patch fingerprints. Grading caches depend on the original record, patch contents, scoring code, manifest and Node version. Keep the original trace for every graded run.
+
+## Six paired implementation tasks
+
+`GRID_PLUGIN_REV` selects a trusted local Git commit for the plugin only. The
+default remains 44065ea (0.11.0). The fixture and allowed executable hooks stay
+pinned to 44065ea. A different hook implementation needs separate review.
+Use a fresh private directory for each snapshot. Keep the same revision on
+resume. Older manifests require their original runner. The plugin file hashes
+capture any candidate edits made before the first run.
+
+Run from the repo root. These commands consume quota for 12 sessions. Each
+batch skips completed records. Repeat the same commands with the existing
+output path after an interruption.
+
+```sh
+set -e
+out=$(mktemp -d)
+export GRID_PLUGIN_REV=c0a27c19293b0fe59e6debfbffd087e0d6b39582
+python3 -B evals/grid/run.py "$out" F1A1 F1B1 F3A1 F3B1
+python3 -B evals/grid/run.py "$out" B1A1 B1B1 B3A1 B3B1
+python3 -B evals/grid/run.py "$out" R1A1 R1B1 R2A1 R2B1
+python3 -B evals/grid/score.py "$out"
+python3 -B evals/grid/efficiency.py "$out" > "$out/efficiency.json"
+```
+
+The report requires matching prompts and fixtures, distinct traces and the
+full set of scored first attempts. A is native and B uses automatic routing.
+For an optimized plugin use B again in a separate directory. Grid arm C
+explicitly requests a skill and would change the prompt.
+
+Token counts come from turn usage. Uncached input equals input minus cached
+input. Command counts include nonzero exits. File changes are separate events.
+Return sizes count Unicode characters in recorded command output. Each compound
+command is classified once in priority order (tests, source helper, plugin
+instructions, Git status/diff, inspection, other). Duplicate characters count
+exact repeated nonempty outputs within a trial. These diagnostics cannot assign
+token costs to stages or establish whether a repeated check was necessary.
+Run offline tests with `python3 -B -m unittest discover -s evals/grid`.
+
+For arm B, `matched_chars` sums exact occurrences of the trimmed gm entry,
+task playbook and shared delivery text in completed command outputs. Match
+counts are separate from command classification. Partial reads and modified
+renderings can be missed. Keep the plugin snapshot unchanged during analysis.
