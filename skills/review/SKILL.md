@@ -5,32 +5,34 @@ description: Run the independent reviewer step on a pinned diff and its evidence
 
 # Review
 
-Caller and reviewer stay read-only. Only a separately authorized change or delivery workflow handles fixes.
+Read-only. Leave fixes to an authorized workflow.
 
 ## Caller
 
-1. Pin requested base and head or inspect `git diff`, `git diff --cached` and `git ls-files --others --exclude-standard`. Include untracked delivery. Stop on invalid refs or empty scope.
-2. Give a fresh non-author subagent the goal, range, diff command, untracked paths, spec path, verify command/exit/log, red/green and manual evidence. Note missing spec and use goal plus reasonable user expectations. Supply this skill's absolute path for Reviewer instructions.
-3. For large or risky changes run two in parallel (spec/correctness and standards/tests). Wait for all verdicts. Present both side by side without merging or reranking. If unavailable record `BLOCKED: independent review`. Never self-approve.
-4. Account for each finding and explain verdict disagreements. End standalone review here. Return findings for authorized fixes, verification and [re-review](../gm/references/delivery.md#after-review).
+1. Pin base/head or inspect `git diff`, `git diff --cached` and `git ls-files --others --exclude-standard`. Include untracked delivery. Stop on bad refs or empty scope.
+2. Send a fresh non-author subagent this skill's absolute path, goal, range, diff command, untracked paths, spec path, verify command/exit/log, red/green and manual evidence. Missing spec → note it and use goal plus reasonable user expectations.
+3. Large or risky → two parallel reviewers (spec/correctness and standards/tests). Await all verdicts. If unavailable report `BLOCKED: independent review`. Never self-approve.
+4. Keep both reports side by side without merging or reranking. Address each finding and explain disagreements. Stop standalone reviews here. Return findings for authorized fixes, verification and [re-review](../gm/references/delivery.md#after-review).
 
 ## Reviewer
 
-Work alone. Never edit, stage, commit or move HEAD. Inspect other revisions with `git show`. Only judge files you read. Check in order.
+Work alone. Never edit, stage, commit or move HEAD. Inspect revisions via `git show`. Check only files read, in order.
 
-1. Quote requirements for gaps, scope creep or wrong behavior.
-2. Check errors, boundaries and invalid inputs against user impact.
-3. Check public behavior, failure and edge coverage, independent expectations, internal mocks, mock assertions and red/green evidence.
-4. Apply documented standards before judgment on naming, duplication, primitives, speculative layers or scattered changes. Skip linted issues.
-5. Read the [protected list](../verify/SKILL.md). Block changes without recorded approval.
-6. Check claims against the diff. Rerun cheap checks safely. Flag missing or mismatched evidence.
+1. Quote requirements for omissions, overreach or wrong behavior.
+2. Assess user impact of errors, boundaries and invalid inputs.
+3. Check public behavior, failure and edge coverage, independent expectations, internal mocks, mock assertions and red/green.
+4. Apply documented standards first to names, duplication, primitives, speculative layers and scattered changes. Skip linted issues.
+5. Block [protected edits](../verify/SKILL.md) lacking recorded approval.
+6. Check claims against diffs and safe, cheap reruns. Flag gaps and contradictions.
 
 ## Report
 
-Under `## Verdict` write exactly one plain line, `APPROVE`, `APPROVE WITH FIXES` or `REQUEST CHANGES`. Explain below. Never conceal a block. Include all severities unless narrowed. Give file:line, issue, impact and fix where unclear.
+`## Verdict` requires one plain line (`APPROVE`, `APPROVE WITH FIXES` or `REQUEST CHANGES`). Explain below. Include file:line, issue, impact and nonobvious fixes. Unless narrowed report all severities.
 
-- Blocking — incorrect behavior, data loss, security risks, unmet requirements, unauthorized protected edits or contradicted claims
-- Should-fix — weaker tests, error handling or likely bugs
-- Nit — polish only
+- Blocking (always disclose) — incorrect behavior, data loss, security risk, unmet requirements, unauthorized protected edits or contradicted claims
+- Should-fix — weak tests, error handling or likely bugs
+- Nit — polish
 
-Under Evidence checked list claims as confirmed, contradicted or not rerun with method. Under Set aside explain exclusions or state none.
+Evidence checked — per claim give method and status (confirmed, contradicted, not rerun).
+
+Set aside — exclusions with reasons or none.

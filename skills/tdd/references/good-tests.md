@@ -2,22 +2,13 @@
 
 ## The test
 
-A good test verifies behavior through a public interface. It reads like a specification ("user can check out with a valid cart") and survives a rewrite of the internals.
+Name one observable behavior (`rejects an empty email`). Exercise real code through a public interface. The test should survive internal rewrites. Name a production change that would break it or rethink the test.
 
-Name the production change that would make the test fail. If you cannot, rethink the test.
-
-Heavy setup or pervasive mocks can signal tight coupling. Recheck the interface and try a simpler public seam. If the only option needs production state, brittle mocks or disproportionate infrastructure, use a repeatable command, script or browser check instead.
-
-| Quality | Good | Bad |
-|---|---|---|
-| One behavior | `rejects an empty email` | `validates email and domain and whitespace` |
-| Clear name | states what should happen | `test1`, `works` |
-| Independent expectation | a literal or worked example | recomputed the way the code computes it |
-| Real code | the module under test, real collaborators | mocks of your own modules |
+Heavy setup or pervasive mocks suggest tight coupling. Try a simpler public seam. If testing requires production state, brittle mocks or disproportionate infrastructure, use a repeatable command, script or browser check.
 
 ## Anti-patterns
 
-**Implementation-coupled** — mocks internal collaborators, tests private methods, asserts on call counts or order, or verifies through a side channel. Tell: it breaks on a refactor that kept behavior.
+**Implementation coupling**. Avoid private methods, internal call counts or ordering and side channels. Read results through the public interface.
 
 ```ts
 // BAD: verifies through the database instead of the interface
@@ -29,7 +20,7 @@ const user = await createUser({ name: "Alice" });
 expect((await getUser(user.id)).name).toBe("Alice");
 ```
 
-**Tautological** — the expected value restates the implementation, so it passes by construction.
+**Tautology**. Use a literal or worked example independent of the implementation.
 
 ```ts
 // BAD
@@ -40,7 +31,7 @@ expect(calculateTotal(items)).toBe(expected);
 expect(calculateTotal([{ price: 10 }, { price: 5 }])).toBe(15);
 ```
 
-**Testing the mock** — the assertion checks that a mock did what the mock was told to do.
+**Testing the mock**. Check the real outcome even when simulating failure.
 
 ```ts
 // BAD
@@ -55,19 +46,14 @@ expect(await retry(op)).toBe("ok");
 expect(attempts).toBe(2);
 ```
 
-**Horizontal slicing** — all tests first, then all code. Tests written against imagined behavior lock in the wrong shape. One slice at a time.
-
-**Test-only code in production** — hooks, flags, or methods that exist only for tests belong in test utilities.
+Work one vertical slice at a time. Writing all tests first locks in imagined behavior. Keep test-only hooks, flags and methods in test utilities.
 
 ## Mocking
 
-Mock only external boundaries (APIs, time, randomness, storage), never your own modules. Check responses, errors and side effects against recorded responses, official docs or contract tests.
+Mock only external boundaries (APIs, time, randomness, storage), never your modules. Check responses, errors and side effects against recordings, official docs or contract tests.
 
-Design boundaries to be easy to substitute:
-
-- Pass dependencies in (`processPayment(order, paymentClient)`) instead of constructing them inside.
-- Prefer one function per external operation (`api.getUser`, `api.createOrder`) over one generic `api.fetch(endpoint, options)`, so each fake returns one shape with no branching.
+Inject dependencies. Prefer one function per external operation (`api.getUser`, `api.createOrder`) so fakes return one shape without branching.
 
 ## Coverage of a slice
 
-For each behavior: the core path, the failure path, and the edges (empty, one, many, boundary values, invalid input). Add the inputs a reasonable user would try even when the spec is silent on them.
+Cover success, failure, empty, one, many, boundary values, invalid input and reasonable user cases omitted by the spec.

@@ -2,7 +2,7 @@
 
 **When**: adding new behavior — a feature, an option, an endpoint, a screen.
 
-**Start**: before step 1, create the task list and note UTC start. Follow gm execution and [shared delivery](../references/delivery.md#shared-delivery) throughout. Read it now if absent below. Defer cleanup and reporting skills until their first use.
+**Start**: before step 1, create the task list, note UTC start and follow [shared delivery](../references/delivery.md#shared-delivery). Read it now if absent below.
 
 Use one row per criterion from step 2 through handoff. Keep the expected result, test and separate real-entry evidence together. Reference it in the plan and report. Preserve every required artifact.
 

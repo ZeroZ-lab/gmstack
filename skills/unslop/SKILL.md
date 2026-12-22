@@ -5,38 +5,38 @@ description: Edit English or Chinese prose to remove filler and formulaic wordin
 
 # Unslop
 
-Identify up to five weak passages privately. For sound prose fix only those. Prefer deletion. Preserve and recheck judgments, structure, examples and facts. Flag missing substance. Never invent details or fake mistakes.
+Privately pick up to five weak passages. In sound prose edit only those. Prefer cuts. For long texts start with the opening, main arguments and ending. Rewrite throughout only if requested and structurally formulaic.
 
-For long work start with opening, key arguments and ending. Rewrite throughout only on request for formulaic structure.
+Preserve and recheck facts, caveats, judgments, examples and structure. Flag gaps. Never invent details or errors.
 
 ## Rules
 
 Keep rule numbers stable.
 
-1. Replace generic claims with mechanisms, numbers, files or decisions.
+1. Cite mechanisms, numbers, files or decisions.
 2. Cut stock openings and endings.
-3. Name sources or delete attribution.
-4. Skip praise and agreement openers.
-5. Use plain words. Avoid delve, crucial, pivotal, robust, seamless, leverage, utilize, foster, empower, landscape, realm, tapestry, testament, underscore, showcase, elevate, unlock and journey.
+3. Name sources or drop attribution.
+4. Never open with praise or agreement.
+5. Use plain words. Avoid “seamless”, “leverage”, “delve”.
 6. Prefer “is” and “has”.
 7. Replace abstract metaphors with concrete nouns.
-8. Cut padding like “it’s worth noting”.
+8. Cut filler.
 9. Replace intensifiers and adverbs with measurements.
-10. State the point without staged contrasts.
+10. Avoid staged contrasts.
 11. Avoid forced threes.
-12. Delete empty trailing “-ing” clauses.
-13. Hedge once per claim at most. Label measured, inferred or guess.
-14. Use one name per thing.
-15. Keep one idea per sentence.
-16. Use active voice and name relevant actors.
+12. Cut empty “-ing” endings.
+13. Hedge once per claim at most. Distinguish measurements, inferences and guesses.
+14. One name per thing.
+15. One idea per sentence.
+16. Use active voice. Name relevant actors.
 17. Drop redundant bold labels.
 18. Bold only essentials.
-19. Use sentence case and no decorative emojis.
-20. Reserve colons for lists or examples. Prefer periods or commas to dashes.
-21. Use bullets for parallel items and prose for reasoning.
-22. 删「值得注意的是」「总的来说」等套话。
-23. 删对称句式，直接说判断。
+19. Sentence case, no decorative emojis.
+20. Colons only for lists or examples. Prefer commas or periods to dashes.
+21. Bullets for parallel items, prose for reasoning.
+22. 删套话。
+23. 删对称句，直说判断。
 24. 删段首空话和段尾复述。
-25. 写清对象、场景和代价，打散固定节奏。
+25. 写明对象、场景、代价，变换节奏。
 
-For publication, handoffs and reports, return the finished text alone. Check the entire reply against the requested length and format. Give editorial notes when requested. Flag missing facts separately only when essential to avoid a misleading claim.
+For publication, handoffs and reports, return only finished copy. Check the whole reply for length and format. Explain edits on request. Flag gaps separately only to avoid misleading readers.

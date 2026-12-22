@@ -2,24 +2,24 @@
 
 ## Shared delivery
 
-Follow [gm execution](../SKILL.md#execution) and start a field observation at intake. Apply these rules at the numbered steps, including extensions. Keep their order and all pilot checks.
+Start [field observations](#field-observations) at intake. Follow [gm execution](../SKILL.md#execution), including extensions and pilot checks, in step order.
 
-- Record evidence once. Finish docs and checklist before cleanup. Pin the cleaned snapshot before `deslop` runs full `verify`. At final verification decide reuse below. Keep TDD, refactor baseline, behavioral acceptance and independent review separate.
-- Treat all Report fields and skill outputs as one evidence record. Include files, snapshot, red/green with failure quotes, verification logs, review findings and disposition, checklist changes and Count even if unchanged, principles applied, gaps and timing. Cite existing records by path and section. Keep remaining details in an authorized task log or a new private local report outside the worktree. Never overwrite, stage or expose secrets.
-- When the record is accessible, default to four short lines covering outcome, checks, independent verdict, blockers, uncertainties and the record link. Leave tables and timing in the record. Always surface failures, skipped checks and required decisions. Give full details inline on request or if evidence cannot be saved and linked. Never mark missing evidence as passed.
+- Finish docs and checklist before cleanup. Pin the cleaned snapshot before `deslop` runs full `verify`. Decide reuse at final verification. Keep TDD, baseline, behavioral acceptance and independent review separate.
+- Combine the gm delivery record, playbook Report fields and skill outputs once. Include review findings and disposition, timing and Count even if unchanged. Cite existing evidence by path and section. Save the rest in an authorized task log or new private report outside the worktree. Never overwrite, stage or expose secrets.
+- By default link the record in four short lines covering outcome, checks, independent verdict, blockers and uncertainties. Keep tables and timing there. Always disclose failures, skips and required decisions. Give full details inline on request or without an accessible record. Missing evidence never passes.
 
 ## Reusing the cleanup run
 
-Reuse only a complete passing log for the same staged, unstaged and untracked delivery, command, dependencies, toolchain, environment, external inputs and required runner, candidate and journal. Cite the original command, exit and log. Otherwise run full checks on the final snapshot and state why. Retain failures. Confirm verification left the snapshot intact before accepting it.
+Reuse only a complete passing log matching staged, unstaged and untracked delivery, command, dependencies, toolchain, environment, external inputs and required runner, candidate and journal. Cite command, exit and log. Otherwise rerun full checks on the final snapshot and explain why. Retain failures. Confirm verification left the snapshot intact.
 
 ## After review
 
-Verify, accept and independently review the same snapshot. Before approval any edit requires full verification, affected acceptance and fresh review. Resolve blockers and repeat. Save the approved commit or diff including untracked content.
+Full verification, affected acceptance and fresh independent review must cover one snapshot. Fix blockers and repeat all three after every edit through handoff, including extensions. Repeat feature surface checks, original bug reproduction and regression, or public behavior comparison against the original refactor baseline. Save the approved commit or diff including untracked files.
 
-At handoff inspect the entire delta including extensions. Only human-facing spelling, punctuation or layout edits with identical meaning and behavior may close by inspecting each hunk. Cite the approved snapshot, delta and rationale. For code, tests, configuration, generated inputs, executable Markdown, prompts, hooks, commands, URLs, examples, requirements, evidence, mixed or uncertain changes or missing snapshots, repeat full verification, affected acceptance and fresh independent review. Repeat feature surface checks, original bug reproduction and regression, or public behavior comparison with the original refactor baseline as applicable. Honor stricter project and pilot rules.
+At handoff inspect every hunk since approval. Skip reruns only for human-facing spelling, punctuation or layout edits with identical meaning and behavior. Cite the approved snapshot, delta and rationale. Never exempt code, tests, configuration, generated inputs, hooks, executable Markdown, prompts, commands, URLs, examples, requirements, evidence, mixed or uncertain changes or missing snapshots. Honor stricter project and pilot rules.
 
 ## Field observations
 
-One row per real task in the report or existing task log. Record task/type/reference, UTC start through handoff (preserve on resume, include waits and note pauses), elapsed minutes, each full verify duration from logs, total attempts and repeats, review severity, findings and disposition. Mark unknowns. Zero findings requires completed review.
+One report or task log row per real task. Record task/type/reference, UTC start through handoff (preserve on resume, include waits, note pauses), elapsed minutes, each full verify duration from logs, attempts and repeats, review severity, findings and disposition. Mark unknowns. Zero findings requires completed review.
 
-Count each verify invocation or equivalent complete project pass including failures. Exclude citations, focused tests and reviewer spot checks. Classify each repeat as planned baseline comparison, required rerun with reason, or avoidable duplicate. Once all three types have real examples, compare sample counts, verify time, required and avoidable repeats, elapsed time and findings that changed delivery by type. Separate fixtures, replays and model evals.
+Count every verify or equivalent full run, including failures. Exclude citations, focused tests and reviewer spot checks. Label repeats as planned baseline comparison, required rerun with reason or avoidable duplicate. Once all three task types have real examples, compare sample counts, verify time, required and avoidable repeats, elapsed time and findings that changed delivery by type. Separate fixtures, replays and model evals.

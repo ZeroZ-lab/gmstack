@@ -2,7 +2,7 @@
 
 **When**: something is broken, throwing, wrong, or failing — even when the cause looks obvious. If the user wants only a diagnosis, use [investigation](investigation.md).
 
-**Start**: before step 1, create the task list and note UTC start. Follow gm execution and [shared delivery](../references/delivery.md#shared-delivery) throughout. Read it now if absent below. Defer cleanup and reporting skills until their first use.
+**Start**: before step 1, create the task list, note UTC start and follow [shared delivery](../references/delivery.md#shared-delivery). Read it now if absent below.
 
 Every line that ships traces to evidence. A change that "might help" is a hypothesis, not a fix; if evidence refutes it, revert it.
 

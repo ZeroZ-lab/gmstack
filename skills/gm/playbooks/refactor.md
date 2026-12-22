@@ -2,7 +2,7 @@
 
 **When**: restructuring code without changing what it does — renaming, extracting, moving, simplifying, replacing an internal API, migrating callers.
 
-**Start**: before step 1, create the task list and note UTC start. Follow gm execution and [shared delivery](../references/delivery.md#shared-delivery) throughout. Read it now if absent below. Defer cleanup and reporting skills until their first use.
+**Start**: before step 1, create the task list, note UTC start and follow [shared delivery](../references/delivery.md#shared-delivery). Read it now if absent below.
 
 The contract is **behavior unchanged**, proven by tests that ran before and after. A refactor that changes behavior is a feature or a fix: stop and switch playbooks.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.0
+
+- Shorten routing, delivery, review and writing instructions. Keep all 96 numbered steps across the 10 bundled playbooks so existing extensions can still target them.
+- Load the detailed plan format, checklist template and sample verification script only when needed. Reuse the checklist and verification rules during project setup.
+- Condense checkpoint, design and testing guidance while retaining all 12 principles and the three paired test examples.
+
 ## 0.17.0
 
 - Run related tests per TDD slice and the full suite before delivery. Check mocks against real contracts and keep a repeatable check when a regression test is impractical.
