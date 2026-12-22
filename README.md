@@ -13,7 +13,7 @@ Tell `/gmstack:gm` what you want. It routes the task to a playbook, runs it step
 | `checklist` | Owns CHECKLIST.md: statuses, evidence format, staleness rechecks, audits |
 | `verify` | Runs the project's single verify entry point and reports per-step PASS/FAIL/SKIPPED |
 | `plan` | Sizes the plan by risk and scope. Maps acceptance criteria to tasks, dependencies and verification steps |
-| `tdd` | Seams first, then vertical slices: failing test → watch it fail for the right reason → minimal code → full suite green, with red/green evidence |
+| `tdd` | Test one behavior at a time. Capture red/green evidence, run related tests per slice and the full suite before delivery |
 | `review` | A fresh reviewer checks the diff and its evidence. Standalone review is read-only. The delivery workflow handles authorized fixes |
 | `deslop` | Removes AI code slop from the current diff before commit, behavior unchanged, verify after |
 | `unslop` | Edits prose (reports, docs, PRs, commits; English and Chinese) to remove AI writing patterns |

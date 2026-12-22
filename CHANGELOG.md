@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.0
+
+- Run related tests per TDD slice and the full suite before delivery. Check mocks against real contracts and keep a repeatable check when a regression test is impractical.
+
 ## 0.16.0
 
 - Plan the smallest check for a design-changing assumption before dependent work. Group tasks by behavior, keep later milestones concise and update affected steps when evidence changes.

@@ -4,7 +4,9 @@
 
 A good test verifies behavior through a public interface. It reads like a specification ("user can check out with a valid cart") and survives a rewrite of the internals.
 
-Before writing it, name the production change that would make it fail. If you cannot, the test does not test anything.
+Name the production change that would make the test fail. If you cannot, rethink the test.
+
+Heavy setup or pervasive mocks can signal tight coupling. Recheck the interface and try a simpler public seam. If the only option needs production state, brittle mocks or disproportionate infrastructure, use a repeatable command, script or browser check instead.
 
 | Quality | Good | Bad |
 |---|---|---|
@@ -59,7 +61,7 @@ expect(attempts).toBe(2);
 
 ## Mocking
 
-Mock only at system boundaries: external APIs (payment, email), time, randomness, and sometimes the database or filesystem. Understand a dependency's side effects before mocking it.
+Mock only external boundaries (APIs, time, randomness, storage), never your own modules. Check responses, errors and side effects against recorded responses, official docs or contract tests.
 
 Design boundaries to be easy to substitute:
 

@@ -5,29 +5,32 @@ description: Implement a change test-first or add a regression test with red and
 
 # TDD
 
-Require TDD for behavior changes. Read [good tests](references/good-tests.md) before writing or editing tests. Exclude disposable prototypes, generated code, pure config and docs.
+Use TDD for behavior changes except disposable prototypes, generated code, pure config and docs. Read [good tests](references/good-tests.md) before writing or editing tests.
 
 ## Seams
 
-First list public seams (API, CLI, HTTP, UI), what each catches and misses. Show the user or include in the report if away. Prioritize critical paths and tricky logic. Exercise the real call pattern. If a unit misses it, go deeper. Without a suitable seam report the gap and risk, run the closest executable check and retain it with the reason.
+List public seams (API, CLI, HTTP, UI) and what each catches and misses. Share up front or report if the user is away. Prioritize critical paths and tricky logic. Choose the narrowest seam exercising the real call path.
+
+If a reliable test is impractical, explain why and state the risk before editing. Retain the closest executable check, run it before and after, and explain any missing red evidence.
 
 ## The loop
 
 One vertical slice at a time. Never batch tests ahead of code.
 
-1. **Red**. Name and test one behavior through real code. Use independent expectations from specs, literals or worked examples. For bugs reproduce the exact symptom and, when committing, include the regression test before or with the fix.
-2. Run that test alone. Proceed only after observing and quoting the predicted mismatch. Fix unrelated errors or a wrong test and retry. For existing behavior use the procedure below.
-3. **Green**. Implement only enough to pass. Rerun that test, then the full suite. Report every failure by name, even unrelated ones.
-4. Repeat. Refactor separately once green with behavior unchanged.
+1. **Red**. Test one named behavior through real code. Derive expectations independently from specs, literals or worked examples. For bugs reproduce the exact symptom. If committing, include the regression test before or with the fix.
+2. Run that test alone. Observe and quote the predicted mismatch before proceeding. Correct unrelated errors or faulty tests and retry. For existing behavior follow the procedure below.
+3. **Green**. Implement only enough to pass. Rerun that test, then related tests.
+4. Repeat. Defer optional refactoring to cleanup or review. Preserve behavior.
 
 ## Code written before its test
 
-Run the passing test, temporarily undo or break the targeted implementation, rerun and quote the actual mismatch after confirming it matches the prediction. Restore exactly, confirm with `git diff` and rerun to green.
+Confirm green. Temporarily break the targeted implementation, rerun and quote the expected mismatch from the output. Restore exactly, confirm with `git diff` and rerun to green.
 
 ## Rules
 
-Never fit tests to bugs. Explain any weakened assertion and require a genuine behavior change. Deleting or skipping tests needs approval. Mock only external boundaries, never own modules. Fix flakes by pinning time, seeding randomness and isolating files.
+Never fit tests to bugs. Weaken assertions only for a genuine behavior change and explain why. Deleting or skipping tests needs approval. Mock only external boundaries. Fix flakes by pinning time, seeding randomness and isolating files.
 
-## Evidence to report
+## Delivery
 
-Per new test give `<name> · red: <command> → "<quoted failure>" · green: <command> → pass`. Include full-suite command, exit and counts.
+Run the full suite on the final changes before delivery. Report command, exit, counts and every failure by name, even unrelated ones.
+Per new test or fallback check give `<name> · red: <command> → "<quoted failure>" · green: <command> → pass`.
