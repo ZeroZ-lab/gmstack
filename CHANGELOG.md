@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.2
+
+- Combine feature guidance and bounded source reads in one shell command. Reuse visible rules and unchanged source blocks across skills.
+
 ## 0.18.1
 
 - Allow Codex grid evaluations to select a plugin revision while keeping the project fixture fixed.

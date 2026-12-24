@@ -74,11 +74,17 @@ The feature evals and opt-in pilots exercise exact-candidate delivery.
 
 ### Feature implementation
 
-During feature discovery, list matching paths first. For implementation files, use node <gm directory>/scripts/source.mjs with explicit symbols or ranges. The workflow prints a ready-to-run command before planning and TDD. The command bounds output, merges overlaps, deduplicates identical blocks with provenance and reports missing or omitted ranges. In step 3, group independent reads of relevant code, callers, configuration and tests. Reuse visible source during planning and TDD. Follow unresolved references and refresh missing, truncated or changed lines. Inspect the actual diff and keep final verification independent.
+In step 3, use known paths or list matches first. On shell hosts, combine planning and test guidance with the first bounded source read. For example, with `gm` pointing to the installed gm skill directory, adapt the symbol and paths to your project.
+
+```sh
+node "$gm/scripts/feature-context.mjs" --ids -s parse src/parser.js tests/parser.test.js
+```
+
+The command loads the installed plan, TDD and good-test rules, then runs `source.mjs` with the same arguments. With no arguments it still prints guidance and an example only. Native skill hosts invoke skills normally and run `source.mjs` directly.
+
+Reuse visible rules and source in steps 4–5. For gaps, call `source.mjs` alone. Pass `--seen ID` for each still-visible block that may overlap. Identical blocks retain file and line references. Changed content prints again. A nonzero exit or truncated output requires follow-up. The byte budget covers source blocks only. Inspect the fresh diff and verify separately.
 
 Use one row per acceptance criterion from planning through delivery. Keep the expected behavior, red and green test results and separate real-entry evidence together. Reference the rows in required plans and reports.
-
-On shell hosts, read the implementation instructions alongside the relevant callers and tests in step 3 with `node <gm directory>/scripts/feature-context.mjs`. It reads the installed plan and TDD skills and the good-test guide, omitting the chat-only proposal section and illustrative TypeScript examples. Apply the skills at steps 4 and 5. If output is incomplete or unavailable, read the source files. Native skill invocation, pilot checks, project extensions and independent review stay in place.
 
 ## Project playbooks
 
