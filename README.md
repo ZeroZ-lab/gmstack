@@ -66,11 +66,11 @@ SessionStart shows a short reminder after startup, resume, clear or compact when
 
 ## Delivery and follow-up
 
-Feature, bug-fix and refactor use [shared delivery](skills/gm/references/delivery.md#shared-delivery). Record time and evidence from intake. Load each instruction at first use. Use the shared delivery rules from intake. Defer cleanup and reporting skills until first use. Keep the pre-change refactor verification, early pilot and checkpoint checks. Refresh missing, truncated or changed instructions. Cleanup runs full verification. The final step cites that run only when its log, snapshot, command and inputs still match. Each workflow keeps its numbered extension anchors, behavioral checks and independent review. After approval only a change to spelling, punctuation or layout in human-facing prose with unchanged meaning can close by inspecting the entire delta.
+Feature, bug-fix and refactor use [shared delivery](skills/gm/references/delivery.md#shared-delivery). Record time and evidence from intake. Load each instruction at first use. Use the shared delivery rules from intake. Defer cleanup and reporting skills until first use. Keep the pre-change refactor verification, early pilot and checkpoint checks. Refresh missing, truncated or changed instructions. Cleanup runs full verification. The final step cites that run only when its log, snapshot, command and inputs still match. Each workflow keeps its numbered extension anchors, behavioral checks and independent review. After approval inspect the entire delta. Read the [prose exception](skills/gm/references/prose-exception.md) before skipping reruns for spelling, punctuation or layout edits. If the rule is unavailable, rerun the checks.
 
 Chat summaries give the outcome, checks, review verdict, blockers and a link to the evidence. Detailed records include timing, repeat runs and review findings. Ask for the full report to see it inline. If a record cannot be saved and linked, the full report stays in chat.
 
-The feature evals and opt-in pilots exercise exact-candidate delivery.
+In the feature pilot, [check cleanup evidence](skills/gm/references/feature-pilot.md#cleanup-evidence) with `flow.mjs feature reuse` before citing the original verification log.
 
 ### Feature implementation
 
@@ -99,7 +99,7 @@ when: the change adds or changes a command-line flag
 - **After** "Update docs the feature changes": Add the flag's entry to `docs/flags.md`.
 ```
 
-On hosts without native Skill/Read tools, a clear bundled match can start with `node skills/gm/scripts/check-playbooks.mjs --start feature` (substitute the bundled name). It validates project and user workflows first. With no custom files it prints the full workflow and appends the shared delivery rules for feature, bug-fix and refactor. With any custom workflow it lists the choices so a matching standalone workflow can take precedence. Unknown bundled names exit 2. Invalid extensions exit 1 without printing a workflow.
+On hosts without native Skill/Read tools, a clear bundled match can start with `node skills/gm/scripts/check-playbooks.mjs --start feature` (substitute the bundled name). It validates project and user workflows first. With no custom files it reads only the selected bundled workflow and appends the shared delivery rules for feature, bug-fix and refactor. With any custom workflow it lists the choices so a matching standalone workflow can take precedence. Unknown bundled names exit 2. Invalid extensions exit 1 without printing a workflow.
 
 For native Skill/Read hosts or uncertain matches, run the script without arguments for discovery. Read the shared delivery rules separately when the selected workflow requires them and they are absent. After a listing, select the workflow and run the script with `--show <name>` to read every applicable change. When a gmstack upgrade rewords a step and an anchor no longer matches, the script fails and `gm` reports it instead of guessing. Format: [skills/gm/references/project-playbooks.md](skills/gm/references/project-playbooks.md). Run the check in CI to catch a broken anchor on upgrade.
 
@@ -199,6 +199,18 @@ Then, in a new or existing project:
 /gmstack:gm can we release?
 /gmstack:gm how far along are we?
 ```
+
+## Compact Node test output
+
+For a verbose standalone test run, prefix the original command with the installed helper. For example, from the gmstack root:
+
+```sh
+node skills/verify/scripts/test-output.mjs -- node --test tests/*.test.mjs
+```
+
+The helper runs the argument list once without a shell. It writes combined stdout and stderr to a private temporary log, then prints the exit status, log path and signal as JSON on stderr. Keep the log for review. The OS may eventually clear temporary files.
+
+On success it omits ordinary Node spec pass lines and flat TAP passes with timing metadata. Totals, warnings, skips and TODOs stay visible. Unrecognized formats, invalid UTF-8, logs over 8 MiB and failures pass through in full. The helper returns the child exit code, 128 plus the signal number on termination, 127 for a missing executable or 126 for other launch failures. Use the original runner for interactive checks, live output, required verification entry points and journaled runs.
 
 ## Develop
 

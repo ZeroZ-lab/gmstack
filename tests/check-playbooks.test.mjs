@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, cpSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, realpathSync, rmdirSync, cpSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -365,4 +365,31 @@ test("feature context packet makes the source command explicit", () => {
   assert.match(source, /Feature source read command/);
   assert.match(source, /new URL\("source\.mjs"/);
   assert.match(source, /nonzero exit/);
+});
+
+test("clean --start reads only the requested playbook and still checks unrelated extensions", () => {
+  const { root, env } = setup();
+  const scripts = join(root, "scripts");
+  const books = join(root, "playbooks");
+  mkdirSync(scripts);
+  mkdirSync(books);
+  const cli = join(realpathSync(scripts), "check-playbooks.mjs");
+  cpSync(SCRIPT, cli);
+  writeFileSync(join(books, "chosen.md"), "# Chosen\n\n1. Start.\n");
+  // A directory with a Markdown name fails if opened as a file.
+  const unrelated = join(books, "other.md");
+  mkdirSync(unrelated);
+  const start = () => spawnSync(process.execPath, [cli, "--root", root, "--start", "chosen"],
+    { env: { ...process.env, ...env }, encoding: "utf8" });
+  const selected = start();
+  assert.equal(selected.status, 0, selected.stderr);
+  assert.equal(selected.stdout.trim(), "# Chosen\n\n1. Start.");
+  rmdirSync(unrelated);
+  writeFileSync(unrelated, "# Other\n\n1. Inspect.\n");
+  writeFileSync(join(env.XDG_CONFIG_HOME, "gmstack/playbooks/audit.md"),
+    pb("extends: other\nwhen: always", '- **After** "Missing": Stop.'));
+  const invalid = start();
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stdout, /problem: .*Missing/);
+  assert.doesNotMatch(invalid.stdout, /# Chosen/);
 });

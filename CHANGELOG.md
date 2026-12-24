@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.0
+
+- Compact successful standalone Node spec and TAP output while retaining the full log, failure diagnostics and exit status.
+- Add a read-only `flow.mjs feature reuse` check for the latest cleanup verification. It preserves the original log and journal revision.
+- Read only the selected playbook on clean `--start` runs. Keep full extension validation and load the prose-only rerun exception on demand.
+
 ## 0.18.2
 
 - Combine feature guidance and bounded source reads in one shell command. Reuse visible rules and unchanged source blocks across skills.

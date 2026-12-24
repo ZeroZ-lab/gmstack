@@ -249,3 +249,54 @@ test("new feature journals stay local and legacy IDs resume in place", t => {
   assert.equal(flow(0, ...args).replayed, true);
   assert.equal(existsSync(local), false);
 });
+
+test("reuse checks the latest verify without executing it or replacing other evidence", t => {
+  const { flow, root, write } = fixture(t);
+  flow(0, "start", "test-flow", "--author", "dev", "--ac", "A:probe:output");
+  const command = node('require("node:fs").appendFileSync(".git/runs", "x"); console.log("pass")');
+  const opts = ["--expect", "pass"];
+  const reuse = ["reuse", "test-flow", "--request", "cleanup", ...opts, "--", ...command];
+  assert.match(flow(1, ...reuse).message, /missing/i);
+  const first = flow(0, ...runArgs("verify", 0, "cleanup", opts, command));
+  const hit = flow(0, ...reuse);
+  assert.equal(hit.log, first.evidence.log);
+  assert.equal(hit.exitCode, 0);
+  assert.deepEqual(hit.command, command);
+  assert.equal(hit.candidate, first.evidence.candidate);
+  assert.equal(hit.revision, 1);
+  const check = flow(1, "check", "test-flow");
+  assert.equal(check.revision, 1);
+  assert.deepEqual(check.blockers.map(b => b.code), ["surface_missing", "review_missing"]);
+  assert.match(flow(1, ...reuse, "extra").message, /command/i);
+  assert.match(flow(1, "reuse", "test-flow", "--request", "cleanup", "--", ...command).message, /expect/i);
+  write("untracked", "changed");
+  assert.match(flow(1, ...reuse).message, /candidate/i);
+  rmSync(join(root, "untracked"));
+  writeFileSync(hit.log, "changed");
+  assert.match(flow(1, ...reuse).message, /log/i);
+  rmSync(hit.log);
+  assert.match(flow(1, ...reuse).message, /log/i);
+  assert.equal(readFileSync(join(root, ".git/runs"), "utf8"), "x");
+});
+
+test("reuse keeps the live revision and never falls back past a failed verify", t => {
+  const env = { ...process.env, GMSTACK_VERIFY_PROFILE: "pinned" };
+  const { flow } = fixture(t, env);
+  flow(0, "start", "test-flow", "--profile", "pinned", "--author", "dev", "--ac", "A:probe:output");
+  const cmd = [process.execPath, "cli.js"];
+  const reuse = ["reuse", "test-flow", "--request", "cleanup", "--", ...cmd];
+  flow(0, ...runArgs("verify", 0, "cleanup", [], cmd));
+  flow(0, ...runArgs("surface", 1, "cli", ["--ac", "A"], cmd));
+  const result = flow(0, ...reuse);
+  assert.equal(result.revision, 2);
+  assert.equal(result.evidenceRevision, 1);
+  env.GMSTACK_VERIFY_PROFILE = "changed";
+  assert.match(flow(1, ...reuse).message, /profile/i);
+  env.GMSTACK_VERIFY_PROFILE = "pinned";
+  const fail = node("process.exit(1)");
+  flow(1, ...runArgs("verify", 2, "later", [], fail));
+  assert.match(flow(1, ...reuse).message, /latest/i);
+  assert.match(flow(1, "reuse", "test-flow", "--request", "later", "--", ...fail).message, /failed/i);
+  flow(2, "reuse", "test-flow", "--request", "cleanup");
+  flow(2, "reuse", "test-flow", "--ac", "A", "--request", "cli", "--", ...cmd);
+});
