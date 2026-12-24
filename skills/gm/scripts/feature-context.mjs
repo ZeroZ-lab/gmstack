@@ -15,4 +15,10 @@ const source = [
   `node ${sourcePath} -s symbol1,symbol2 -C 2 path/to/file.mjs path/to/other.mjs:10-30`,
   "Use the output as the source context for steps 3-5. A nonzero exit means the context is incomplete. Narrow the request or report the omission before proceeding. Direct cat, head, tail and broad source dumps do not replace this check.",
 ].join("\n");
-console.log([source, plan, tdd, guide].join("\n\n"));
+if (process.argv.length === 2) {
+  console.log([source, plan, tdd, guide].join("\n\n"));
+} else {
+  console.log([plan, tdd, guide, "# Project source"].join("\n\n"));
+  // The source CLI consumes the same argv and sets the process exit code.
+  await import("./source.mjs");
+}
