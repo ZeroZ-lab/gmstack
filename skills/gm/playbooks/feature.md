@@ -6,9 +6,9 @@
 
 Use one row per criterion from step 2 through handoff. Keep the expected result, test and separate real-entry evidence together. Reference it in the plan and report. Preserve every required artifact.
 
-Step 3: use known paths or git grep -l, then run node <gm directory>/scripts/source.mjs before any direct source read. Use explicit symbol or range reads. It emits merged, bounded windows with file and line provenance, deduplicates repeated blocks and exits nonzero for missing matches, unsafe paths, binary input or omitted ranges. Read the relevant definitions, callers, configuration and tests together. Follow gaps with narrower requests. Reuse visible evidence through steps 4–5. A missing tool or nonzero result is an incomplete investigation. Narrow the request, or record the omission and its impact before using a direct read.
+Step 3: use known paths or git grep -l. Before direct reads, batch definitions, callers, config and tests by symbol or range with `node <gm directory>/scripts/source.mjs --ids -s name file other:10-30` (substitute real inputs). On shell hosts use `feature-context.mjs` instead of `source.mjs` for the first batch. It runs the same reader and supplies plan, TDD and good-test rules for steps 4–5. Apply in order. Native hosts invoke skills normally.
 
-On shell hosts include `node <gm directory>/scripts/feature-context.mjs` in that batch. Apply the full plan, TDD and good-test rules in order. Read originals if missing or truncated. Native hosts invoke skills normally.
+Reuse visible blocks. For gaps run source.mjs alone. Add `--seen ID` per overlapping block still visible. Changed content prints again. Missing tools, nonzero exits (including omitted ranges) or truncated output mean incomplete context. Narrow the request or record the gap and impact before a direct read. Read missing rules from originals.
 
 Keep edits, red/green runs and real-entry checks distinct. Inspect the fresh diff. Run final verification alone in the foreground with its own exit status and log, or cite an eligible standalone cleanup run.
 

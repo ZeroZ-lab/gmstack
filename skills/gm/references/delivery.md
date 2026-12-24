@@ -4,6 +4,7 @@
 
 Start [field observations](#field-observations) at intake. Follow [gm execution](../SKILL.md#execution), including extensions and pilot checks, in step order.
 
+- On shell hosts batch unread cleanup and verification rules with the diff inspection. For example, with `gm` set to the installed gm directory, use `cat "$gm/../deslop/SKILL.md" "$gm/../verify/SKILL.md"`. Omit rules already visible from baseline checks. Apply each skill at its step. Refresh the diff after edits. Keep verification standalone.
 - Finish docs and checklist before cleanup. Pin the cleaned snapshot before `deslop` runs full `verify`. Decide reuse at final verification. Keep TDD, baseline, behavioral acceptance and independent review separate.
 - Combine the gm delivery record, playbook Report fields and skill outputs once. Include review findings and disposition, timing and Count even if unchanged. Cite existing evidence by path and section. Save the rest in an authorized task log or new private report outside the worktree. Never overwrite, stage or expose secrets.
 - By default link the record in four short lines covering outcome, checks, independent verdict, blockers and uncertainties. Keep tables and timing there. Always disclose failures, skips and required decisions. Give full details inline on request or without an accessible record. Missing evidence never passes.
