@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
 const script = fileURLToPath(new URL("../skills/gm/scripts/source.mjs", import.meta.url));
+const context = fileURLToPath(new URL("../skills/gm/scripts/feature-context.mjs", import.meta.url));
 function fixture(t, text) {
   const cwd = mkdtempSync(join(tmpdir(), "source-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
@@ -61,5 +62,33 @@ test("unsafe paths, binary input and bad selectors fail without partial stdout",
     assert.equal(result.status, 2, arg);
     assert.equal(result.stdout, "");
     assert.ok(result.stderr);
+  }
+});
+
+test("feature instructions and source share one call and preserve follow-up IDs", t => {
+  const { cwd, run, put } = fixture(t, "uniqueCaller();\n");
+  const batch = (...args) => spawnSync(process.execPath, [context, ...args], { cwd, encoding: "utf8" });
+  const args = ["--ids", "-s", "uniqueCaller", "a.js"];
+  const result = batch(...args);
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(result.stdout.endsWith(run(...args).stdout));
+  for (const heading of ["Plan", "TDD", "Good tests"]) {
+    assert.equal(result.stdout.split("\n# " + heading + "\n").length, 2);
+  }
+  const id = result.stdout.match(/a\.js:1-1 #([0-9a-f]{32})/)[1];
+  const repeat = () => run("--seen", id, "a.js:1-1").stdout;
+  assert.equal(repeat(), "a.js:1-1 = seen #" + id + "\n");
+  put("a.js", "updatedCaller();\n");
+  assert.match(repeat(), /updatedCaller/);
+});
+
+test("combined reads preserve incomplete and invalid source diagnostics", t => {
+  const { cwd, run } = fixture(t, "present();\n");
+  for (const args of [["-s", "present,absent", "a.js"], ["../outside:1-1"]]) {
+    const expected = run(...args);
+    const result = spawnSync(process.execPath, [context, ...args], { cwd, encoding: "utf8" });
+    assert.equal(result.status, expected.status);
+    assert.equal(result.stderr, expected.stderr);
+    assert.ok(result.stdout.endsWith(expected.stdout));
   }
 });
