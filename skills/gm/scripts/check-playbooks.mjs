@@ -119,9 +119,10 @@ function parseChanges(body, problems, path) {
   return changes;
 }
 
-export function loadBundled(dir = BUNDLED) {
+export function loadBundled(dir = BUNDLED, only) {
   const out = new Map();
   for (const f of readdirSync(dir).filter((f) => f.endsWith(".md")).sort()) {
+    if (only !== undefined && f !== `${only}.md`) continue;
     out.set(f.slice(0, -3), parseSteps(readFileSync(join(dir, f), "utf8")));
   }
   return out;
@@ -136,8 +137,8 @@ export function playbookDirs(root, env = process.env) {
   ];
 }
 
-export function check(root, { bundledDir = BUNDLED, env = process.env } = {}) {
-  const bundled = loadBundled(bundledDir);
+export function check(root, { bundledDir = BUNDLED, env = process.env, start } = {}) {
+  let bundled;
   const problems = [];
   const notes = [];
   const playbooks = [];
@@ -145,6 +146,8 @@ export function check(root, { bundledDir = BUNDLED, env = process.env } = {}) {
     if (!existsSync(dir)) continue;
     for (const f of readdirSync(dir).filter((f) => f.endsWith(".md")).sort()) {
       if (label === ".gm/playbooks" && existsSync(join(root, ".gmstack/playbooks", f))) continue;
+      // Any custom workflow needs the full catalog for anchor and name checks.
+      bundled ??= loadBundled(bundledDir);
       const path = `${label}/${f}`;
       const name = f.slice(0, -3);
       const { front, body } = splitFrontmatter(readFileSync(join(dir, f), "utf8"));
@@ -199,6 +202,7 @@ export function check(root, { bundledDir = BUNDLED, env = process.env } = {}) {
     if (replaced.has(key)) problems.push(`${p.path}: replaces ${h.base} step ${h.step + 1}, which ${replaced.get(key)} also replaces; keep one`);
     else replaced.set(key, p.path);
   }
+  bundled ??= loadBundled(bundledDir, start);
   return { bundled, playbooks, problems, notes };
 }
 
@@ -288,7 +292,7 @@ function main(argv) {
     return 2;
   }
   const root = repoRoot(resolve(opt("--root") ?? process.cwd()));
-  const result = check(root);
+  const result = check(root, { start });
   const show = opt("--show");
   if (args.includes("--show") && !show) { console.error("--show needs a playbook name"); return 2; }
 

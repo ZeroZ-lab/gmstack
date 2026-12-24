@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { candidateId, verificationRuntime } from "./candidate.mjs";
 
-const USAGE = "flow.mjs feature start|run|review|check <task-id> [options]";
+const USAGE = "flow.mjs feature start|run|reuse|review|check <task-id> [options]";
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/;
 const MODES = new Set(["tdd", "baseline", "probe"]);
 const RUNS = new Set(["verify", "surface", "red", "green", "baseline"]);
@@ -174,23 +174,46 @@ function record(dir, history, values, payload, create) {
   return response(event, false);
 }
 
+function commandArgs(args, kind, options) {
+  const split = args.indexOf("--");
+  if (split === -1 || !args[split + 1]) reject("requires -- <program> [args]");
+  const { values } = parseArgs({ args: args.slice(0, split), options: {
+    request: STRING, expect: STRING, ...options,
+  } });
+  if (kind === "red" || values.expect !== undefined) required(values.expect, "--expect");
+  const payload = { kind, ac: values.ac, command: args.slice(split + 1), expected: values.expect };
+  return { values, payload };
+}
+
+function reuseVerify(root, history, args) {
+  const { values, payload } = commandArgs(args, "verify");
+  const { command } = payload;
+  const request = identifier(values.request, "--request");
+  const event = history.findLast(item => item.kind === "verify");
+  if (!event) reject("verification missing", 1);
+  if (event.request !== request) reject("request is not the latest verification", 1);
+  if (!event.accepted || !event.stable || event.exitCode !== 0) reject("verification failed or changed the candidate", 1);
+  if (event.fingerprint !== JSON.stringify(payload) || JSON.stringify(event.command) !== JSON.stringify(command)) {
+    reject("verification command or --expect changed", 1);
+  }
+  if (event.candidate !== candidateId(root, history[0])) reject("verification candidate changed", 1);
+  if (!validLog(event)) reject("verification log missing or changed", 1);
+  const { candidate, log, exitCode, revision: evidenceRevision } = event;
+  const revision = history.at(-1).revision;
+  return { exitCode: 0, body: { candidate, command, exitCode, log, request, evidenceRevision, revision } };
+}
+
 function runCommand(dir, root, history, kind, args) {
   if (!RUNS.has(kind)) reject("run kind must be verify, surface, red, green, or baseline");
-  const split = args.indexOf("--");
-  if (split === -1 || !args[split + 1]) reject("run requires -- <program> [args]");
-  const command = args.slice(split + 1);
-  const { values } = parseArgs({ args: args.slice(0, split), options: {
-    revision: STRING, request: STRING, ac: STRING, expect: STRING,
-  } });
-  const ac = values.ac;
+  const { values, payload } = commandArgs(args, kind, { revision: STRING, ac: STRING });
+  const { ac, command } = payload;
   const criterion = history[0].criteria.find(({ id }) => id === ac);
   if (kind === "verify" && ac !== undefined) reject("verify applies to the whole candidate; omit --ac");
   if (kind !== "verify" && !criterion) reject("--ac must name a configured acceptance criterion");
   if (kind === "red" && criterion.mode !== "tdd") reject("red requires a tdd criterion");
   if (kind === "green" && criterion.mode === "probe") reject("green requires a tdd or baseline criterion");
   if (kind === "baseline" && criterion.mode !== "baseline") reject("baseline requires a baseline criterion");
-  if (kind === "red" || values.expect !== undefined) required(values.expect, "--expect");
-  return record(dir, history, values, { kind, ac, command, expected: values.expect }, () => {
+  return record(dir, history, values, payload, () => {
     const candidate = candidateId(root, history[0]);
     if (kind === "baseline" && candidate !== history[0].candidate) reject("baseline must run against the original candidate", 1);
     return run(root, dir, candidate, kind, ac, values.expect, command, history[0].profile);
@@ -223,7 +246,7 @@ function reviewCommand(dir, root, history, args) {
 
 function main(argv) {
   const [flow, command, id, ...args] = argv;
-  if (flow !== "feature" || !["start", "run", "review", "check"].includes(command)) reject(USAGE);
+  if (flow !== "feature" || !["start", "run", "reuse", "review", "check"].includes(command)) reject(USAGE);
   identifier(id, "task ID");
   const root = git(process.cwd(), ["rev-parse", "--show-toplevel"]);
   const legacy = resolve(root, git(root, ["rev-parse", "--git-path", "gmstack/flow"]), id);
@@ -239,6 +262,7 @@ function main(argv) {
       reject("The task runtime changed. Start a new task to record evidence under the current runtime.", 1);
     }
   }
+  if (command === "reuse") return reuseVerify(root, history, args);
   if (command === "run") return runCommand(dir, root, history, args[0], args.slice(1));
   if (command === "review") return reviewCommand(dir, root, history, args);
   if (args.length) reject("check takes only a task ID");

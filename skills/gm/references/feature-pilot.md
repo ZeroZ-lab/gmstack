@@ -24,9 +24,22 @@ node <gmstack>/skills/gm/scripts/flow.mjs feature review <task> \
 node <gmstack>/skills/gm/scripts/flow.mjs feature check <task>
 ```
 
-Use the declared verify command as the `verify` run. On an ungated project without that entry point, run the applicable project checks as the verify skill directs and use one command that propagates failures to record them. Record the cleanup verify through the pilot runner on the final candidate. Use that accepted verify record at step 9 while it remains current. Run the relevant green checks and every surface check on the final candidate. Keep earlier red and baseline evidence. Give the reviewer the candidate from `check` and the run logs. Pass the verdict back with the candidate they saw. `check` returns 0 for complete, 1 for blocked and 2 for usage or tool errors. The local result checks caller-supplied review identities and verdicts against the recorded authors and candidate. Keep the host result available for review.
+Use the declared verify command as the `verify` run. On an ungated project without that entry point, run the applicable project checks as the verify skill directs and use one command that propagates failures to record them. Record the cleanup verify through the pilot runner on the final candidate. At step 9 check [cleanup evidence](#cleanup-evidence) before reusing it. Run the relevant green checks and every surface check on the final candidate. Keep earlier red and baseline evidence. Give the reviewer the candidate from `check` and the run logs. Pass the verdict back with the candidate they saw. `check` returns 0 for complete, 1 for blocked and 2 for usage or tool errors. The local result checks caller-supplied review identities and verdicts against the recorded authors and candidate. Keep the host result available for review.
 
 On resuming or after a revision conflict, run `check` to get the current candidate and revision. Retry the same request ID and payload to recover its original result. Use a new request ID for a new attempt. Candidate drift or a run that changes the worktree leaves the affected evidence unaccepted. Use the report's journal path to read the logs and earlier attempts.
+
+## Cleanup evidence
+
+When the caller permits reuse, confirm the [delivery conditions](delivery.md#reusing-the-cleanup-run), including a complete run and unchanged toolchain, dependencies, environment, runner and external inputs. Without a profile these conditions require manual confirmation. With a profile the launcher must keep it current. If uncertain, rerun full verification.
+
+Pass the cleanup request ID and the exact current verification command, including the original `--expect` if still required.
+
+```sh
+node <gmstack>/skills/gm/scripts/flow.mjs feature reuse <task> \
+  --request <cleanup-request-id> [--expect <text>] -- <program> <args>
+```
+
+This read-only lookup runs no command and writes no journal event. Exit 0 identifies the latest successful, stable verify only if it is the most recent verify attempt and its request, arguments, expectation, candidate and log still match. Cite its command, exit and log. `evidenceRevision` identifies the original run and `revision` the journal snapshot. Exit 1 blocks reuse. Exit 2 indicates an input or tool error. Resolve errors and run full verification with a fresh request ID on a miss. Never use a replayed request as proof of freshness. Keep surface checks, independent review and final `check` separate.
 
 ## Portable feature evidence
 

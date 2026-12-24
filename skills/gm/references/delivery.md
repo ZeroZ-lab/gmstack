@@ -4,7 +4,7 @@
 
 Start [field observations](#field-observations) at intake. Follow [gm execution](../SKILL.md#execution), including extensions and pilot checks, in step order.
 
-- On shell hosts batch unread cleanup and verification rules with the diff inspection. For example, with `gm` set to the installed gm directory, use `cat "$gm/../deslop/SKILL.md" "$gm/../verify/SKILL.md"`. Omit rules already visible from baseline checks. Apply each skill at its step. Refresh the diff after edits. Keep verification standalone.
+- On shell hosts read missing `deslop` and `verify` rules together with the diff. Reuse visible rules, apply each at its step and refresh the diff after edits. Run verification alone.
 - Finish docs and checklist before cleanup. Pin the cleaned snapshot before `deslop` runs full `verify`. Decide reuse at final verification. Keep TDD, baseline, behavioral acceptance and independent review separate.
 - Combine the gm delivery record, playbook Report fields and skill outputs once. Include review findings and disposition, timing and Count even if unchanged. Cite existing evidence by path and section. Save the rest in an authorized task log or new private report outside the worktree. Never overwrite, stage or expose secrets.
 - By default link the record in four short lines covering outcome, checks, independent verdict, blockers and uncertainties. Keep tables and timing there. Always disclose failures, skips and required decisions. Give full details inline on request or without an accessible record. Missing evidence never passes.
@@ -17,7 +17,7 @@ Reuse only a complete passing log matching staged, unstaged and untracked delive
 
 Full verification, affected acceptance and fresh independent review must cover one snapshot. Fix blockers and repeat all three after every edit through handoff, including extensions. Repeat feature surface checks, original bug reproduction and regression, or public behavior comparison against the original refactor baseline. Save the approved commit or diff including untracked files.
 
-At handoff inspect every hunk since approval. Skip reruns only for human-facing spelling, punctuation or layout edits with identical meaning and behavior. Cite the approved snapshot, delta and rationale. Never exempt code, tests, configuration, generated inputs, hooks, executable Markdown, prompts, commands, URLs, examples, requirements, evidence, mixed or uncertain changes or missing snapshots. Honor stricter project and pilot rules.
+Inspect every hunk since approval at handoff. Before exempting human-facing spelling, punctuation or layout edits, read [prose exceptions](prose-exception.md). If unavailable or uncertain, rerun all three checks.
 
 ## Field observations
 
