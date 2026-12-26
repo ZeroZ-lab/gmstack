@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.20.0
 
 - Add a [read-only impact helper](skills/plan/references/impact.md) for JavaScript, TypeScript and Python. Trace callers through wrappers and inspect inputs and data consumers outside the import graph.
 - For resource lifetime fixes, reproduce early exit through an independent caller and check the adapter's own cleanup obligations.
