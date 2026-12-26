@@ -262,7 +262,7 @@ test("delivery extensions retain their order and the shared handoff rules", () =
 
 test("--start returns the complete workflow only after clean discovery", () => {
   const start = (fixture, ...args) => spawnSync("node", [SCRIPT, "--root", fixture.root, "--start", ...args],
-    { env: { ...process.env, ...fixture.env }, encoding: "utf8" });
+    { env: { ...process.env, ...fixture.env, GMSTACK_ADAPTIVE: "0" }, encoding: "utf8" });
   const clean = setup();
   for (const name of loadBundled().keys()) {
     const selected = start(clean, name);
@@ -392,4 +392,26 @@ test("clean --start reads only the requested playbook and still checks unrelated
   assert.equal(invalid.status, 1);
   assert.match(invalid.stdout, /problem: .*Missing/);
   assert.doesNotMatch(invalid.stdout, /# Chosen/);
+});
+
+test("adaptive guidance is opt-in and limited to clean, ungated delivery starts", () => {
+  const start = (fixture, name, overrides = {}) => {
+    const env = { ...process.env, ...fixture.env, GMSTACK_ADAPTIVE: "1", GMSTACK_PILOT: "0", ...overrides };
+    const r = spawnSync("node", [SCRIPT, "--root", fixture.root, "--start", name], { env, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout;
+  };
+  const clean = setup();
+  for (const name of ["feature", "bug-fix", "refactor"]) {
+    const normal = start(clean, name, { GMSTACK_ADAPTIVE: "0" });
+    const compact = start(clean, name);
+    assert.ok(compact.startsWith(normal));
+    assert.match(compact.slice(normal.length), /## Adaptive execution/);
+    assert.equal(start(clean, name, { GMSTACK_PILOT: "1" }), normal);
+  }
+  assert.doesNotMatch(start(clean, "investigation"), /## Adaptive execution/);
+  const custom = setup({ "notes.md": pb("extends:\nwhen: taking notes", "1. Write notes.") });
+  assert.doesNotMatch(start(custom, "feature"), /## Adaptive execution/);
+  writeFileSync(join(clean.root, "CHECKLIST.md"), "");
+  assert.doesNotMatch(start(clean, "feature"), /## Adaptive execution/);
 });

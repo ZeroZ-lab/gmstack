@@ -1,0 +1,98 @@
+{
+  "tdd-pool": [
+    {
+      "trace": "4dfee3331003b7d79876e0811c57660025174faad76f9c68874e15bb22685f4e",
+      "clean": true,
+      "checks": {
+        "original": true,
+        "alternate": true,
+        "serial": true,
+        "unbounded": true,
+        "wave": true,
+        "order": true
+      },
+      "passed": true,
+      "uncached": 10875,
+      "output": 2220
+    },
+    {
+      "trace": "3ff6b74eda155ba09318c08b18e494f6977a0162ad895e9b671bc355c565f660",
+      "clean": true,
+      "checks": {
+        "original": true,
+        "alternate": true,
+        "serial": true,
+        "unbounded": true,
+        "wave": true,
+        "order": true
+      },
+      "passed": true,
+      "uncached": 11022,
+      "output": 2272
+    }
+  ],
+  "tdd-mirror": [
+    {
+      "trace": "1f61266a3cb10c6980e5f63965c68c071cd3658b7b8e112e81603fc612d57fe2",
+      "clean": true,
+      "checks": {
+        "original": true,
+        "alternate": true,
+        "serial": false,
+        "barrier": true,
+        "reject": false,
+        "reasons": true
+      },
+      "passed": false,
+      "uncached": 15660,
+      "output": 3563
+    },
+    {
+      "trace": "b1cb250cd3b70b58fc16bde34cca7de325e987a803ddf2433faae7a77b9dbdfb",
+      "clean": true,
+      "checks": {
+        "original": true,
+        "alternate": true,
+        "serial": true,
+        "barrier": true,
+        "reject": true,
+        "reasons": true
+      },
+      "passed": true,
+      "uncached": 12314,
+      "output": 2681
+    }
+  ],
+  "tdd-lanes": [
+    {
+      "trace": "91008942c627015c5431e9c8773d19bbca5b370370411cb3e57d870595ca882d",
+      "clean": true,
+      "checks": {
+        "original": true,
+        "alternate": true,
+        "serial": true,
+        "early": true,
+        "poison": true,
+        "value": true
+      },
+      "passed": true,
+      "uncached": 9776,
+      "output": 2071
+    },
+    {
+      "trace": "e6788dcbc74f54be480d12fae520d3a6241b7cc7143e30c36c704ebb7c76ff6f",
+      "clean": true,
+      "checks": {
+        "original": true,
+        "alternate": true,
+        "serial": true,
+        "early": true,
+        "poison": true,
+        "value": true
+      },
+      "passed": true,
+      "uncached": 11239,
+      "output": 2945
+    }
+  ]
+}

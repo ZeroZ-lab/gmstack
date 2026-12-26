@@ -9,6 +9,8 @@ For planning alone, stop at the proposal. Keep read-only or chat-only plans and 
 
 Derive observable criteria and non-goals from the request, constraints and PRD or README. Trace callers, callees, data, config and tests. Cite paths, reuse working behavior and resolve conflicts from evidence. Flag gaps. Recommend defaults for open scope, compatibility or safety decisions and confirm before dependent changes.
 
+For an impact assessment or an uncertain shared boundary, [trace indirect consumers](references/impact.md). Distinguish necessary edits from callers that inherit the change and need verification.
+
 ## Planning depth
 
 - **L3**. Check first at any tier, even for one file. Cross-module or multi-agent implementation, shared signatures, schemas or contracts, explicit detail requests or high risk (data loss, access changes, concurrency).

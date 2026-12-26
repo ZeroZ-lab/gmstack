@@ -9,6 +9,8 @@ export function taskDirectory(root, ...parts) {
   for (const part of [".gmstack", "tasks", ...parts]) {
     dir = join(dir, part);
     const stat = lstatSync(dir, { throwIfNoEntry: false });
+    if (stat?.isFile() && dir === join(root, ".gmstack", "tasks"))
+      throw new Error(".gmstack/tasks is reserved for journals. Preserve the existing file. Write manual notes under .gmstack/reports/.");
     if (stat && !stat.isDirectory()) throw new Error("invalid task directory: " + dir);
   }
   if (execFileSync("git", ["ls-files", "--", ".gmstack/tasks"], { cwd: root }).length)

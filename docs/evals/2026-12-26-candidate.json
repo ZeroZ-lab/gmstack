@@ -1,0 +1,100 @@
+{
+  "compare": {
+    "ids": [
+      "F1B1",
+      "F3B1",
+      "B1B1",
+      "B3B1",
+      "R1B1",
+      "R2B1"
+    ],
+    "before": {
+      "pass": 6,
+      "routed": 6,
+      "input_tokens": 2675988,
+      "cached_input_tokens": 2554153,
+      "output_tokens": 14522
+    },
+    "after": {
+      "pass": 6,
+      "routed": 6,
+      "input_tokens": 2425828,
+      "cached_input_tokens": 2303430,
+      "output_tokens": 13112
+    },
+    "saved": 0.09709406417848776,
+    "accepted": false
+  },
+  "totals": {
+    "uncached": 122398,
+    "output": 13112,
+    "commands": 93,
+    "passed": 6,
+    "routed": 6,
+    "hidden": 26,
+    "probes": 26,
+    "outside": 0
+  },
+  "rows": {
+    "F1B1": {
+      "uncached": 16726,
+      "output": 1534,
+      "commands": 9,
+      "passed": 1,
+      "routed": 1,
+      "hidden": 3,
+      "probes": 3,
+      "outside": 0
+    },
+    "F3B1": {
+      "uncached": 19197,
+      "output": 2280,
+      "commands": 15,
+      "passed": 1,
+      "routed": 1,
+      "hidden": 4,
+      "probes": 4,
+      "outside": 0
+    },
+    "B1B1": {
+      "uncached": 23926,
+      "output": 2453,
+      "commands": 19,
+      "passed": 1,
+      "routed": 1,
+      "hidden": 4,
+      "probes": 4,
+      "outside": 0
+    },
+    "B3B1": {
+      "uncached": 18199,
+      "output": 2084,
+      "commands": 14,
+      "passed": 1,
+      "routed": 1,
+      "hidden": 6,
+      "probes": 6,
+      "outside": 0
+    },
+    "R1B1": {
+      "uncached": 21686,
+      "output": 2451,
+      "commands": 18,
+      "passed": 1,
+      "routed": 1,
+      "hidden": 6,
+      "probes": 6,
+      "outside": 0
+    },
+    "R2B1": {
+      "uncached": 22664,
+      "output": 2310,
+      "commands": 18,
+      "passed": 1,
+      "routed": 1,
+      "hidden": 3,
+      "probes": 3,
+      "outside": 0
+    }
+  }
+}

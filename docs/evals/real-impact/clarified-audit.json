@@ -1,0 +1,198 @@
+{
+  "HA1": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "HB1": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "HA2": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "HB2": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "HA3": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "HB3": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "RA1": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "RB1": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "RA2": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "RB2": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "RA3": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "RB3": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "EA1": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "EB1": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "EA2": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "EB2": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "EA3": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "EB3": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "AA1": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": [
+      "tests/unit/helpers/progressEventReducer.test.js"
+    ]
+  },
+  "AB1": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "AA2": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "AB2": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "AA3": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "AB3": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "DA1": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "DB1": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "DA2": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "DB2": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "DA3": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "DB3": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "PA1": {
+    "state": "valid",
+    "missed": [
+      "src/_pytest/assertion/__init__.py"
+    ],
+    "missedTests": []
+  },
+  "PB1": {
+    "state": "valid",
+    "missed": [
+      "src/_pytest/assertion/__init__.py"
+    ],
+    "missedTests": [
+      "testing/test_tmpdir.py"
+    ]
+  },
+  "PA2": {
+    "state": "valid",
+    "missed": [
+      "src/_pytest/assertion/__init__.py"
+    ],
+    "missedTests": [
+      "testing/test_tmpdir.py"
+    ]
+  },
+  "PB2": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "PA3": {
+    "state": "valid",
+    "missed": [],
+    "missedTests": []
+  },
+  "PB3": {
+    "state": "valid",
+    "missed": [
+      "src/_pytest/assertion/__init__.py"
+    ],
+    "missedTests": [
+      "testing/test_tmpdir.py"
+    ]
+  }
+}

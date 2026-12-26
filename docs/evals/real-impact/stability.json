@@ -1,0 +1,178 @@
+{
+  "rounds": [
+    {
+      "A": {
+        "n": 5,
+        "protected": 0.0,
+        "covered": 0,
+        "available": 20,
+        "functional": 3,
+        "ready": 0,
+        "strict": 0,
+        "uncached": 164426,
+        "output": 35172,
+        "commands": 94
+      },
+      "B": {
+        "n": 5,
+        "protected": 0.0,
+        "covered": 0,
+        "available": 20,
+        "functional": 3,
+        "ready": 0,
+        "strict": 0,
+        "uncached": 212280,
+        "output": 43624,
+        "commands": 185
+      },
+      "K": {
+        "n": 5,
+        "protected": 0.0,
+        "covered": 0,
+        "available": 20,
+        "functional": 3,
+        "ready": 0,
+        "strict": 0,
+        "uncached": 219423,
+        "output": 42686,
+        "commands": 193
+      }
+    },
+    {
+      "A": {
+        "n": 5,
+        "protected": 0.0,
+        "covered": 0,
+        "available": 20,
+        "functional": 3,
+        "ready": 0,
+        "strict": 0,
+        "uncached": 159403,
+        "output": 35999,
+        "commands": 100
+      },
+      "B": {
+        "n": 5,
+        "protected": 0.0,
+        "covered": 0,
+        "available": 20,
+        "functional": 3,
+        "ready": 0,
+        "strict": 0,
+        "uncached": 208463,
+        "output": 42422,
+        "commands": 180
+      },
+      "K": {
+        "n": 5,
+        "protected": 0.0,
+        "covered": 0,
+        "available": 20,
+        "functional": 3,
+        "ready": 0,
+        "strict": 0,
+        "uncached": 227628,
+        "output": 46560,
+        "commands": 242
+      }
+    },
+    {
+      "A": {
+        "n": 5,
+        "protected": 0.0,
+        "covered": 0,
+        "available": 20,
+        "functional": 3,
+        "ready": 0,
+        "strict": 0,
+        "uncached": 154547,
+        "output": 32847,
+        "commands": 88
+      },
+      "B": {
+        "n": 5,
+        "protected": 0.0,
+        "covered": 0,
+        "available": 20,
+        "functional": 3,
+        "ready": 0,
+        "strict": 0,
+        "uncached": 215163,
+        "output": 45883,
+        "commands": 186
+      },
+      "K": {
+        "n": 5,
+        "protected": 0.0,
+        "covered": 0,
+        "available": 20,
+        "functional": 3,
+        "ready": 0,
+        "strict": 0,
+        "uncached": 217365,
+        "output": 46620,
+        "commands": 199
+      }
+    }
+  ],
+  "pooled": {
+    "A": {
+      "n": 15,
+      "protected": 0.0,
+      "covered": 0,
+      "available": 60,
+      "functional": 9,
+      "ready": 0,
+      "strict": 0,
+      "uncached": 478376,
+      "output": 104018,
+      "commands": 282
+    },
+    "B": {
+      "n": 15,
+      "protected": 0.0,
+      "covered": 0,
+      "available": 60,
+      "functional": 9,
+      "ready": 0,
+      "strict": 0,
+      "uncached": 635906,
+      "output": 131929,
+      "commands": 551
+    },
+    "K": {
+      "n": 15,
+      "protected": 0.0,
+      "covered": 0,
+      "available": 60,
+      "functional": 9,
+      "ready": 0,
+      "strict": 0,
+      "uncached": 664416,
+      "output": 135866,
+      "commands": 634
+    }
+  },
+  "gains": {
+    "A": [],
+    "B": []
+  },
+  "losses": {
+    "A": [],
+    "B": []
+  },
+  "stability": {
+    "everyRound": false,
+    "margin": false,
+    "functional": true,
+    "strict": false,
+    "breadth": false,
+    "aboveBase": false
+  },
+  "numericCriteriaMet": false,
+  "independentConfirmation": {
+    "functional": true,
+    "strict": true,
+    "breadth": false
+  }
+}

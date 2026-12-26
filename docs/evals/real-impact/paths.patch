@@ -1,0 +1,28 @@
+diff --git a/skills/gm/scripts/impact.mjs b/skills/gm/scripts/impact.mjs
+index da164e1..55cbf1e 100644
+--- a/skills/gm/scripts/impact.mjs
++++ b/skills/gm/scripts/impact.mjs
+@@ -21,7 +21,7 @@ output or skipped sources. Exit 2 means invalid input or unavailable data.
+ Always check actual usage, dynamic registration and non-code consumers.`;
+ const extensions = [".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts", ".cts"];
+ const python = /\.(py|pyi)$/;
+-const unsafe = /[\\\x00-\x1f\x7f]|(?:^|\/)(?:\.\.?|\.git)(?:\/|$)/;
++const unsafe = /^[a-z]:|[\\\x00-\x1f\x7f]|(?:^|\/)(?:\.\.?|\.git)(?:\/|$)/i;
+ const testFile = /(?:^|\/)(?:__tests__|tests|specs)\/|(?:^|\/)test_|[._](?:test|spec)[.]/;
+
+ function options(args) {
+@@ -108,12 +108,12 @@ function jsImports(path, lines, edge) {
+   for (const [i, raw] of lines.entries()) {
+     const line = prefix + raw.replace(/(?:^|\s)\/\/.*$/, "");
+     if (/^\s*(?:\/\*|\*)/.test(line)) continue;
+-    prefix = line.match(/\b(?:from|(?:import|require)\s*\(?)\s*$/)?.[0].trim() || "";
++    prefix = line.trimEnd().match(/\b(?:from|(?:import|require)(?:\s*\()?)$/)?.[0] || "";
+     const re = /\b(?:from\s*|(?:import|require)\s*(?:\(\s*)?)["'](\.{1,2}\/[^'"\\]+)["']/g;
+     for (const [, spec] of line.matchAll(re)) {
+       const literal = posix.join(posix.dirname(path), spec);
+       if (edge(literal, i)) continue;
+-      const base = literal.split(/[?#]/, 1)[0];
++      const base = posix.join(posix.dirname(path), spec.split(/[?#]/, 1)[0]);
+       if (base !== literal && edge(base, i)) continue;
+       const ext = posix.extname(base);
+       if ([".js", ".jsx", ".mjs", ".cjs"].includes(ext)) {

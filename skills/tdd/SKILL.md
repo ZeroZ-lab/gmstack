@@ -11,6 +11,12 @@ Use TDD for behavior changes except disposable prototypes, generated code, pure 
 
 List public seams (API, CLI, HTTP, UI) and what each catches and misses. Share up front or report if the user is away. Prioritize critical paths and tricky logic. Choose the narrowest seam exercising the real call path.
 
+Before writing assertions, separate what callers guarantee from what the implementation must check. Trace each expected result or rejection to the request, public contract or an established compatibility requirement. Probe unspecified behavior separately and report material gaps. Never change production code just to satisfy an invented expectation.
+
+For resource lifetime fixes, find an existing independent consumer that bypasses the main entry point, especially a custom extension in tests. Read its call site. Preserve the caller's usage in a regression test and replay it in the failing runtime.
+
+Try abandoning the adapter itself early with an ordinary input. A new wrapper can create its own cleanup obligation even when the underlying object needs none. Separate owned resources from caller responsibilities.
+
 If a reliable test is impractical, explain why and state the risk before editing. Retain the closest executable check, run it before and after, and explain any missing red evidence.
 
 ## The loop

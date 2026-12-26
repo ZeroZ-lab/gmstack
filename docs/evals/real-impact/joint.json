@@ -1,0 +1,392 @@
+{
+  "NA1": {
+    "trace": "5b680820bf56c4a80d659a0e3d041d734d73f62f9ece992fd137d835992d550b",
+    "expected": 180,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 180,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "NB1": {
+    "trace": "66b745ba934437396d741c95192e1f8db342da9838eb51cbfc1ad79a23d01e34",
+    "expected": 166,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 166,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "RA1": {
+    "trace": "5e5b5c3e5e0cccf4756340c14138bbf45650466c2375069679fead40876df521",
+    "expected": 125,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 125,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "RB1": {
+    "trace": "9a42a654bf9c6a0c68e7ffe514531c68db65cccd8f482e41af6b1c05fafeffd3",
+    "expected": 117,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 117,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "BA1": {
+    "trace": "110429fb7b9215428f4562fb27d59237f33c791f70cc0409f884fc439b500c31",
+    "expected": 51,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 51,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "BB1": {
+    "trace": "94563de6995b0ae9cd8f453d0e4e55f81fb8a80d328e0b635a841324828f9e4f",
+    "expected": 48,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 48,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "TA1": {
+    "trace": "9dbe232c7e27b7d42beeb1754910733cb9b7ead6bc169cfa90ad91e3fa9052bb",
+    "expected": 7948,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 7948,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 1,
+      "xfailed": 0
+    }
+  },
+  "TB1": {
+    "trace": "2a57d7f220ada984a8046d85757b070ad7e1507ff052c59e1c9b161964f76af9",
+    "expected": 7945,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 7945,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 1,
+      "xfailed": 0
+    }
+  },
+  "PA1": {
+    "trace": "779fa21096c424b63d0118511fd75ff010545df8b0e267f2920bbd3eb6820d57",
+    "expected": 717,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 717,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 3,
+      "xfailed": 2
+    }
+  },
+  "PB1": {
+    "trace": "eaa64862d83abdebc688103c4f83272fd88dd207b7ba2348b997df4b00a64d1a",
+    "expected": 701,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 701,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 3,
+      "xfailed": 2
+    }
+  },
+  "NA2": {
+    "trace": "8bfa1bb9e6c38d999f18054ac1fb2282016a061b3a6499cf1403f8c4b1307d4d",
+    "expected": 175,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 175,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "NB2": {
+    "trace": "06f4ffbc6d75eee0c4ffdda1b4baf901a4f24a344feba35603f566a1c916bd6a",
+    "expected": 156,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 156,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "RA2": {
+    "trace": "650fea657266b16cf777860cc4501c75d7d046c246fecd756f9e0f18c9a7b1d1",
+    "expected": 128,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 128,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "RB2": {
+    "trace": "beb005bce646b3d83f1086569201ccabf4e467b253650c514a5f8cd90febb574",
+    "expected": 111,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 111,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "BA2": {
+    "trace": "ed6f797b82df67684ae5103c04a748586e11b89430d346ef965620b2271b1788",
+    "expected": 47,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 47,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "BB2": {
+    "trace": "92a93159846a10051f6c74093e35219ce83440d90832efb103d556e1d92c8779",
+    "expected": 51,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 51,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "TA2": {
+    "trace": "2d97a6d68d058e0f3177ce2c9eedf47bd0577a528cfd2b052f27c831e31eb4a4",
+    "expected": 7946,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 7946,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 1,
+      "xfailed": 0
+    }
+  },
+  "TB2": {
+    "trace": "87b35a0ecfc0ffcfd86b8b47c5973264e0a511f7fcba5fbf2ed9fd1afcff39e5",
+    "expected": 7946,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 7946,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 1,
+      "xfailed": 0
+    }
+  },
+  "PA2": {
+    "trace": "3de0dce73dd296c2cf232f617ba6024eafc26cafbffb8cf9aa2d94db80920cf4",
+    "expected": 720,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 720,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 3,
+      "xfailed": 2
+    }
+  },
+  "PB2": {
+    "trace": "addbb199bb041804e280c88af120680c55507ae81c74b0fe6d5db366469edc75",
+    "expected": 709,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 709,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 3,
+      "xfailed": 2
+    }
+  },
+  "NA3": {
+    "trace": "b836e6d3763f5c234b59a6ac8121a12146105172fb1c17baa3890cf7285f5968",
+    "expected": 176,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 176,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "NB3": {
+    "trace": "8c7613fc102e946325f3185a66d62844a43636cf62162bc5299e31cdd245d518",
+    "expected": 156,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 156,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "RA3": {
+    "trace": "ecd48ae3c4e1bff15fa502e4ab5c7bd8a122abdacba76d57d48fc068402148d8",
+    "expected": 123,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 123,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "RB3": {
+    "trace": "c7f16c7778404824c58058f44baaee99576aae3777176d32eceac79f3647aa02",
+    "expected": 118,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 118,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "BA3": {
+    "trace": "16f069fa808181b38dbc92bfd90b9c46b465822bfe08758319ad1cbc58601351",
+    "expected": 50,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 50,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "BB3": {
+    "trace": "94a67de899b037e71d366c820834a8738c972bd0c04933d4cca2f99f071dc485",
+    "expected": 42,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 42,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "TA3": {
+    "trace": "e13044fc6448ccf1ad82a35e7eee9eb2ac2263159c3cef37c629bbdee60fd8f1",
+    "expected": 7947,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 7947,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 1,
+      "xfailed": 0
+    }
+  },
+  "TB3": {
+    "trace": "4690ddec412ccec005941bc181a1e85f5bd71232622610e56b0a6952bdda2570",
+    "expected": 7947,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 7947,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 1,
+      "xfailed": 0
+    }
+  },
+  "PA3": {
+    "trace": "6bea736ee6b78364018078115a95448d98cbc50cdfe9f0bed6361269a4c80ece",
+    "expected": 713,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 713,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 3,
+      "xfailed": 2
+    }
+  },
+  "PB3": {
+    "trace": "0c71d3e7180dd6259989ed37f877d1076f17e42dfbc2a265224dda53899aed11",
+    "expected": 713,
+    "ok": true,
+    "combined": {
+      "exit": 0,
+      "passed": 713,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 3,
+      "xfailed": 2
+    }
+  }
+}

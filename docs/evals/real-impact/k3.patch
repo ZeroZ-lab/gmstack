@@ -1,0 +1,23 @@
+diff --git a/skills/tdd/SKILL.md b/skills/tdd/SKILL.md
+index ed46e8c..ebc232b 100644
+--- a/skills/tdd/SKILL.md
++++ b/skills/tdd/SKILL.md
+@@ -12,13 +12,15 @@ Use TDD for behavior changes except disposable prototypes, generated code, pure
+ List public seams (API, CLI, HTTP, UI) and what each catches and misses. Share up front or report if the user is away. Prioritize critical paths and tricky logic. Choose the narrowest seam exercising the real call path.
+
+ Before writing assertions, separate what callers guarantee from what the implementation must check. Trace each expected result or rejection to the request, public contract or an established compatibility requirement. Probe unspecified behavior separately and report material gaps. Never change production code just to satisfy an invented expectation.
+
+-Before a shared fix, find an existing independent consumer that bypasses the main entry point, especially a custom extension in tests. Read its call site. Replay that usage in the reported failure mode as well as its usual mode. Keep the caller unchanged. Repeat after the fix or name the gap.
++For shared behavior choose the applicable probes before editing. Keep one discriminating public assertion per independent risk.
+
+-For resource bugs also try abandoning an adapter itself early with an ordinary input. A new wrapper can create its own cleanup obligation even when the underlying object needs none. Separate owned resources from caller responsibilities.
++- **Bypass.** Read an existing caller outside the main entry point, including custom extensions in tests. Replay its unchanged usage under the failing runtime and its normal one. For lifetimes try abandoning the adapter itself early with an ordinary input. Avoid introducing a cleanup obligation. Distinguish owned resources from borrowed inputs.
++- **Compatibility.** Run the closest working sibling with the same input type. Capture the final public output in the default and fallback paths, including missing type information where supported. Preserve each consumer's established behavior even when a shared representation changes. Use its existing conversion path.
++- **Multiple modes.** A common example cannot distinguish differing rules. Include an example recognized only by each mode. Check which result changes and which stays identical at the destination.
+
+-Protect each distinct path with the smallest public example that would fail on its isolated regression. First confirm the unchanged counterpart works. Keep unrelated failures and undefined inputs in separate diagnostic probes without turning them into new requirements.
++Repeat after the fix or name the gap. Keep unrelated discoveries in separate probes without inventing requirements.
+
+ If a reliable test is impractical, explain why and state the risk before editing. Retain the closest executable check, run it before and after, and explain any missing red evidence.
+
+ ## The loop

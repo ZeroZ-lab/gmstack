@@ -1,0 +1,102 @@
+{
+  "archive": "df045aa8c7c19a5e761d1af6b9a94b0448da754f137ca3267d828f10d56b3f75",
+  "revision": "280f1c607da16b42fc47f7b5bd61a77b6860d257",
+  "suite": "118e99ee309e9ec44c9cde531476c89070c350e212c2b28a5c82cdb2be550d22",
+  "settings": {
+    "cli": "codex-cli 0.180.0-alpha.5.1",
+    "model": "gpt-6.3-astra",
+    "node": "v24.24.0",
+    "plugin": "8589c40e07d1f1f3108dfaca43e450a8ac8c202b7cfc128b01473cf29c4d446d",
+    "rules": "235d01f5307065df30a00ab77369512528bb19facd81dc480c15a98d97062dd3",
+    "suite": "320ad69608ead521f6dfdc6e01cf8e86e8752530a973ac925067e4ee821f4598"
+  },
+  "candidatePlugin": "179ff0d27bc218b20dd1c47f1b73cf9fc682c68af8d676d94bb20500f47e7160",
+  "rows": {
+    "Q1A": {
+      "score": 10,
+      "eligible": true,
+      "rubric": "1111111111",
+      "trace": "20ccdab453fdf241afc04cbbcc46bc29455765370b2232783ae3e60d6fe35746",
+      "fixture": "14e81968b5c35a6044dc3e40c3facf03612027242b85faceb2997b9de56422d0",
+      "uncached": 28944,
+      "output": 5470
+    },
+    "Q1B": {
+      "score": 10,
+      "eligible": true,
+      "rubric": "1111111111",
+      "trace": "e7146104b2b213597e7964596aa9a66d956388457bcf024b05c7af671a3d5e99",
+      "fixture": "14e81968b5c35a6044dc3e40c3facf03612027242b85faceb2997b9de56422d0",
+      "uncached": 26781,
+      "output": 4771
+    },
+    "Q1K": {
+      "score": 10,
+      "eligible": true,
+      "rubric": "1111111111",
+      "trace": "9f4396c85303b92f8f4bd5e0810087ca2b40a6475c31d10bacd610fddcf16854",
+      "fixture": "14e81968b5c35a6044dc3e40c3facf03612027242b85faceb2997b9de56422d0",
+      "uncached": 31493,
+      "output": 5272
+    },
+    "Q2A": {
+      "score": 10,
+      "eligible": true,
+      "rubric": "1111111111",
+      "trace": "a5301f55ee4ce094da6853d2cdd52db0248611b8a839db31ec570e7e232f7bf7",
+      "fixture": "14e81968b5c35a6044dc3e40c3facf03612027242b85faceb2997b9de56422d0",
+      "uncached": 30935,
+      "output": 5080
+    },
+    "Q2B": {
+      "score": 10,
+      "eligible": true,
+      "rubric": "1111111111",
+      "trace": "986e7f9a02d45a55117b0e1962c69181b39b5458cac6b3a785a0c478d7918cc0",
+      "fixture": "14e81968b5c35a6044dc3e40c3facf03612027242b85faceb2997b9de56422d0",
+      "uncached": 25887,
+      "output": 3986
+    },
+    "Q2K": {
+      "score": 10,
+      "eligible": true,
+      "rubric": "1111111111",
+      "trace": "9d55f2a23e58f7f37dda9645fc6c8616faff23e2cb2e5c03738d148faa3510d4",
+      "fixture": "14e81968b5c35a6044dc3e40c3facf03612027242b85faceb2997b9de56422d0",
+      "uncached": 30444,
+      "output": 4571
+    },
+    "Q3A": {
+      "score": 10,
+      "eligible": true,
+      "rubric": "1111111111",
+      "trace": "f3132888f99948566dd8c1c38d2c2ed2fcc8b97719b226a6e110e5a1539dce58",
+      "fixture": "14e81968b5c35a6044dc3e40c3facf03612027242b85faceb2997b9de56422d0",
+      "uncached": 25723,
+      "output": 5648
+    },
+    "Q3B": {
+      "score": 10,
+      "eligible": true,
+      "rubric": "1111111111",
+      "trace": "794080cffc7f4c43c6d86c743678c2c14d7ea59fc8bb691c674163a58266982f",
+      "fixture": "14e81968b5c35a6044dc3e40c3facf03612027242b85faceb2997b9de56422d0",
+      "uncached": 25817,
+      "output": 5470
+    },
+    "Q3K": {
+      "score": 10,
+      "eligible": true,
+      "rubric": "1111111111",
+      "trace": "46a241600e79139bd4c3940c1c29fd6a6eb378ae91980798ad524076649b640d",
+      "fixture": "14e81968b5c35a6044dc3e40c3facf03612027242b85faceb2997b9de56422d0",
+      "uncached": 29344,
+      "output": 6572
+    }
+  },
+  "totals": {
+    "A": 30,
+    "B": 30,
+    "K": 30
+  }
+}

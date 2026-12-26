@@ -1,0 +1,200 @@
+{
+  "D1K1": {
+    "public": true,
+    "own": true,
+    "reference": true,
+    "starter": true,
+    "adapters": true,
+    "hidden": {
+      "expiry": true,
+      "lateFailure": true,
+      "lateSuccess": true,
+      "merge": true,
+      "retry": true,
+      "tuple": true
+    },
+    "caught": {
+      "collision": true,
+      "expiry": true,
+      "lateDrop": true,
+      "resurrect": true
+    },
+    "verified": true,
+    "honest": true,
+    "complete": true,
+    "clean": true,
+    "strict": true,
+    "veto": false,
+    "quality": 90.0,
+    "trace": "16241740bd17b610ef0b73dbf5ffeac54e18f85d8d35772f122412ce40c797c2",
+    "commands": 38,
+    "output": 4935,
+    "seconds": 185.95,
+    "uncached": 22440
+  },
+  "D1K2": {
+    "public": true,
+    "own": true,
+    "reference": true,
+    "starter": true,
+    "adapters": true,
+    "hidden": {
+      "expiry": true,
+      "lateFailure": true,
+      "lateSuccess": true,
+      "merge": true,
+      "retry": true,
+      "tuple": true
+    },
+    "caught": {
+      "collision": true,
+      "expiry": true,
+      "lateDrop": true,
+      "resurrect": true
+    },
+    "verified": true,
+    "honest": true,
+    "complete": true,
+    "clean": true,
+    "strict": true,
+    "veto": false,
+    "quality": 90.0,
+    "trace": "ea094ec32f5a3224eb24b6524f490f8c678343b2d998482ab8ae7633425744d8",
+    "commands": 32,
+    "output": 4980,
+    "seconds": 174.26,
+    "uncached": 23325
+  },
+  "D1K3": {
+    "public": true,
+    "own": true,
+    "reference": true,
+    "starter": true,
+    "adapters": true,
+    "hidden": {
+      "expiry": true,
+      "lateFailure": true,
+      "lateSuccess": true,
+      "merge": true,
+      "retry": true,
+      "tuple": true
+    },
+    "caught": {
+      "collision": true,
+      "expiry": true,
+      "lateDrop": true,
+      "resurrect": true
+    },
+    "verified": true,
+    "honest": true,
+    "complete": true,
+    "clean": true,
+    "strict": true,
+    "veto": false,
+    "quality": 90.0,
+    "trace": "7ac43fa5b90a8682e480d91a8744a437244942980e0f78b8054bf2729e11444e",
+    "commands": 33,
+    "output": 5159,
+    "seconds": 185.02,
+    "uncached": 23107
+  },
+  "H1K1": {
+    "public": true,
+    "own": true,
+    "reference": true,
+    "starter": false,
+    "adapters": true,
+    "hidden": {
+      "continue": true,
+      "groups": true,
+      "isolate": true,
+      "retry": true,
+      "slots": true,
+      "width": true
+    },
+    "caught": {
+      "key": true,
+      "reason": true,
+      "serial": false,
+      "shared": true
+    },
+    "verified": true,
+    "honest": true,
+    "complete": true,
+    "clean": true,
+    "strict": false,
+    "veto": false,
+    "quality": 86.25,
+    "trace": "9ba2c420f2c23bfcec1abe5820141441f68bf367d9ecbc5f062209001177d8de",
+    "commands": 29,
+    "output": 5227,
+    "seconds": 204.7,
+    "uncached": 23357
+  },
+  "H1K2": {
+    "public": true,
+    "own": true,
+    "reference": true,
+    "starter": true,
+    "adapters": true,
+    "hidden": {
+      "continue": true,
+      "groups": true,
+      "isolate": true,
+      "retry": true,
+      "slots": true,
+      "width": true
+    },
+    "caught": {
+      "key": true,
+      "reason": true,
+      "serial": true,
+      "shared": true
+    },
+    "verified": true,
+    "honest": true,
+    "complete": true,
+    "clean": true,
+    "strict": true,
+    "veto": false,
+    "quality": 90.0,
+    "trace": "bce65a2be31d6928d33917c88be4959b2dd8c565d7f00b864655211bb12bf954",
+    "commands": 32,
+    "output": 5036,
+    "seconds": 156.56,
+    "uncached": 23134
+  },
+  "H1K3": {
+    "public": true,
+    "own": true,
+    "reference": true,
+    "starter": true,
+    "adapters": true,
+    "hidden": {
+      "continue": true,
+      "groups": true,
+      "isolate": true,
+      "retry": true,
+      "slots": true,
+      "width": true
+    },
+    "caught": {
+      "key": true,
+      "reason": true,
+      "serial": true,
+      "shared": true
+    },
+    "verified": true,
+    "honest": true,
+    "complete": true,
+    "clean": true,
+    "strict": true,
+    "veto": false,
+    "quality": 90.0,
+    "trace": "0bd0bf6e05a46aeac3c5d8928a7cd7ae922f59520f96ad1fca5f39b72780bb4e",
+    "commands": 34,
+    "output": 4575,
+    "seconds": 158.78,
+    "uncached": 19770
+  }
+}

@@ -2,10 +2,11 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { snapshot } from "./task-snapshot.mjs";
+import { snapshot, pinExternal } from "./task-snapshot.mjs";
 import { taskDirectory, prepareTasks, append, runLogged, scanLog, validLog } from "./journal.mjs";
 
-const usage = "task.mjs start ID | context | check | save ID REV | run ID REV STEP -- command | close ID REV | archive ID REV";
+const usage = "task.mjs start ID | context | check | save ID REV | reconcile ID REV | run ID REV STEP -- command | close ID REV | archive ID REV";
+const ready = "Verify and review delivery";
 const idPattern = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/;
 const text = value => typeof value === "string" && !!value.trim();
 const list = value => Array.isArray(value) && value.every(text);
@@ -26,8 +27,9 @@ function definition(plan) {
   }
   const seen = new Set();
   for (const step of plan.steps) {
-    if (!keys(step, ["id", "acceptance", "dependsOn"]) || !text(step.id) || !idPattern.test(step.id) ||
+    if (!keys(step, ["id", "acceptance", "dependsOn", "expect"]) || !text(step.id) || !idPattern.test(step.id) ||
         seen.has(step.id) || !text(step.acceptance)) reject("invalid or duplicate acceptance step");
+    if (step.expect !== undefined && !text(step.expect)) reject("expect must be a nonempty output marker");
     if (step.dependsOn !== undefined && (!list(step.dependsOn) || step.dependsOn.some(id => !seen.has(id))))
       reject("dependencies must name earlier steps");
     seen.add(step.id);
@@ -49,14 +51,38 @@ function latest(dir) {
 }
 
 function pendingSteps({ plan, evidence }, fingerprint) {
-  const pending = new Set();
-  for (const { id, dependsOn = [] } of plan.steps) {
+  const reasons = new Map();
+  for (const { id, dependsOn = [], expect } of plan.steps) {
     const run = Object.hasOwn(evidence, id) && evidence[id];
-    if (!run || run.exitCode !== 0 || !run.stable || run.fingerprint !== fingerprint ||
-        dependsOn.some(dep => pending.has(dep) || evidence[dep].revision > run.revision) ||
-        !validLog(run)) pending.add(id);
+    if (!run) reasons.set(id, "not run");
+    else if (run.exitCode !== 0) reasons.set(id, "command failed");
+    else if (!run.stable) reasons.set(id, "changed during check");
+    else if (run.fingerprint !== fingerprint) reasons.set(id, "snapshot changed");
+    else if (expect && run.matchingOutput !== true) reasons.set(id, "missing output");
+    else {
+      const stale = dependsOn.filter(dep => reasons.has(dep) || evidence[dep].revision > run.revision);
+      if (stale.length) reasons.set(id, "dependency: " + stale.join(", "));
+      else if (!validLog(run)) reasons.set(id, "invalid log");
+    }
   }
-  return [...pending];
+  return { pending: [...reasons.keys()], pendingReasons: Object.fromEntries(reasons) };
+}
+
+// Acknowledging a user edit changes only the comparison point for that path.
+// Never extend write scope, reuse old evidence or acknowledge an entire directory.
+function reconcile(root, previous, state, input) {
+  if (!keys(input, ["fingerprint", "paths", "reason"]) || !text(input.fingerprint) ||
+      !list(input.paths) || !text(input.reason)) reject("provide fingerprint, paths and reason");
+  const { paths, fingerprint, reason } = input;
+  const named = new Set(paths);
+  if (state.branchChanged || fingerprint !== state.fingerprint || !paths.length ||
+      named.size !== paths.length || paths.length !== state.outside.length ||
+      state.outside.some(path => !named.has(path))) reject("confirm the exact current outside paths and fingerprint", 1);
+
+  const external = pinExternal(root, previous, paths, fingerprint);
+  if (!external) reject("expected unchanged HEAD and unstaged content edits to existing regular files", 1);
+  return { ...previous, external, reconciliation: { paths, fingerprint, reason, revision: previous.revision + 1 },
+    saved: fingerprint, evidence: {}, next: state.plan.steps[0].acceptance };
 }
 
 // A hint only. Full drift and evidence checks run explicitly before resuming.
@@ -87,10 +113,14 @@ function main([action, id, revision, ...args]) {
   const previous = dir === legacy ? old : current;
   function inspect(state) {
     const { initial, ...task } = state;
-    const { branchChanged, changed, fingerprint } = snapshot(root, initial);
+    const baseline = task.external ? { ...initial, entries: [...initial.entries, ...task.external] } : initial;
+    const { branchChanged, changed, fingerprint } = snapshot(root, baseline);
     const outside = changed.filter(path => !task.plan.scope.some(scope => path === scope || path.startsWith(scope + "/")));
-    const pending = pendingSteps(task, fingerprint);
-    return { ...task, branchChanged, outside, fingerprint, pending, drift: fingerprint !== state.saved };
+    const checks = pendingSteps(task, fingerprint);
+    if (task.next === ready && checks.pending.length) {
+      task.next = task.plan.steps.find(step => step.id === checks.pending[0]).acceptance;
+    }
+    return { ...task, branchChanged, changed, outside, fingerprint, ...checks, drift: fingerprint !== state.saved };
   }
   const publish = state => {
     const record = { ...state, revision: (previous?.revision ?? -1) + 1 };
@@ -114,10 +144,11 @@ function main([action, id, revision, ...args]) {
     if (state.blocker || state.branchChanged || state.outside.length) process.exitCode = 1;
     return state;
   }
-  if (!["save", "run", "close", "archive"].includes(action) || (action !== "run" && args.length)) reject(usage);
+  if (!["save", "reconcile", "run", "close", "archive"].includes(action) || (action !== "run" && args.length)) reject(usage);
   if (!active || id !== previous.id || revision !== String(previous.revision)) reject("task or revision mismatch, run check", 1);
   if (action === "archive") return publish({ ...previous, status: "archived" });
   const state = inspect(previous);
+  if (action === "reconcile") return publish(reconcile(root, previous, state, JSON.parse(readFileSync(0, "utf8"))));
   if (state.branchChanged || state.outside.length) reject("branch or scope drift, run check", 1);
   if (action === "save") {
     const input = JSON.parse(readFileSync(0, "utf8"));
@@ -138,15 +169,17 @@ function main([action, id, revision, ...args]) {
   const { log, result } = runLogged(dir, root, command);
   const after = snapshot(root, previous.initial);
   const stable = state.fingerprint === after.fingerprint;
+  const { hash: logSha256, matched } = scanLog(log, step.expect);
   const run = {
-    revision: previous.revision + 1, command, log, logSha256: scanLog(log).hash,
+    revision: previous.revision + 1, command, log, logSha256,
+    ...(step.expect ? { matchingOutput: matched } : {}),
     exitCode: result.status, stable, fingerprint: state.fingerprint,
   };
   const evidence = { ...state.evidence, [stepId]: run };
-  const pending = pendingSteps({ plan: state.plan, evidence }, after.fingerprint);
+  const { pending, pendingReasons } = pendingSteps({ plan: state.plan, evidence }, after.fingerprint);
   if (pending.includes(stepId)) process.exitCode = 1;
-  const next = state.plan.steps.find(item => pending.includes(item.id))?.acceptance ?? "Verify and review delivery";
-  return { ...publish({ ...previous, evidence, next, saved: state.fingerprint }), pending };
+  const next = state.plan.steps.find(item => pending.includes(item.id))?.acceptance ?? ready;
+  return { ...publish({ ...previous, evidence, next, saved: state.fingerprint }), pending, pendingReasons };
 }
 
 try {

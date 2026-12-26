@@ -1,0 +1,356 @@
+{
+  "limit": 12,
+  "changes": 8,
+  "targets": 22,
+  "totals": {
+    "callers": {
+      "found": 7,
+      "listed": 86,
+      "partial": 7
+    },
+    "both": {
+      "found": 12,
+      "listed": 88,
+      "partial": 7
+    },
+    "symbols": {
+      "found": 9,
+      "listed": 86,
+      "partial": 7
+    },
+    "combined": {
+      "found": 18,
+      "listed": 91,
+      "partial": 7
+    }
+  },
+  "rows": [
+    {
+      "repo": "pallets/flask",
+      "change": "daf1510a4bda652ac2cfca03ec5567b03ddf8bf1",
+      "seed": "src/flask/sansio/app.py",
+      "targets": [
+        "src/flask/sansio/blueprints.py"
+      ],
+      "results": {
+        "callers": {
+          "hits": [
+            "src/flask/sansio/blueprints.py"
+          ],
+          "listed": 12,
+          "partial": true
+        },
+        "both": {
+          "hits": [
+            "src/flask/sansio/blueprints.py"
+          ],
+          "listed": 12,
+          "partial": true
+        },
+        "symbols": {
+          "hits": [
+            "src/flask/sansio/blueprints.py"
+          ],
+          "listed": 12,
+          "partial": true
+        },
+        "combined": {
+          "hits": [
+            "src/flask/sansio/blueprints.py"
+          ],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "pallets/click",
+      "change": "d946074a8fd4bd743dcde12e08e1561f062a2a68",
+      "seed": "src/click/_textwrap.py",
+      "targets": [
+        "src/click/formatting.py"
+      ],
+      "results": {
+        "callers": {
+          "hits": [
+            "src/click/formatting.py"
+          ],
+          "listed": 12,
+          "partial": true
+        },
+        "both": {
+          "hits": [
+            "src/click/formatting.py"
+          ],
+          "listed": 12,
+          "partial": true
+        },
+        "symbols": {
+          "hits": [
+            "src/click/formatting.py"
+          ],
+          "listed": 12,
+          "partial": true
+        },
+        "combined": {
+          "hits": [
+            "src/click/formatting.py"
+          ],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "pallets/jinja",
+      "change": "1655128cfc0e8b598d5b3f361a3983f82098276b",
+      "seed": "src/jinja2/async_utils.py",
+      "targets": [
+        "src/jinja2/compiler.py",
+        "src/jinja2/environment.py"
+      ],
+      "results": {
+        "callers": {
+          "hits": [
+            "src/jinja2/compiler.py",
+            "src/jinja2/environment.py"
+          ],
+          "listed": 12,
+          "partial": true
+        },
+        "both": {
+          "hits": [
+            "src/jinja2/compiler.py",
+            "src/jinja2/environment.py"
+          ],
+          "listed": 12,
+          "partial": true
+        },
+        "symbols": {
+          "hits": [
+            "src/jinja2/compiler.py",
+            "src/jinja2/environment.py"
+          ],
+          "listed": 12,
+          "partial": true
+        },
+        "combined": {
+          "hits": [
+            "src/jinja2/compiler.py",
+            "src/jinja2/environment.py"
+          ],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "django/django",
+      "change": "9e06baf2e4dd17834b5deaf3a3e6ae3bff2fcf26",
+      "seed": "django/http/response.py",
+      "targets": [
+        "django/contrib/auth/backends.py",
+        "django/core/paginator.py",
+        "django/db/models/query.py",
+        "django/shortcuts.py",
+        "django/test/client.py",
+        "django/utils/asyncio.py",
+        "django/utils/text.py"
+      ],
+      "results": {
+        "callers": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        },
+        "both": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        },
+        "symbols": {
+          "hits": [
+            "django/test/client.py"
+          ],
+          "listed": 12,
+          "partial": true
+        },
+        "combined": {
+          "hits": [
+            "django/contrib/auth/backends.py",
+            "django/core/paginator.py",
+            "django/db/models/query.py",
+            "django/shortcuts.py",
+            "django/test/client.py",
+            "django/utils/text.py"
+          ],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "Python-Markdown/markdown",
+      "change": "b97b56cb3d65b46eb976ef69c8718fc8de431b69",
+      "seed": "markdown/extensions/attr_list.py",
+      "targets": [
+        "markdown/extensions/fenced_code.py",
+        "markdown/serializers.py",
+        "markdown/treeprocessors.py"
+      ],
+      "results": {
+        "callers": {
+          "hits": [
+            "markdown/extensions/fenced_code.py"
+          ],
+          "listed": 2,
+          "partial": false
+        },
+        "both": {
+          "hits": [
+            "markdown/extensions/fenced_code.py",
+            "markdown/treeprocessors.py"
+          ],
+          "listed": 4,
+          "partial": false
+        },
+        "symbols": {
+          "hits": [
+            "markdown/extensions/fenced_code.py"
+          ],
+          "listed": 2,
+          "partial": false
+        },
+        "combined": {
+          "hits": [
+            "markdown/extensions/fenced_code.py",
+            "markdown/serializers.py",
+            "markdown/treeprocessors.py"
+          ],
+          "listed": 7,
+          "partial": false
+        }
+      }
+    },
+    {
+      "repo": "python-attrs/attrs",
+      "change": "4b5b295bb815bf845fa3570bf63781a88212db40",
+      "seed": "src/attr/_make.py",
+      "targets": [
+        "src/attr/_compat.py",
+        "src/attr/_next_gen.py",
+        "src/attr/setters.py"
+      ],
+      "results": {
+        "callers": {
+          "hits": [
+            "src/attr/_next_gen.py",
+            "src/attr/setters.py"
+          ],
+          "listed": 12,
+          "partial": true
+        },
+        "both": {
+          "hits": [
+            "src/attr/_compat.py",
+            "src/attr/_next_gen.py",
+            "src/attr/setters.py"
+          ],
+          "listed": 12,
+          "partial": true
+        },
+        "symbols": {
+          "hits": [
+            "src/attr/_next_gen.py",
+            "src/attr/setters.py"
+          ],
+          "listed": 12,
+          "partial": true
+        },
+        "combined": {
+          "hits": [
+            "src/attr/_next_gen.py",
+            "src/attr/setters.py"
+          ],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "tobymao/sqlglot",
+      "change": "3ac233c54cb8db46480f4778b4c7b6fcaab43d40",
+      "seed": "sqlglot/dialects/presto.py",
+      "targets": [
+        "sqlglot/dialects/bigquery.py",
+        "sqlglot/expressions/temporal.py",
+        "sqlglot/generators/presto.py",
+        "sqlglot/parsers/presto.py"
+      ],
+      "results": {
+        "callers": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        },
+        "both": {
+          "hits": [
+            "sqlglot/generators/presto.py",
+            "sqlglot/parsers/presto.py"
+          ],
+          "listed": 12,
+          "partial": true
+        },
+        "symbols": {
+          "hits": [
+            "sqlglot/generators/presto.py"
+          ],
+          "listed": 12,
+          "partial": true
+        },
+        "combined": {
+          "hits": [
+            "sqlglot/generators/presto.py",
+            "sqlglot/parsers/presto.py"
+          ],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "pallets/werkzeug",
+      "change": "9bca0b8eab3bdca5cd67a9a736988ac94eb7fa4f",
+      "seed": "src/werkzeug/routing/matcher.py",
+      "targets": [
+        "src/werkzeug/routing/rules.py"
+      ],
+      "results": {
+        "callers": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        },
+        "both": {
+          "hits": [
+            "src/werkzeug/routing/rules.py"
+          ],
+          "listed": 12,
+          "partial": true
+        },
+        "symbols": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        },
+        "combined": {
+          "hits": [
+            "src/werkzeug/routing/rules.py"
+          ],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    }
+  ]
+}

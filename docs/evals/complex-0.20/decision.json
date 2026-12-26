@@ -1,0 +1,38 @@
+{
+  "dev": {
+    "recovered": [
+      "D3"
+    ],
+    "blocked": [],
+    "newKills": [
+      "D3.line",
+      "D3.negativeZero",
+      "D3.ties",
+      "D3.weight"
+    ],
+    "lostKills": [],
+    "qualityDelta": 15.0
+  },
+  "hold": {
+    "recovered": [],
+    "blocked": [],
+    "newKills": [],
+    "lostKills": [],
+    "qualityDelta": 0.0
+  },
+  "repeat": {
+    "recovered": [
+      "D3"
+    ],
+    "blocked": [],
+    "newKills": [
+      "D3.line",
+      "D3.negativeZero",
+      "D3.ties",
+      "D3.weight"
+    ],
+    "lostKills": [],
+    "qualityDelta": 15.0
+  },
+  "accepted": true
+}

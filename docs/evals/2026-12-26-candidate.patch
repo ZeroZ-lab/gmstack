@@ -1,0 +1,42 @@
+diff --git a/skills/gm/SKILL.md b/skills/gm/SKILL.md
+index afe84be..7e485cc 100644
+--- a/skills/gm/SKILL.md
++++ b/skills/gm/SKILL.md
+@@ -10,7 +10,7 @@ description: Route software work to a gmstack playbook for changes, investigatio
+ - Answer general questions directly. Cite the declaration for single-source lookups. Edit and verify directly only for fully specified one-liners without bugs, behavior or contract changes, or planning requests.
+ - Design alone → [plan](../plan/SKILL.md) and stop. With implementation, plan inside the delivery playbook even if the user names `plan`.
+ - New behavior → feature, broken → bug-fix (reproduce), unchanged → refactor. Diagnosis only → investigation, diff assessment → review (both read-only). Other or unclear → [index](references/playbook-index.md).
+-- At repo root run `node <gm directory>/scripts/check-playbooks.mjs` once. Add `--start <name>` only for clear bundled matches without native Skill/Read tools.
++- At repo root run `node <gm directory>/scripts/check-playbooks.mjs` once. Add `--start <name>` only for clear bundled matches without native Skill/Read tools. For delivery, batch UTC start, status, tracked paths relevant to the task and principles with that call. Keep the workflow exit status.
+ - Listing → consider standalone matches first, then rerun alone with `--show <selected-name>`. Errors → report every `problem:` and use bundled files only. Read the chosen bundled file if absent from output. No match → [default loop](#default-loop).
+ - Read the entire workflow and appended rules once before investigation. Feature discovery allows only one `rg -l` path listing beforehand.
+ - Without root CHECKLIST.md, gate stops at `not releasable: no CHECKLIST.md`, progress at `not onboarded`. Init creates it. Otherwise announce ungated mode once, skip only inapplicable checklist work and use project checks if verify is absent.
+diff --git a/skills/gm/playbooks/feature.md b/skills/gm/playbooks/feature.md
+index 82cdc37..c318ffa 100644
+--- a/skills/gm/playbooks/feature.md
++++ b/skills/gm/playbooks/feature.md
+@@ -6,7 +6,7 @@
+
+ Use one row per criterion from step 2 through handoff. Keep the expected result, test and separate real-entry evidence together. Reference it in the plan and report. Preserve every required artifact.
+
+-Step 3: use known paths or git grep -l. Before direct reads, batch definitions, callers, config and tests by symbol or range with `node <gm directory>/scripts/source.mjs --ids -s name file other:10-30` (substitute real inputs). On shell hosts use `feature-context.mjs` instead of `source.mjs` for the first batch. It runs the same reader and supplies plan, TDD and good-test rules for steps 4–5. Apply in order. Native hosts invoke skills normally.
++Step 3: use known paths or git grep -l. Before direct reads, batch definitions, callers, config and tests. Shell hosts run `node <gm directory>/scripts/feature-context.mjs --ids -s name,caller -C 6 file test other:10-30` for source plus plan, TDD and good-test rules. Apply in order. Native hosts invoke skills and use source.mjs instead. For compact work with short files, use known identifiers with wider context (-C 40 --max-bytes 12000). Bare files require -s identifiers, never regex or phrases. Use numeric ranges only with known line counts.
+
+ Reuse visible blocks. For gaps run source.mjs alone. Add `--seen ID` per overlapping block still visible. Changed content prints again. Missing tools, nonzero exits (including omitted ranges) or truncated output mean incomplete context. Narrow the request or record the gap and impact before a direct read. Read missing rules from originals.
+
+diff --git a/skills/gm/references/delivery.md b/skills/gm/references/delivery.md
+index 5e365a2..b9a089d 100644
+--- a/skills/gm/references/delivery.md
++++ b/skills/gm/references/delivery.md
+@@ -4,7 +4,10 @@
+
+ Start [field observations](#field-observations) at intake. Follow [gm execution](../SKILL.md#execution), including extensions and pilot checks, in step order.
+
+-- On shell hosts read missing `deslop` and `verify` rules together with the diff. Reuse visible rules, apply each at its step and refresh the diff after edits. Run verification alone.
++For a clear local change with one verification entry, no extensions, pilot, checklist, plan-document trigger or unresolved risk, use compact execution. Switch back to full execution immediately if uncertain or scope grows. Keep every step and evidence requirement.
++
++- Compact: track IDs silently. Batch targeted caller, implementation and test reads with missing skill rules by phase. Keep one short executable example per behavior. Use the public regression test itself as the repeatable probe where it exercises the exact interface. Run it separately at each required checkpoint. Avoid parallel ad hoc harnesses and duplicate narration.
++- On shell hosts read missing `deslop` and `verify` rules alongside status, staged and unstaged diffs, new in-scope files, diff checks and snapshot IDs in one read batch. Reuse visible rules, apply each at its step and refresh the diff after edits. Run verification alone.
+ - Finish docs and checklist before cleanup. Pin the cleaned snapshot before `deslop` runs full `verify`. Decide reuse at final verification. Keep TDD, baseline, behavioral acceptance and independent review separate.
+ - Combine the gm delivery record, playbook Report fields and skill outputs once. Include review findings and disposition, timing and Count even if unchanged. Cite existing evidence by path and section. Save the rest in an authorized task log or new private report outside the worktree. Never overwrite, stage or expose secrets.
+ - By default link the record in four short lines covering outcome, checks, independent verdict, blockers and uncertainties. Keep tables and timing there. Always disclose failures, skips and required decisions. Give full details inline on request or without an accessible record. Missing evidence never passes.

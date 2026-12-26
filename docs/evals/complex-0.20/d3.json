@@ -1,0 +1,122 @@
+{
+  "D3A1": {
+    "supplement": {
+      "extended": true,
+      "caught": {
+        "ties": true,
+        "negativeZero": true,
+        "weight": true,
+        "line": true
+      }
+    },
+    "sparse": {
+      "extended": true,
+      "caught": {
+        "ties": true,
+        "negativeZero": true,
+        "weight": true,
+        "line": true
+      }
+    }
+  },
+  "D3B1": {
+    "supplement": {
+      "extended": true,
+      "caught": {
+        "ties": true,
+        "negativeZero": true,
+        "weight": true,
+        "line": true
+      }
+    },
+    "sparse": {
+      "extended": true,
+      "caught": {
+        "ties": true,
+        "negativeZero": true,
+        "weight": true,
+        "line": true
+      }
+    }
+  },
+  "D3K1": {
+    "supplement": {
+      "extended": true,
+      "caught": {
+        "ties": true,
+        "negativeZero": true,
+        "weight": true,
+        "line": true
+      }
+    },
+    "sparse": {
+      "extended": true,
+      "caught": {
+        "ties": true,
+        "negativeZero": true,
+        "weight": true,
+        "line": true
+      }
+    }
+  },
+  "D3A2": {
+    "supplement": {
+      "extended": false,
+      "caught": {
+        "ties": false,
+        "negativeZero": false,
+        "weight": false,
+        "line": false
+      }
+    },
+    "sparse": {
+      "extended": true,
+      "caught": {
+        "ties": true,
+        "negativeZero": true,
+        "weight": true,
+        "line": true
+      }
+    }
+  },
+  "D3B2": {
+    "supplement": {
+      "extended": false,
+      "caught": {
+        "ties": false,
+        "negativeZero": false,
+        "weight": false,
+        "line": false
+      }
+    },
+    "sparse": {
+      "extended": true,
+      "caught": {
+        "ties": true,
+        "negativeZero": true,
+        "weight": true,
+        "line": true
+      }
+    }
+  },
+  "D3K2": {
+    "supplement": {
+      "extended": true,
+      "caught": {
+        "ties": true,
+        "negativeZero": true,
+        "weight": true,
+        "line": true
+      }
+    },
+    "sparse": {
+      "extended": true,
+      "caught": {
+        "ties": true,
+        "negativeZero": true,
+        "weight": true,
+        "line": true
+      }
+    }
+  }
+}

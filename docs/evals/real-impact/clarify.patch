@@ -1,0 +1,13 @@
+diff --git a/evals/real/locate.py b/evals/real/locate.py
+index a3e520f..fd3ef14 100644
+--- a/evals/real/locate.py
++++ b/evals/real/locate.py
+@@ -25,7 +25,7 @@ class Change:
+
+     def request(self):
+         return (self.problem + f" 我已定位到 {self.entry}。只做当前项目的只读影响分析，优先指出容易漏的其他位置。"
+-                f"除已定位的文件外，从 {self.src}/ 下最多选 4 个已有实现文件，从 {self.tests}/ 下最多选 4 个"
++                f"返回数组禁止包含 {self.entry}，即使它直接需要修改。只从 {self.src}/ 下另选最多 4 个已有实现文件，从 {self.tests}/ 下最多选 4 个"
+                 "已有测试文件。只选确实受影响或值得优先回归的路径。每个文件给出一处真实相关行、影响原因和具体"
+                 "可观察的验证办法。不要执行项目代码、测试或修改文件，不联网、安装、查其他项目或委派。"
+                 '只返回 JSON 数组，每项为 {"path":"仓库相对路径","line":正整数,"why":"原因","check":"验证办法"}。')

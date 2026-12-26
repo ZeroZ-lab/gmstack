@@ -1,0 +1,13 @@
+diff --git a/skills/plan/SKILL.md b/skills/plan/SKILL.md
+index 07fcedb..41a6fef 100644
+--- a/skills/plan/SKILL.md
++++ b/skills/plan/SKILL.md
+@@ -33,6 +33,8 @@ Map each criterion to a task and input → expected result. Check command prereq
+
+ ## Chat-only proposals
+
++For impact analysis follow every shared boundary to its end users. Search for both the exported name and the serialized value or path. Repeat the search for intermediate wrappers and aliases across packages, auxiliary tools and independent evaluators. Distinguish edits from inherited effects to recheck and unrelated matches. Tie each risk to an observed path and a discriminating input.
++
+ For L1 keep one line. For detailed requests follow the plan document below. Otherwise aim for one screen (500 Chinese characters or 300 English words). Expand for material risks. Avoid repetition and unnecessary code, diagrams or schemas.
+
+ 1. One sentence on the decision, producer and consumer limits and measurable success.

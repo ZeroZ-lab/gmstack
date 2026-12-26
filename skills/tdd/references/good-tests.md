@@ -56,4 +56,6 @@ Inject dependencies. Prefer one function per external operation (`api.getUser`, 
 
 ## Coverage of a slice
 
-Cover success, failure, empty, one, many, boundary values, invalid input and reasonable user cases omitted by the spec.
+Cover success, failure, empty, one, many, exact boundaries and required invalid-input handling. Keep the other preconditions valid when isolating a failure. Check the first observable consequence, including side effects.
+
+For each risky rule, name a plausible defect the test must catch and a different valid implementation it must accept. If two outcomes are allowed, assert the shared guarantee. Preserve exact checks wherever the contract fixes the result.

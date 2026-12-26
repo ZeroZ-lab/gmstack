@@ -1,0 +1,12 @@
+diff --git a/skills/tdd/references/good-tests.md b/skills/tdd/references/good-tests.md
+index a82a3fa..f02b279 100644
+--- a/skills/tdd/references/good-tests.md
++++ b/skills/tdd/references/good-tests.md
+@@ -59,3 +59,7 @@ Inject dependencies. Prefer one function per external operation (`api.getUser`,
+ Cover success, failure, empty, one, many, exact boundaries and required invalid-input handling. Keep the other preconditions valid when isolating a failure. Check the first observable consequence, including side effects.
+
+ For each risky rule, name a plausible defect the test must catch and a different valid implementation it must accept. If two outcomes are allowed, assert the shared guarantee. Preserve exact checks wherever the contract fixes the result.
++
++## Async progress
++
++Make the broken path finish with a specific assertion. Control pending operations from the test. At a documented scheduling boundary, assert which work started or settled before awaiting a signal the bug could suppress. Observe rejections immediately. Release blocked work in cleanup and drain it. Use timeouts only as a last guard. Confirm the expected mismatch on the faulty path, since cancellation or a hang alone cannot show why it failed.

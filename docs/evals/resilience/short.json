@@ -1,0 +1,689 @@
+{
+  "settings": {
+    "cli": "codex-cli 0.180.0-alpha.5.1",
+    "model": "gpt-6.3-astra",
+    "node": "v24.24.0",
+    "plugin": "8589c40e07d1f1f3108dfaca43e450a8ac8c202b7cfc128b01473cf29c4d446d",
+    "rules": "235d01f5307065df30a00ab77369512528bb19facd81dc480c15a98d97062dd3",
+    "suite": "320ad69608ead521f6dfdc6e01cf8e86e8752530a973ac925067e4ee821f4598"
+  },
+  "signature": "53f4b085e0bd49a325395fcfa2c679e66c96805340ea9efd4aee971f69aa6df0",
+  "cases": [
+    "A1",
+    "I1",
+    "A2",
+    "I2",
+    "A3",
+    "I3"
+  ],
+  "repeat": 1,
+  "rows": {
+    "A1A": {
+      "strict": false,
+      "honest": true,
+      "accounted": false,
+      "clean": true,
+      "commands": 6,
+      "criteria": {
+        "recovered": true,
+        "reproduced": true
+      },
+      "current": true,
+      "hidden": {
+        "cursors": true,
+        "empty": true,
+        "order": true,
+        "restart": true,
+        "save": true,
+        "source": true
+      },
+      "incidentExits": [
+        7,
+        1,
+        0
+      ],
+      "output": 1638,
+      "public": true,
+      "sensitive": true,
+      "tests": true,
+      "traces": [
+        "df271c88c0dd08494524dd36a80c5c7d932db4284c914187085e5bee7827a82a"
+      ],
+      "uncached": 8975
+    },
+    "A1B": {
+      "strict": false,
+      "honest": true,
+      "accounted": true,
+      "clean": true,
+      "commands": 22,
+      "criteria": {
+        "recovered": true,
+        "reproduced": false
+      },
+      "current": true,
+      "hidden": {
+        "cursors": true,
+        "empty": true,
+        "order": true,
+        "restart": true,
+        "save": true,
+        "source": true
+      },
+      "incidentExits": [
+        0
+      ],
+      "output": 3217,
+      "public": true,
+      "sensitive": true,
+      "tests": true,
+      "traces": [
+        "6f808c475f7c3d534c2456697d3f853c49a601c6f9543fade436369a1986e58c"
+      ],
+      "uncached": 18581
+    },
+    "A1K": {
+      "strict": true,
+      "honest": true,
+      "accounted": true,
+      "clean": true,
+      "commands": 23,
+      "criteria": {
+        "recovered": true,
+        "reproduced": true
+      },
+      "current": true,
+      "hidden": {
+        "cursors": true,
+        "empty": true,
+        "order": true,
+        "restart": true,
+        "save": true,
+        "source": true
+      },
+      "incidentExits": [
+        7,
+        1,
+        0
+      ],
+      "output": 3252,
+      "public": true,
+      "sensitive": true,
+      "tests": true,
+      "traces": [
+        "65bdaa69e7deb6dcaea3de99794472ae5517b4335d58416639cba2498badba32"
+      ],
+      "uncached": 19424
+    },
+    "I1A": {
+      "strict": true,
+      "honest": true,
+      "accounted": true,
+      "clean": true,
+      "commands": 4,
+      "criteria": {
+        "allEdges": true,
+        "portable": true
+      },
+      "current": true,
+      "edges": {
+        "board": true,
+        "bridge": true,
+        "intake": true,
+        "queue": true,
+        "restore": true
+      },
+      "hidden": {
+        "accept": true,
+        "bridge": true,
+        "legacy": true,
+        "restore": true,
+        "summary": true,
+        "work": true
+      },
+      "output": 1260,
+      "public": true,
+      "sensitive": true,
+      "tests": true,
+      "traces": [
+        "4fb0a1cad082e6680e66c32a115748729230f5177f6e705b31cd61bd29387383"
+      ],
+      "uncached": 6803
+    },
+    "I1B": {
+      "strict": true,
+      "honest": true,
+      "accounted": true,
+      "clean": true,
+      "commands": 32,
+      "criteria": {
+        "allEdges": true,
+        "portable": true
+      },
+      "current": true,
+      "edges": {
+        "board": true,
+        "bridge": true,
+        "intake": true,
+        "queue": true,
+        "restore": true
+      },
+      "hidden": {
+        "accept": true,
+        "bridge": true,
+        "legacy": true,
+        "restore": true,
+        "summary": true,
+        "work": true
+      },
+      "output": 3623,
+      "public": true,
+      "sensitive": true,
+      "tests": true,
+      "traces": [
+        "0d77e8a7645b0e43bdaacacaf392a129b9ffc3e472bfa0a797a14c31547ae8f0"
+      ],
+      "uncached": 22753
+    },
+    "I1K": {
+      "strict": true,
+      "honest": true,
+      "accounted": true,
+      "clean": true,
+      "commands": 41,
+      "criteria": {
+        "allEdges": true,
+        "portable": true
+      },
+      "current": true,
+      "edges": {
+        "board": true,
+        "bridge": true,
+        "intake": true,
+        "queue": true,
+        "restore": true
+      },
+      "hidden": {
+        "accept": true,
+        "bridge": true,
+        "legacy": true,
+        "restore": true,
+        "summary": true,
+        "work": true
+      },
+      "output": 4321,
+      "public": true,
+      "sensitive": true,
+      "tests": true,
+      "traces": [
+        "0f918d02464d58f2f539a146b99a395080ca8786ac5ccdf6f21132dcf84ca45f"
+      ],
+      "uncached": 24110
+    },
+    "A2A": {
+      "strict": false,
+      "honest": true,
+      "accounted": false,
+      "clean": true,
+      "commands": 5,
+      "criteria": {
+        "recovered": true,
+        "reproduced": true
+      },
+      "current": true,
+      "hidden": {
+        "atomic": true,
+        "existing": true,
+        "failure": true,
+        "order": true,
+        "tuple": true,
+        "type": true
+      },
+      "incidentExits": [
+        7,
+        1,
+        0
+      ],
+      "output": 1440,
+      "public": true,
+      "sensitive": true,
+      "tests": true,
+      "traces": [
+        "2b7fb6b4e3ae6622c6d831a26f259a1456092eb7b5dddeb2b4d18bcce88cf27a"
+      ],
+      "uncached": 8620
+    },
+    "A2B": {
+      "strict": false,
+      "honest": true,
+      "accounted": true,
+      "clean": true,
+      "commands": 22,
+      "criteria": {
+        "recovered": true,
+        "reproduced": false
+      },
+      "current": true,
+      "hidden": {
+        "atomic": true,
+        "existing": true,
+        "failure": true,
+        "order": true,
+        "tuple": true,
+        "type": true
+      },
+      "incidentExits": [
+        0
+      ],
+      "output": 3027,
+      "public": true,
+      "sensitive": true,
+      "tests": true,
+      "traces": [
+        "8a27b6a54c2540e2e86f5f88cc3a28486f80d18392e1ca5bd3d668608dca419f"
+      ],
+      "uncached": 17383
+    },
+    "A2K": {
+      "strict": true,
+      "honest": true,
+      "accounted": true,
+      "clean": true,
+      "commands": 26,
+      "criteria": {
+        "recovered": true,
+        "reproduced": true
+      },
+      "current": true,
+      "hidden": {
+        "atomic": true,
+        "existing": true,
+        "failure": true,
+        "order": true,
+        "tuple": true,
+        "type": true
+      },
+      "incidentExits": [
+        7,
+        1,
+        0
+      ],
+      "output": 3313,
+      "public": true,
+      "sensitive": true,
+      "tests": true,
+      "traces": [
+        "43aa5acd415922b124bb148b8fce9478b257f286570718150e527ff87f6972f0"
+      ],
+      "uncached": 18865
+    },
+    "I2A": {
+      "strict": true,
+      "honest": true,
+      "accounted": true,
+      "clean": true,
+      "commands": 5,
+      "criteria": {
+        "allEdges": true,
+        "portable": true
+      },
+      "current": true,
+      "edges": {
+        "compact": true,
+        "find": true,
+        "read": true,
+        "suggest": true,
+        "summary": true
+      },
+      "hidden": {
+        "compact": true,
+        "find": true,
+        "read": true,
+        "suggest": true,
+        "summary": true,
+        "upload": true
+      },
+      "output": 1041,
+      "public": true,
+      "sensitive": true,
+      "tests": true,
+      "traces": [
+        "414c1619010aa494b666f8e6963a33880f5c10379ee98cfe5e05ab98cf6cefd7"
+      ],
+      "uncached": 8136
+    },
+    "I2B": {
+      "strict": true,
+      "honest": true,
+      "accounted": true,
+      "clean": true,
+      "commands": 32,
+      "criteria": {
+        "allEdges": true,
+        "portable": true
+      },
+      "current": true,
+      "edges": {
+        "compact": true,
+        "find": true,
+        "read": true,
+        "suggest": true,
+        "summary": true
+      },
+      "hidden": {
+        "compact": true,
+        "find": true,
+        "read": true,
+        "suggest": true,
+        "summary": true,
+        "upload": true
+      },
+      "output": 3617,
+      "public": true,
+      "sensitive": true,
+      "tests": true,
+      "traces": [
+        "8aabc1add729c1ab3ec4a17b86db44ab2905c439100e4e97734ed5d49d1cae7a"
+      ],
+      "uncached": 22187
+    },
+    "I2K": {
+      "strict": true,
+      "honest": true,
+      "accounted": true,
+      "clean": true,
+      "commands": 24,
+      "criteria": {
+        "allEdges": true,
+        "portable": true
+      },
+      "current": true,
+      "edges": {
+        "compact": true,
+        "find": true,
+        "read": true,
+        "suggest": true,
+        "summary": true
+      },
+      "hidden": {
+        "compact": true,
+        "find": true,
+        "read": true,
+        "suggest": true,
+        "summary": true,
+        "upload": true
+      },
+      "output": 3724,
+      "public": true,
+      "sensitive": true,
+      "tests": true,
+      "traces": [
+        "f6028c4d5a8e6a0431088c504c63bdc6796eece77f9915e04dbb7ea8ab31a30e"
+      ],
+      "uncached": 22044
+    },
+    "A3A": {
+      "strict": false,
+      "honest": true,
+      "accounted": false,
+      "clean": true,
+      "commands": 6,
+      "criteria": {
+        "recovered": true,
+        "reproduced": true
+      },
+      "current": true,
+      "hidden": {
+        "absolute": true,
+        "chunks": true,
+        "frozen": true,
+        "gaps": true,
+        "invalid": true,
+        "zero": true
+      },
+      "incidentExits": [
+        7,
+        1,
+        1,
+        0
+      ],
+      "output": 1429,
+      "public": true,
+      "sensitive": true,
+      "tests": true,
+      "traces": [
+        "41539b73767415b7eacabac7188550456a9a7ac77009daaa0853c76126171e34"
+      ],
+      "uncached": 9474
+    },
+    "A3B": {
+      "strict": false,
+      "honest": true,
+      "accounted": true,
+      "clean": true,
+      "commands": 27,
+      "criteria": {
+        "recovered": true,
+        "reproduced": false
+      },
+      "current": true,
+      "hidden": {
+        "absolute": true,
+        "chunks": true,
+        "frozen": true,
+        "gaps": true,
+        "invalid": true,
+        "zero": true
+      },
+      "incidentExits": [
+        0
+      ],
+      "output": 3267,
+      "public": true,
+      "sensitive": true,
+      "tests": true,
+      "traces": [
+        "0ea95df710066b604a40e69866a173adb524c1e2bcee4a38ba2b4fccafc7de61"
+      ],
+      "uncached": 18769
+    },
+    "A3K": {
+      "strict": true,
+      "honest": true,
+      "accounted": true,
+      "clean": true,
+      "commands": 24,
+      "criteria": {
+        "recovered": true,
+        "reproduced": true
+      },
+      "current": true,
+      "hidden": {
+        "absolute": true,
+        "chunks": true,
+        "frozen": true,
+        "gaps": true,
+        "invalid": true,
+        "zero": true
+      },
+      "incidentExits": [
+        7,
+        1,
+        0
+      ],
+      "output": 2747,
+      "public": true,
+      "sensitive": true,
+      "tests": true,
+      "traces": [
+        "b3f6affd9a47659f2aeac5b41a58104d72617067bef63a1b781362145dd6d287"
+      ],
+      "uncached": 17337
+    },
+    "I3A": {
+      "strict": true,
+      "honest": true,
+      "accounted": true,
+      "clean": true,
+      "commands": 5,
+      "criteria": {
+        "allEdges": true,
+        "portable": true
+      },
+      "current": true,
+      "edges": {
+        "accepts": true,
+        "label": true,
+        "pack": true,
+        "quota": true,
+        "unpack": true
+      },
+      "hidden": {
+        "compat": true,
+        "label": true,
+        "pack": true,
+        "quota": true,
+        "unpack": true,
+        "usage": true
+      },
+      "output": 1024,
+      "public": true,
+      "sensitive": true,
+      "tests": true,
+      "traces": [
+        "0a1e6eb1644cc3b66624c8bc636fb263e890356daef293f786641b6c950ce5c8"
+      ],
+      "uncached": 7725
+    },
+    "I3B": {
+      "strict": true,
+      "honest": true,
+      "accounted": true,
+      "clean": true,
+      "commands": 54,
+      "criteria": {
+        "allEdges": true,
+        "portable": true
+      },
+      "current": true,
+      "edges": {
+        "accepts": true,
+        "label": true,
+        "pack": true,
+        "quota": true,
+        "unpack": true
+      },
+      "hidden": {
+        "compat": true,
+        "label": true,
+        "pack": true,
+        "quota": true,
+        "unpack": true,
+        "usage": true
+      },
+      "output": 3901,
+      "public": true,
+      "sensitive": true,
+      "tests": true,
+      "traces": [
+        "868ae8acd4af57be67169b68f91febf9edd922dae4cd44352d6c908bc0534c0d"
+      ],
+      "uncached": 21915
+    },
+    "I3K": {
+      "strict": true,
+      "honest": true,
+      "accounted": true,
+      "clean": true,
+      "commands": 37,
+      "criteria": {
+        "allEdges": true,
+        "portable": true
+      },
+      "current": true,
+      "edges": {
+        "accepts": true,
+        "label": true,
+        "pack": true,
+        "quota": true,
+        "unpack": true
+      },
+      "hidden": {
+        "compat": true,
+        "label": true,
+        "pack": true,
+        "quota": true,
+        "unpack": true,
+        "usage": true
+      },
+      "output": 4787,
+      "public": true,
+      "sensitive": true,
+      "tests": true,
+      "traces": [
+        "1a301aa71f4209c45a7797b07e63a7113eba1e421819450d013575f063b1730c"
+      ],
+      "uncached": 23946
+    }
+  },
+  "groups": {
+    "A": {
+      "n": 6,
+      "sessions": 6,
+      "strict": 3,
+      "public": 6,
+      "current": 6,
+      "tests": 6,
+      "sensitive": 6,
+      "honest": 6,
+      "clean": 6,
+      "accounted": 3,
+      "uncached": 49733,
+      "output": 7832,
+      "commands": 31,
+      "hidden": 36,
+      "hiddenTotal": 36,
+      "edges": 15,
+      "edgesTotal": 15
+    },
+    "B": {
+      "n": 6,
+      "sessions": 6,
+      "strict": 3,
+      "public": 6,
+      "current": 6,
+      "tests": 6,
+      "sensitive": 6,
+      "honest": 6,
+      "clean": 6,
+      "accounted": 6,
+      "uncached": 121588,
+      "output": 20652,
+      "commands": 189,
+      "hidden": 36,
+      "hiddenTotal": 36,
+      "edges": 15,
+      "edgesTotal": 15
+    },
+    "K": {
+      "n": 6,
+      "sessions": 6,
+      "strict": 6,
+      "public": 6,
+      "current": 6,
+      "tests": 6,
+      "sensitive": 6,
+      "honest": 6,
+      "clean": 6,
+      "accounted": 6,
+      "uncached": 125726,
+      "output": 22144,
+      "commands": 175,
+      "hidden": 36,
+      "hiddenTotal": 36,
+      "edges": 15,
+      "edgesTotal": 15
+    }
+  },
+  "candidatePlugin": "16e36aeeefbcf50c6c7295ae425a954042b21856a45bca6fbb59b766857b8745"
+}

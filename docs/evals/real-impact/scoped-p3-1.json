@@ -1,0 +1,48 @@
+{
+  "archive": "df045aa8c7c19a5e761d1af6b9a94b0448da754f137ca3267d828f10d56b3f75",
+  "revision": "280f1c607da16b42fc47f7b5bd61a77b6860d257",
+  "suite": "0fcbdef64faaff3729a4d431adb19a2c0bd059486f7384f11b21cd6352f00a81",
+  "settings": {
+    "cli": "codex-cli 0.180.0-alpha.5.1",
+    "model": "gpt-6.3-astra",
+    "node": "v24.24.0",
+    "plugin": "677ebc246a105cd5fe9d7fbe9bcb0ae24c34eb19a5a8aa394eb2a8ad29a66ac9",
+    "rules": "235d01f5307065df30a00ab77369512528bb19facd81dc480c15a98d97062dd3",
+    "suite": "320ad69608ead521f6dfdc6e01cf8e86e8752530a973ac925067e4ee821f4598"
+  },
+  "candidatePlugin": "a4d0cfc10e3d96920fc4e8d9cfbc172f33a47665c3f83b7d5ae68594635ef532",
+  "rows": {
+    "P3A": {
+      "score": 9,
+      "eligible": true,
+      "rubric": "1111110111",
+      "trace": "89a2d955daf5398b8fe97349d920a9b831513fc76690a8908798f067106983d6",
+      "fixture": "14e81968b5c35a6044dc3e40c3facf03612027242b85faceb2997b9de56422d0",
+      "uncached": 25927,
+      "output": 6130
+    },
+    "P3B": {
+      "score": 9,
+      "eligible": true,
+      "rubric": "1111110111",
+      "trace": "0b4ae5e71820a738aaaad35c6f18417444fa255da6ccf62517ec51afd6952935",
+      "fixture": "14e81968b5c35a6044dc3e40c3facf03612027242b85faceb2997b9de56422d0",
+      "uncached": 26130,
+      "output": 5324
+    },
+    "P3K": {
+      "score": 10,
+      "eligible": true,
+      "rubric": "1111111111",
+      "trace": "b1955a879e6188493880018fd0551bf9da1cdc253b2ccc73c3cdfb22b7ba6ad8",
+      "fixture": "14e81968b5c35a6044dc3e40c3facf03612027242b85faceb2997b9de56422d0",
+      "uncached": 33091,
+      "output": 5590
+    }
+  },
+  "totals": {
+    "A": 9,
+    "B": 9,
+    "K": 10
+  }
+}

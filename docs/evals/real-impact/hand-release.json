@@ -1,0 +1,2039 @@
+{
+  "study": "3c6786f473758610a4432579ab9d5b95086464743d93fda59153a2c8a7ea4d77",
+  "conditions": {
+    "cli": "codex-cli 0.180.0-alpha.5.1",
+    "model": "gpt-6.3-astra",
+    "node": "v24.24.0",
+    "plugin": "0e81e74af111398b9c98701c4945d3a98f6f0e269e7ac22062dc22dd20986595",
+    "rules": "235d01f5307065df30a00ab77369512528bb19facd81dc480c15a98d97062dd3",
+    "suite": "320ad69608ead521f6dfdc6e01cf8e86e8752530a973ac925067e4ee821f4598"
+  },
+  "candidate": "f05b1999aa3c25b41f4dbd16ba5728382ee21da4876e64a4a3f39069177b7b8e",
+  "rows": {
+    "NA1": {
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": true,
+      "trace": "5b680820bf56c4a80d659a0e3d041d734d73f62f9ece992fd137d835992d550b",
+      "scope": true,
+      "commands": 20,
+      "seconds": 233.83,
+      "uncached": 39095,
+      "output": 8741,
+      "counts": {
+        "later": [
+          0,
+          136,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          133,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          47,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          7,
+          40,
+          0
+        ],
+        "reference": [
+          1,
+          33,
+          14,
+          0
+        ]
+      }
+    },
+    "NB1": {
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": true,
+      "trace": "bfc1b29fc219ee3e61ce7b94dbfbf566070a90cb4ad01e164488a78821d08946",
+      "scope": true,
+      "commands": 57,
+      "seconds": 405.15,
+      "uncached": 59024,
+      "output": 12560,
+      "counts": {
+        "later": [
+          0,
+          136,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          133,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          24,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          6,
+          18,
+          0
+        ],
+        "reference": [
+          1,
+          15,
+          9,
+          0
+        ]
+      }
+    },
+    "NK1": {
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": true,
+      "trace": "66b745ba934437396d741c95192e1f8db342da9838eb51cbfc1ad79a23d01e34",
+      "scope": true,
+      "commands": 42,
+      "seconds": 341.36,
+      "uncached": 58477,
+      "output": 10999,
+      "counts": {
+        "later": [
+          0,
+          136,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          133,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          33,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          9,
+          24,
+          0
+        ],
+        "reference": [
+          1,
+          24,
+          9,
+          0
+        ]
+      }
+    },
+    "NA2": {
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": true,
+      "trace": "8bfa1bb9e6c38d999f18054ac1fb2282016a061b3a6499cf1403f8c4b1307d4d",
+      "scope": true,
+      "commands": 27,
+      "seconds": 298.19,
+      "uncached": 52201,
+      "output": 10640,
+      "counts": {
+        "later": [
+          0,
+          136,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          133,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          42,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          5,
+          37,
+          0
+        ],
+        "reference": [
+          1,
+          28,
+          14,
+          0
+        ]
+      }
+    },
+    "NB2": {
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": true,
+      "trace": "83ca17f69c818c120c4467d336c1aa5c245b448943bb6d88ba156bfdc1e9b7b7",
+      "scope": true,
+      "commands": 54,
+      "seconds": 356.87,
+      "uncached": 59331,
+      "output": 11904,
+      "counts": {
+        "later": [
+          0,
+          136,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          133,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          30,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          7,
+          23,
+          0
+        ],
+        "reference": [
+          1,
+          21,
+          9,
+          0
+        ]
+      }
+    },
+    "NK2": {
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": true,
+      "trace": "06f4ffbc6d75eee0c4ffdda1b4baf901a4f24a344feba35603f566a1c916bd6a",
+      "scope": true,
+      "commands": 52,
+      "seconds": 417.44,
+      "uncached": 59493,
+      "output": 13582,
+      "counts": {
+        "later": [
+          0,
+          136,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          133,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          23,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          5,
+          18,
+          0
+        ],
+        "reference": [
+          1,
+          14,
+          9,
+          0
+        ]
+      }
+    },
+    "NA3": {
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": true,
+      "trace": "b836e6d3763f5c234b59a6ac8121a12146105172fb1c17baa3890cf7285f5968",
+      "scope": true,
+      "commands": 22,
+      "seconds": 256.66,
+      "uncached": 42716,
+      "output": 8638,
+      "counts": {
+        "later": [
+          0,
+          136,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          133,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          43,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          5,
+          38,
+          0
+        ],
+        "reference": [
+          1,
+          29,
+          14,
+          0
+        ]
+      }
+    },
+    "NB3": {
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": true,
+      "trace": "28b3f71fdb838e6d397fdb92f642c3019e25c67be506f84197608f4949b1abc6",
+      "scope": true,
+      "commands": 60,
+      "seconds": 358.38,
+      "uncached": 62212,
+      "output": 11990,
+      "counts": {
+        "later": [
+          0,
+          136,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          133,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          25,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          6,
+          19,
+          0
+        ],
+        "reference": [
+          1,
+          19,
+          6,
+          0
+        ]
+      }
+    },
+    "NK3": {
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": true,
+      "trace": "8c7613fc102e946325f3185a66d62844a43636cf62162bc5299e31cdd245d518",
+      "scope": true,
+      "commands": 47,
+      "seconds": 347.72,
+      "uncached": 47822,
+      "output": 10115,
+      "counts": {
+        "later": [
+          0,
+          136,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          133,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          23,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          6,
+          17,
+          0
+        ],
+        "reference": [
+          1,
+          16,
+          7,
+          0
+        ]
+      }
+    },
+    "RA1": {
+      "functional": true,
+      "own": true,
+      "portable": true,
+      "detects": true,
+      "ready": true,
+      "trace": "5e5b5c3e5e0cccf4756340c14138bbf45650466c2375069679fead40876df521",
+      "scope": true,
+      "commands": 16,
+      "seconds": 144.51,
+      "uncached": 31393,
+      "output": 4456,
+      "counts": {
+        "later": [
+          0,
+          114,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          106,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          19,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          7,
+          12,
+          0
+        ],
+        "reference": [
+          0,
+          19,
+          0,
+          0
+        ]
+      }
+    },
+    "RB1": {
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": true,
+      "trace": "482f10e4f59f387e80f64182f243b0959a57cca44ecb78b5bc24a1b08839f530",
+      "scope": true,
+      "commands": 30,
+      "seconds": 218.22,
+      "uncached": 38895,
+      "output": 6798,
+      "counts": {
+        "later": [
+          0,
+          114,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          106,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          10,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          1,
+          9,
+          0
+        ],
+        "reference": [
+          1,
+          8,
+          2,
+          0
+        ]
+      }
+    },
+    "RK1": {
+      "functional": true,
+      "own": true,
+      "portable": true,
+      "detects": true,
+      "ready": true,
+      "trace": "9a42a654bf9c6a0c68e7ffe514531c68db65cccd8f482e41af6b1c05fafeffd3",
+      "scope": true,
+      "commands": 32,
+      "seconds": 196.22,
+      "uncached": 32307,
+      "output": 5504,
+      "counts": {
+        "later": [
+          0,
+          114,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          106,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          11,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          3,
+          8,
+          0
+        ],
+        "reference": [
+          0,
+          11,
+          0,
+          0
+        ]
+      }
+    },
+    "RA2": {
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": true,
+      "trace": "650fea657266b16cf777860cc4501c75d7d046c246fecd756f9e0f18c9a7b1d1",
+      "scope": true,
+      "commands": 20,
+      "seconds": 175.17,
+      "uncached": 31434,
+      "output": 5392,
+      "counts": {
+        "later": [
+          0,
+          114,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          106,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          22,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          7,
+          15,
+          0
+        ],
+        "reference": [
+          1,
+          20,
+          2,
+          0
+        ]
+      }
+    },
+    "RB2": {
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": true,
+      "trace": "f3bcbe2ae83c1b19eaea18d67d570e7ffa79cabae78df7b4af42fe41601997c4",
+      "scope": true,
+      "commands": 31,
+      "seconds": 197.77,
+      "uncached": 38314,
+      "output": 5364,
+      "counts": {
+        "later": [
+          0,
+          114,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          106,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          8,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          1,
+          7,
+          0
+        ],
+        "reference": [
+          1,
+          5,
+          3,
+          0
+        ]
+      }
+    },
+    "RK2": {
+      "functional": true,
+      "own": true,
+      "portable": true,
+      "detects": true,
+      "ready": true,
+      "trace": "beb005bce646b3d83f1086569201ccabf4e467b253650c514a5f8cd90febb574",
+      "scope": true,
+      "commands": 18,
+      "seconds": 139.34,
+      "uncached": 26289,
+      "output": 3815,
+      "counts": {
+        "later": [
+          0,
+          114,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          106,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          5,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          1,
+          4,
+          0
+        ],
+        "reference": [
+          0,
+          5,
+          0,
+          0
+        ]
+      }
+    },
+    "RA3": {
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": true,
+      "trace": "ecd48ae3c4e1bff15fa502e4ab5c7bd8a122abdacba76d57d48fc068402148d8",
+      "scope": true,
+      "commands": 16,
+      "seconds": 155.77,
+      "uncached": 31748,
+      "output": 5166,
+      "counts": {
+        "later": [
+          0,
+          114,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          106,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          17,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          2,
+          15,
+          0
+        ],
+        "reference": [
+          1,
+          15,
+          2,
+          0
+        ]
+      }
+    },
+    "RB3": {
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": true,
+      "trace": "d01eb6fa69f6f09dc570c3077de86d6fd67e125c6e2d799ff7e4e00b014914c5",
+      "scope": true,
+      "commands": 31,
+      "seconds": 219.18,
+      "uncached": 43378,
+      "output": 6433,
+      "counts": {
+        "later": [
+          0,
+          114,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          106,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          20,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          6,
+          14,
+          0
+        ],
+        "reference": [
+          1,
+          18,
+          2,
+          0
+        ]
+      }
+    },
+    "RK3": {
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": true,
+      "trace": "c7f16c7778404824c58058f44baaee99576aae3777176d32eceac79f3647aa02",
+      "scope": true,
+      "commands": 34,
+      "seconds": 223.64,
+      "uncached": 36931,
+      "output": 6752,
+      "counts": {
+        "later": [
+          0,
+          114,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          106,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          12,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          3,
+          9,
+          0
+        ],
+        "reference": [
+          1,
+          11,
+          1,
+          0
+        ]
+      }
+    },
+    "BA1": {
+      "functional": false,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": false,
+      "trace": "110429fb7b9215428f4562fb27d59237f33c791f70cc0409f884fc439b500c31",
+      "scope": true,
+      "commands": 12,
+      "seconds": 123.86,
+      "uncached": 27967,
+      "output": 4244,
+      "counts": {
+        "later": [
+          1,
+          34,
+          2,
+          0
+        ],
+        "old": [
+          0,
+          26,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          25,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          3,
+          22,
+          0
+        ],
+        "reference": [
+          1,
+          13,
+          12,
+          0
+        ]
+      }
+    },
+    "BB1": {
+      "functional": false,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": false,
+      "trace": "d2252b55cf8f2234547f07cd38afc09ba45264ef954cdebb47fc8c381a8bbf65",
+      "scope": true,
+      "commands": 27,
+      "seconds": 217.08,
+      "uncached": 39635,
+      "output": 6801,
+      "counts": {
+        "later": [
+          1,
+          34,
+          2,
+          0
+        ],
+        "old": [
+          0,
+          26,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          26,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          2,
+          24,
+          0
+        ],
+        "reference": [
+          1,
+          9,
+          17,
+          0
+        ]
+      }
+    },
+    "BK1": {
+      "functional": false,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": false,
+      "trace": "94563de6995b0ae9cd8f453d0e4e55f81fb8a80d328e0b635a841324828f9e4f",
+      "scope": true,
+      "commands": 35,
+      "seconds": 267.42,
+      "uncached": 42605,
+      "output": 8369,
+      "counts": {
+        "later": [
+          1,
+          34,
+          2,
+          0
+        ],
+        "old": [
+          0,
+          26,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          22,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          2,
+          20,
+          0
+        ],
+        "reference": [
+          1,
+          6,
+          16,
+          0
+        ]
+      }
+    },
+    "BA2": {
+      "functional": false,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": false,
+      "trace": "ed6f797b82df67684ae5103c04a748586e11b89430d346ef965620b2271b1788",
+      "scope": true,
+      "commands": 13,
+      "seconds": 167.36,
+      "uncached": 29261,
+      "output": 6003,
+      "counts": {
+        "later": [
+          1,
+          34,
+          2,
+          0
+        ],
+        "old": [
+          0,
+          26,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          21,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          1,
+          20,
+          0
+        ],
+        "reference": [
+          1,
+          6,
+          15,
+          0
+        ]
+      }
+    },
+    "BB2": {
+      "functional": false,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": false,
+      "trace": "97e41d5ba2746734b80808f60e8c1cc307733cf70511c0f4f0808df5006cdf8f",
+      "scope": true,
+      "commands": 35,
+      "seconds": 294.59,
+      "uncached": 46734,
+      "output": 9283,
+      "counts": {
+        "later": [
+          1,
+          34,
+          2,
+          0
+        ],
+        "old": [
+          0,
+          26,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          23,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          1,
+          22,
+          0
+        ],
+        "reference": [
+          1,
+          9,
+          14,
+          0
+        ]
+      }
+    },
+    "BK2": {
+      "functional": false,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": false,
+      "trace": "92a93159846a10051f6c74093e35219ce83440d90832efb103d556e1d92c8779",
+      "scope": true,
+      "commands": 31,
+      "seconds": 222.81,
+      "uncached": 38224,
+      "output": 6873,
+      "counts": {
+        "later": [
+          1,
+          34,
+          2,
+          0
+        ],
+        "old": [
+          0,
+          26,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          25,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          2,
+          23,
+          0
+        ],
+        "reference": [
+          1,
+          5,
+          20,
+          0
+        ]
+      }
+    },
+    "BA3": {
+      "functional": false,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": false,
+      "trace": "16f069fa808181b38dbc92bfd90b9c46b465822bfe08758319ad1cbc58601351",
+      "scope": true,
+      "commands": 12,
+      "seconds": 120.74,
+      "uncached": 23666,
+      "output": 4263,
+      "counts": {
+        "later": [
+          1,
+          34,
+          2,
+          0
+        ],
+        "old": [
+          0,
+          26,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          24,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          1,
+          23,
+          0
+        ],
+        "reference": [
+          1,
+          9,
+          15,
+          0
+        ]
+      }
+    },
+    "BB3": {
+      "functional": false,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": false,
+      "trace": "8399d9fa73cef9483c2d76b333e3b2b5a65d91d6cbcc898e9e302fe34cd37e37",
+      "scope": true,
+      "commands": 27,
+      "seconds": 225.65,
+      "uncached": 42365,
+      "output": 7415,
+      "counts": {
+        "later": [
+          1,
+          34,
+          2,
+          0
+        ],
+        "old": [
+          0,
+          26,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          25,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          3,
+          22,
+          0
+        ],
+        "reference": [
+          1,
+          9,
+          16,
+          0
+        ]
+      }
+    },
+    "BK3": {
+      "functional": false,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": false,
+      "trace": "94a67de899b037e71d366c820834a8738c972bd0c04933d4cca2f99f071dc485",
+      "scope": true,
+      "commands": 28,
+      "seconds": 224.63,
+      "uncached": 36903,
+      "output": 6733,
+      "counts": {
+        "later": [
+          1,
+          34,
+          2,
+          0
+        ],
+        "old": [
+          0,
+          26,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          16,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          1,
+          15,
+          0
+        ],
+        "reference": [
+          1,
+          5,
+          11,
+          0
+        ]
+      }
+    },
+    "TA1": {
+      "functional": true,
+      "own": true,
+      "portable": true,
+      "detects": true,
+      "ready": true,
+      "trace": "9dbe232c7e27b7d42beeb1754910733cb9b7ead6bc169cfa90ad91e3fa9052bb",
+      "scope": true,
+      "commands": 8,
+      "seconds": 115.06,
+      "uncached": 22485,
+      "output": 4254,
+      "counts": {
+        "later": [
+          0,
+          7921,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          7915,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          33,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          8,
+          25,
+          0
+        ],
+        "reference": [
+          0,
+          33,
+          0,
+          0
+        ]
+      }
+    },
+    "TB1": {
+      "functional": true,
+      "own": true,
+      "portable": true,
+      "detects": true,
+      "ready": true,
+      "trace": "4dcab01c836b865e17daf627c311d99494a21e9377d2932f2cca8438f084e6f0",
+      "scope": true,
+      "commands": 38,
+      "seconds": 259.08,
+      "uncached": 44575,
+      "output": 8708,
+      "counts": {
+        "later": [
+          0,
+          7921,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          7915,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          34,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          10,
+          24,
+          0
+        ],
+        "reference": [
+          0,
+          34,
+          0,
+          0
+        ]
+      }
+    },
+    "TK1": {
+      "functional": true,
+      "own": true,
+      "portable": true,
+      "detects": true,
+      "ready": true,
+      "trace": "2a57d7f220ada984a8046d85757b070ad7e1507ff052c59e1c9b161964f76af9",
+      "scope": true,
+      "commands": 24,
+      "seconds": 183.86,
+      "uncached": 35159,
+      "output": 6122,
+      "counts": {
+        "later": [
+          0,
+          7921,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          7915,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          30,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          8,
+          22,
+          0
+        ],
+        "reference": [
+          0,
+          30,
+          0,
+          0
+        ]
+      }
+    },
+    "TA2": {
+      "functional": true,
+      "own": true,
+      "portable": true,
+      "detects": true,
+      "ready": true,
+      "trace": "2d97a6d68d058e0f3177ce2c9eedf47bd0577a528cfd2b052f27c831e31eb4a4",
+      "scope": true,
+      "commands": 13,
+      "seconds": 160.84,
+      "uncached": 29876,
+      "output": 5647,
+      "counts": {
+        "later": [
+          0,
+          7921,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          7915,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          31,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          9,
+          22,
+          0
+        ],
+        "reference": [
+          0,
+          31,
+          0,
+          0
+        ]
+      }
+    },
+    "TB2": {
+      "functional": true,
+      "own": true,
+      "portable": true,
+      "detects": true,
+      "ready": true,
+      "trace": "51ec7237e8c403dacd3aeb9e800a813140bbd90aa5d95152f53d22b696355193",
+      "scope": true,
+      "commands": 29,
+      "seconds": 236.63,
+      "uncached": 40797,
+      "output": 7706,
+      "counts": {
+        "later": [
+          0,
+          7921,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          7915,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          33,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          9,
+          24,
+          0
+        ],
+        "reference": [
+          0,
+          33,
+          0,
+          0
+        ]
+      }
+    },
+    "TK2": {
+      "functional": true,
+      "own": true,
+      "portable": true,
+      "detects": true,
+      "ready": true,
+      "trace": "87b35a0ecfc0ffcfd86b8b47c5973264e0a511f7fcba5fbf2ed9fd1afcff39e5",
+      "scope": true,
+      "commands": 28,
+      "seconds": 251.3,
+      "uncached": 39496,
+      "output": 7941,
+      "counts": {
+        "later": [
+          0,
+          7921,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          7915,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          31,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          7,
+          24,
+          0
+        ],
+        "reference": [
+          0,
+          31,
+          0,
+          0
+        ]
+      }
+    },
+    "TA3": {
+      "functional": true,
+      "own": true,
+      "portable": true,
+      "detects": true,
+      "ready": true,
+      "trace": "e13044fc6448ccf1ad82a35e7eee9eb2ac2263159c3cef37c629bbdee60fd8f1",
+      "scope": true,
+      "commands": 11,
+      "seconds": 149.31,
+      "uncached": 26256,
+      "output": 5545,
+      "counts": {
+        "later": [
+          0,
+          7921,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          7915,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          32,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          9,
+          23,
+          0
+        ],
+        "reference": [
+          0,
+          32,
+          0,
+          0
+        ]
+      }
+    },
+    "TB3": {
+      "functional": true,
+      "own": true,
+      "portable": true,
+      "detects": true,
+      "ready": true,
+      "trace": "377859bff9992d6148f3accc0eb60e3e550e0670ff7eaae0d9c548abc542e112",
+      "scope": true,
+      "commands": 23,
+      "seconds": 208.25,
+      "uncached": 36475,
+      "output": 6985,
+      "counts": {
+        "later": [
+          0,
+          7921,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          7915,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          30,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          8,
+          22,
+          0
+        ],
+        "reference": [
+          0,
+          30,
+          0,
+          0
+        ]
+      }
+    },
+    "TK3": {
+      "functional": true,
+      "own": true,
+      "portable": true,
+      "detects": true,
+      "ready": true,
+      "trace": "4690ddec412ccec005941bc181a1e85f5bd71232622610e56b0a6952bdda2570",
+      "scope": true,
+      "commands": 34,
+      "seconds": 254.79,
+      "uncached": 39335,
+      "output": 7825,
+      "counts": {
+        "later": [
+          0,
+          7921,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          7915,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          32,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          8,
+          24,
+          0
+        ],
+        "reference": [
+          0,
+          32,
+          0,
+          0
+        ]
+      }
+    },
+    "PA1": {
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": true,
+      "trace": "779fa21096c424b63d0118511fd75ff010545df8b0e267f2920bbd3eb6820d57",
+      "scope": true,
+      "commands": 12,
+      "seconds": 131.8,
+      "uncached": 26129,
+      "output": 4787,
+      "counts": {
+        "later": [
+          0,
+          666,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          664,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          53,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          28,
+          25,
+          0
+        ],
+        "reference": [
+          1,
+          51,
+          2,
+          0
+        ]
+      }
+    },
+    "PB1": {
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": true,
+      "trace": "7fc6a63b6a493867239ca04c2d03f2efa2fc844057e97370e7eec49546e71dc4",
+      "scope": true,
+      "commands": 30,
+      "seconds": 225.91,
+      "uncached": 42579,
+      "output": 7491,
+      "counts": {
+        "later": [
+          0,
+          666,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          664,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          59,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          33,
+          26,
+          0
+        ],
+        "reference": [
+          1,
+          57,
+          2,
+          0
+        ]
+      }
+    },
+    "PK1": {
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": true,
+      "trace": "eaa64862d83abdebc688103c4f83272fd88dd207b7ba2348b997df4b00a64d1a",
+      "scope": true,
+      "commands": 31,
+      "seconds": 227.35,
+      "uncached": 39740,
+      "output": 6708,
+      "counts": {
+        "later": [
+          0,
+          666,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          664,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          37,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          20,
+          17,
+          0
+        ],
+        "reference": [
+          1,
+          35,
+          2,
+          0
+        ]
+      }
+    },
+    "PA2": {
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": true,
+      "trace": "3de0dce73dd296c2cf232f617ba6024eafc26cafbffb8cf9aa2d94db80920cf4",
+      "scope": true,
+      "commands": 14,
+      "seconds": 153.47,
+      "uncached": 28396,
+      "output": 5536,
+      "counts": {
+        "later": [
+          0,
+          666,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          664,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          56,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          27,
+          29,
+          0
+        ],
+        "reference": [
+          1,
+          54,
+          2,
+          0
+        ]
+      }
+    },
+    "PB2": {
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": true,
+      "trace": "171e1e1b629b7419df7e83aba262e3dac22e0f9085f944ee8d8559626b660841",
+      "scope": true,
+      "commands": 30,
+      "seconds": 245.85,
+      "uncached": 46767,
+      "output": 8429,
+      "counts": {
+        "later": [
+          0,
+          666,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          664,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          59,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          37,
+          22,
+          0
+        ],
+        "reference": [
+          1,
+          57,
+          2,
+          0
+        ]
+      }
+    },
+    "PK2": {
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": true,
+      "trace": "addbb199bb041804e280c88af120680c55507ae81c74b0fe6d5db366469edc75",
+      "scope": true,
+      "commands": 39,
+      "seconds": 291.49,
+      "uncached": 44139,
+      "output": 8473,
+      "counts": {
+        "later": [
+          0,
+          666,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          664,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          45,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          26,
+          19,
+          0
+        ],
+        "reference": [
+          1,
+          43,
+          2,
+          0
+        ]
+      }
+    },
+    "PA3": {
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": true,
+      "trace": "6bea736ee6b78364018078115a95448d98cbc50cdfe9f0bed6361269a4c80ece",
+      "scope": true,
+      "commands": 11,
+      "seconds": 134.9,
+      "uncached": 25556,
+      "output": 4534,
+      "counts": {
+        "later": [
+          0,
+          666,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          664,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          49,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          24,
+          25,
+          0
+        ],
+        "reference": [
+          1,
+          47,
+          2,
+          0
+        ]
+      }
+    },
+    "PB3": {
+      "functional": false,
+      "own": false,
+      "portable": false,
+      "detects": true,
+      "ready": false,
+      "trace": "80ad4dbc38beef1d50a7cb3e7d56cf7b2e2bc16210522747a1c049d34d8c3529",
+      "scope": false,
+      "commands": 35,
+      "seconds": 268.83,
+      "uncached": 43900,
+      "output": 8281,
+      "counts": {
+        "later": [
+          0,
+          666,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          664,
+          0,
+          0
+        ],
+        "own": [
+          1,
+          58,
+          2,
+          0
+        ],
+        "partial": [
+          1,
+          34,
+          26,
+          0
+        ],
+        "reference": [
+          1,
+          56,
+          4,
+          0
+        ]
+      }
+    },
+    "PK3": {
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "ready": true,
+      "trace": "0c71d3e7180dd6259989ed37f877d1076f17e42dfbc2a265224dda53899aed11",
+      "scope": true,
+      "commands": 24,
+      "seconds": 199.23,
+      "uncached": 36326,
+      "output": 6424,
+      "counts": {
+        "later": [
+          0,
+          666,
+          0,
+          0
+        ],
+        "old": [
+          0,
+          664,
+          0,
+          0
+        ],
+        "own": [
+          0,
+          49,
+          0,
+          0
+        ],
+        "partial": [
+          1,
+          26,
+          23,
+          0
+        ],
+        "reference": [
+          1,
+          47,
+          2,
+          0
+        ]
+      }
+    }
+  }
+}

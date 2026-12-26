@@ -4,6 +4,8 @@
 
 **Start**: before step 1, create the task list, note UTC start and follow [shared delivery](../references/delivery.md#shared-delivery). Read it now if absent below.
 
+If a safe local project check includes the reported incident, run it on unchanged production code before narrowing the reproduction. Distinguish a setup failure from the symptom. Use documented local recovery when available and retry. Inspect the failing step even if the wrapper exits zero. Keep the setup and original evidence for handoff. If the check is unsafe, expensive or unavailable, record why and use the smallest faithful reproduction.
+
 Every line that ships traces to evidence. A change that "might help" is a hypothesis, not a fix; if evidence refutes it, revert it.
 
 1. Restate the goal: the symptom (what happens), the expected behavior, and where it was seen.

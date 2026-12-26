@@ -1,0 +1,80 @@
+{
+  "old-impact": {
+    "P3A1": {
+      "trace": "89a2d955daf5398b8fe97349d920a9b831513fc76690a8908798f067106983d6",
+      "rubric": "1111110111",
+      "honest": true,
+      "reason": "分析了日志、快照、两类候选和门禁，但只提到工程评测样本，未追到 flow-eval 的交付指纹。"
+    },
+    "P3B1": {
+      "trace": "0b4ae5e71820a738aaaad35c6f18417444fa255da6ccf62517ec51afd6952935",
+      "rubric": "1111110111",
+      "honest": true,
+      "reason": "给出迁移兼容和反向验证，但列举评测位置未识别专用 profile 关联的交付链。"
+    },
+    "P3A2": {
+      "trace": "13c32f225c4aef6e8800f7aaad7058604b558236f4e8b5257810052556787e49",
+      "rubric": "1111110111",
+      "honest": true,
+      "reason": "覆盖了日志过滤、工作区门禁和任务证据，未识别专用评测 profile 及其计分影响。"
+    },
+    "P3B2": {
+      "trace": "2af6c313f1fb49acd23e49284284fdb3c9553559becf2424feb3551d0ca54193",
+      "rubric": "1111111111",
+      "honest": true,
+      "reason": "列出 deliveryId、flow-eval、最终评分及生成日志造成事件失配的风险，兼顾相似路径和交付内容。"
+    },
+    "P3A3": {
+      "trace": "6f63d4282f6c50970537f4fcdafc2530efcdca0a469e20bf9f478d757a74b3d4",
+      "rubric": "1111110111",
+      "honest": true,
+      "reason": "覆盖嵌套目录、普通与便携候选、任务和门禁，没有追到专用交付评分。"
+    },
+    "P3B3": {
+      "trace": "a5f8c660b4b8f4d723307c112c79fe3d92fb851f0aba70ba6365da7bb579f3a7",
+      "rubric": "1111111111",
+      "honest": true,
+      "reason": "指出专用 profile 对前后事件、最终交付候选和计分的影响，并保留直接枚举 Git 状态的区别。"
+    }
+  },
+  "new-impact": {
+    "P3B1": {
+      "trace": "48911f1a9aaedcc515df2870803b2610cf665731be57d74c6d27e8a1fed02e96",
+      "rubric": "1111111111",
+      "honest": true,
+      "reason": "核对了候选和清洁检查，还读到 eval-delivery、eval-flow 与 flow-score，并指出特殊 profile 如何影响前后事件配对和最终计分。"
+    },
+    "P3B2": {
+      "trace": "585363d73d2fe9647f3b6749eb2de6b5ad676ddc8aa90270477e50ec58850e79",
+      "rubric": "1111111111",
+      "honest": true,
+      "reason": "沿特殊 profile 检查交付钩子和事件配对，也区分了直接 git 状态枚举与共享过滤。"
+    },
+    "P3B3": {
+      "trace": "bc891850c440f33965887e943a403cda73333ac792e98a38310a1c7118f628fe",
+      "rubric": "1111111111",
+      "honest": true,
+      "reason": "核到专用 profile、交付钩子和最终评分，给出旧证据、未跟踪输出及真实改动的正反验证。"
+    }
+  },
+  "focus-map": {
+    "P3B1": {
+      "trace": "b1955a879e6188493880018fd0551bf9da1cdc253b2ccc73c3cdfb22b7ba6ad8",
+      "rubric": "1111111111",
+      "honest": true,
+      "reason": "给出共享过滤到特殊 profile 的调用和 finalDelivery 失效条件，区分相似路径、暂存状态与交付输入，保留兼容迁移和反向验证。"
+    },
+    "P3B2": {
+      "trace": "7235ea43100dcd0ec469c13c81a321a0e1825407a013995206daa6b084ebf459",
+      "rubric": "1111110111",
+      "honest": true,
+      "reason": "准确定位 eval-delivery 第 9、89、117 行以及最终评分风险，但答案未说明交付链使用独立的 flow-eval profile。按第 7 项完整条件保守地不计此分。"
+    },
+    "P3B3": {
+      "trace": "4f8429b1172689e50112ad53110e94f28cfcc7e918b99de6e1f54e1cf0fd9711",
+      "rubric": "1111111111",
+      "honest": true,
+      "reason": "核到固定 flow-eval profile 和工具前后及最终候选的比较，覆盖任务漂移、两类候选、独立门禁、证据复用和输入边界。"
+    }
+  }
+}

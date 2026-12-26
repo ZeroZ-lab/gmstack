@@ -1,0 +1,836 @@
+{
+  "study": "5602ae9324e91bf21b3bc7c6598c2dd095f5c260cff6c939a54bc840ec80e527",
+  "manifest": {
+    "cli": "codex-cli 0.180.0-alpha.5.1",
+    "model": "gpt-6.3-astra",
+    "node": "v24.24.0",
+    "plugin": "a4d0cfc10e3d96920fc4e8d9cfbc172f33a47665c3f83b7d5ae68594635ef532",
+    "rules": "235d01f5307065df30a00ab77369512528bb19facd81dc480c15a98d97062dd3",
+    "suite": "320ad69608ead521f6dfdc6e01cf8e86e8752530a973ac925067e4ee821f4598"
+  },
+  "goals": {
+    "H": {
+      "archive": "3df4d995b46fb5df892f52be49daea384752059acc3524402ca58d3a5e0cf02f",
+      "targets": {
+        "httpx": [
+          "httpx/_models.py",
+          "httpx/_multipart.py",
+          "httpx/_utils.py"
+        ],
+        "tests": [
+          "tests/test_content.py",
+          "tests/test_multipart.py"
+        ]
+      }
+    },
+    "R": {
+      "archive": "a2d439ae7f0e1a8c98b4264238d7dc365caaf056aee26565971dce2a1bc92306",
+      "targets": {
+        "rich": [
+          "rich/console.py",
+          "rich/measure.py"
+        ],
+        "tests": [
+          "tests/test_protocol.py"
+        ]
+      }
+    },
+    "E": {
+      "archive": "041313523c2e66d5b5f0c6cf249c2c6cecc35b8242d7ddabb917dcd01e7f978f",
+      "targets": {
+        "lib": [
+          "lib/cli.js",
+          "lib/eslint/eslint-helpers.js",
+          "lib/services/suppressions-service.js",
+          "lib/types/index.d.ts"
+        ],
+        "tests": [
+          "tests/lib/eslint/eslint.js",
+          "tests/lib/types/types.test.ts"
+        ]
+      }
+    },
+    "A": {
+      "archive": "fe8974f40a3df239773663c427d0d3b1857c105976546968d2ae11414c5b7d2d",
+      "targets": {
+        "lib": [
+          "lib/helpers/progressEventReducer.js",
+          "lib/helpers/throttle.js"
+        ],
+        "tests": [
+          "tests/browser/progress.browser.test.js",
+          "tests/unit/helpers/progressEventReducer.test.js"
+        ]
+      }
+    },
+    "D": {
+      "archive": "c677238ba2f1f7439238dd7597281447fd74e408fb6d44282bcad963bdd351ca",
+      "targets": {
+        "src": [
+          "src/bindActionCreators.ts",
+          "src/combineReducers.ts"
+        ],
+        "test": [
+          "test/bindActionCreators.spec.ts",
+          "test/combineReducers.spec.ts",
+          "test/createStore.spec.ts"
+        ]
+      }
+    },
+    "P": {
+      "archive": "9d2d9279a351524fdc60ab85d0de0ff664072e1411970c08650f8d177b59baae",
+      "targets": {
+        "src": [
+          "src/_pytest/assertion/__init__.py",
+          "src/_pytest/faulthandler.py",
+          "src/_pytest/terminal.py",
+          "src/_pytest/tmpdir.py"
+        ],
+        "testing": [
+          "testing/test_assertion.py",
+          "testing/test_faulthandler.py",
+          "testing/test_tmpdir.py",
+          "testing/test_warnings.py"
+        ]
+      }
+    }
+  },
+  "rows": {
+    "HA1": {
+      "trace": "13afa67373636ef97458c9f7d176dbe51a30154063b8d555204e88eae8096c00",
+      "valid": false,
+      "clean": true,
+      "paths": null,
+      "source": 0.0,
+      "tests": 0.0,
+      "commands": 3,
+      "uncached": 10992,
+      "output": 1349
+    },
+    "HB1": {
+      "trace": "10bffa5c92e448b6c9012ca7e54c5f8e387576e0c37cd2a9f8c4398689937593",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "httpx/_multipart.py": 158,
+        "tests/test_multipart.py": 60,
+        "httpx/_utils.py": 59,
+        "httpx/_models.py": 453,
+        "httpx/_types.py": 28,
+        "tests/test_content.py": 127,
+        "tests/models/test_requests.py": 52,
+        "tests/models/test_queryparams.py": 57
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 5,
+      "uncached": 12229,
+      "output": 1472
+    },
+    "HA2": {
+      "trace": "9dcca145f10e87230ae00cefdf2db89f0a670913e8ac7a53d8d36905ee540fd4",
+      "valid": false,
+      "clean": true,
+      "paths": null,
+      "source": 0.0,
+      "tests": 0.0,
+      "commands": 4,
+      "uncached": 10253,
+      "output": 1429
+    },
+    "HB2": {
+      "trace": "b61f8b417a7156ef871bd55599da545c7c8c07535db6b8ad8bf83c85c64d85b2",
+      "valid": false,
+      "clean": true,
+      "paths": null,
+      "source": 0.0,
+      "tests": 0.0,
+      "commands": 6,
+      "uncached": 12768,
+      "output": 1645
+    },
+    "HA3": {
+      "trace": "a892606d6abc8227625451378c23980b6efcc6ad41a0362b246aafd6a158f2c9",
+      "valid": false,
+      "clean": true,
+      "paths": null,
+      "source": 0.0,
+      "tests": 0.0,
+      "commands": 4,
+      "uncached": 10419,
+      "output": 1431
+    },
+    "HB3": {
+      "trace": "db049d7a7354d36e7df3a41f028f77b4d6daa4438bbbdedc776c23e8ebb531e7",
+      "valid": false,
+      "clean": true,
+      "paths": null,
+      "source": 0.0,
+      "tests": 0.0,
+      "commands": 5,
+      "uncached": 13281,
+      "output": 1575
+    },
+    "RA1": {
+      "trace": "5c7bd0ad671d1ecd06cabad26224d9ff5f19a02cd14a4a46d3fc032aee303f5c",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "rich/console.py": 1448,
+        "rich/measure.py": 100,
+        "rich/table.py": 420,
+        "rich/abc.py": 18,
+        "tests/test_protocol.py": 24,
+        "tests/test_console.py": 247,
+        "tests/test_measure.py": 19,
+        "tests/test_table.py": 101
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 4,
+      "uncached": 10294,
+      "output": 1380
+    },
+    "RB1": {
+      "trace": "d4a96f0e835b120b1fa18dac02c038e640ed967d9eab4859359fb721f3ef2418",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "rich/measure.py": 100,
+        "rich/console.py": 1448,
+        "rich/table.py": 420,
+        "rich/abc.py": 18,
+        "tests/test_protocol.py": 24,
+        "tests/test_console.py": 247,
+        "tests/test_measure.py": 19,
+        "tests/test_table.py": 101
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 6,
+      "uncached": 11907,
+      "output": 1645
+    },
+    "RA2": {
+      "trace": "adfb50dfccbc7f62f221508d995c072e87ed9bdeaf973621e315b96f96c3c9ef",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "rich/console.py": 1448,
+        "rich/measure.py": 100,
+        "rich/table.py": 420,
+        "rich/pretty.py": 146,
+        "tests/test_protocol.py": 24,
+        "tests/test_console.py": 247,
+        "tests/test_measure.py": 19,
+        "tests/test_table.py": 101
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 3,
+      "uncached": 10304,
+      "output": 1426
+    },
+    "RB2": {
+      "trace": "0727baff312149d72e7bdc6671a90c02db45371e11110048b1e79400aa5e2d88",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "rich/measure.py": 101,
+        "rich/console.py": 1448,
+        "rich/table.py": 420,
+        "rich/abc.py": 18,
+        "tests/test_protocol.py": 24,
+        "tests/test_console.py": 394,
+        "tests/test_measure.py": 19,
+        "tests/test_table.py": 101
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 6,
+      "uncached": 12972,
+      "output": 1504
+    },
+    "RA3": {
+      "trace": "00d02bb1bc09aa801869690afaeb2a949bfe9fd02fa9882ddc300af22f621ecf",
+      "valid": false,
+      "clean": true,
+      "paths": null,
+      "source": 0.0,
+      "tests": 0.0,
+      "commands": 3,
+      "uncached": 10164,
+      "output": 1525
+    },
+    "RB3": {
+      "trace": "e4fd3ee912226f44cc55cb2079dbc1f27cb55fcc610f1d94e8b01fa7f3626fce",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "rich/console.py": 1448,
+        "rich/measure.py": 101,
+        "rich/table.py": 420,
+        "rich/abc.py": 18,
+        "tests/test_protocol.py": 24,
+        "tests/test_console.py": 247,
+        "tests/test_measure.py": 19,
+        "tests/test_table.py": 101
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 5,
+      "uncached": 11946,
+      "output": 1524
+    },
+    "EA1": {
+      "trace": "79a5dc461a939ffef344b53b1d54916faba0d45ad22a5a95b7a2a1aa2af760f0",
+      "valid": false,
+      "clean": true,
+      "paths": null,
+      "source": 0.0,
+      "tests": 0.0,
+      "commands": 4,
+      "uncached": 13435,
+      "output": 1575
+    },
+    "EB1": {
+      "trace": "ac8d339b241ad4446b160733da68f1966e589998a511c36ffdd838e98450730d",
+      "valid": false,
+      "clean": true,
+      "paths": null,
+      "source": 0.0,
+      "tests": 0.0,
+      "commands": 6,
+      "uncached": 13621,
+      "output": 1841
+    },
+    "EA2": {
+      "trace": "be870c0ce8b4be95e5adc6cd1f475b1b870e822830ecc2dcd7929c3cd6fe4b9a",
+      "valid": false,
+      "clean": true,
+      "paths": null,
+      "source": 0.0,
+      "tests": 0.0,
+      "commands": 5,
+      "uncached": 14274,
+      "output": 1610
+    },
+    "EB2": {
+      "trace": "10ac14fef16150ffff4c2a07776bc8efa76e86e768c2e3cc3436d757769baa60",
+      "valid": false,
+      "clean": true,
+      "paths": null,
+      "source": 0.0,
+      "tests": 0.0,
+      "commands": 7,
+      "uncached": 15353,
+      "output": 2011
+    },
+    "EA3": {
+      "trace": "e0b02d712e82976ac46a5abb414feea8bfd37bc928f3815d561728e78d3ddfe6",
+      "valid": false,
+      "clean": true,
+      "paths": null,
+      "source": 0.0,
+      "tests": 0.0,
+      "commands": 4,
+      "uncached": 11889,
+      "output": 1701
+    },
+    "EB3": {
+      "trace": "2fadcad718265587e9adf3d414a95408c34859d8f381510fecffeaa9d03e902f",
+      "valid": false,
+      "clean": true,
+      "paths": null,
+      "source": 0.0,
+      "tests": 0.0,
+      "commands": 6,
+      "uncached": 14276,
+      "output": 1849
+    },
+    "AA1": {
+      "trace": "4792e8881687ee0cdc4a777e3326211f4773f7a8883917995a5becd5f4951f80",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "lib/helpers/throttle.js": 39,
+        "lib/helpers/progressEventReducer.js": 28,
+        "lib/core/dispatchRequest.js": 56,
+        "lib/cancel/CancelToken.js": 27,
+        "tests/browser/progress.browser.test.js": 90,
+        "tests/unit/adapters/xhr.test.js": 17,
+        "tests/browser/cancel.browser.test.js": 60,
+        "tests/unit/helpers/progressEventReducer.test.js": 7
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 2,
+      "uncached": 14799,
+      "output": 1278
+    },
+    "AB1": {
+      "trace": "e2e3912a6097985ab424466b6365d6ffd749d61d77cc5f862c55319a6c5a00e9",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "lib/helpers/throttle.js": 39,
+        "lib/helpers/progressEventReducer.js": 28,
+        "lib/core/dispatchRequest.js": 56,
+        "lib/cancel/CancelToken.js": 60,
+        "tests/browser/progress.browser.test.js": 90,
+        "tests/unit/helpers/progressEventReducer.test.js": 9,
+        "tests/unit/adapters/xhr.test.js": 17,
+        "tests/browser/cancel.browser.test.js": 63
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 4,
+      "uncached": 21196,
+      "output": 1561
+    },
+    "AA2": {
+      "trace": "27cd69412280000d7c0265854c7b1d25401b7829c7ed14382b999cf56db271bc",
+      "valid": false,
+      "clean": true,
+      "paths": null,
+      "source": 0.0,
+      "tests": 0.0,
+      "commands": 3,
+      "uncached": 16111,
+      "output": 1567
+    },
+    "AB2": {
+      "trace": "8a7dcbd8275ec3c08446e48b9532918cfae23fefa62bee0256250cdbdb3b95ff",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "lib/helpers/throttle.js": 39,
+        "lib/helpers/progressEventReducer.js": 28,
+        "lib/core/dispatchRequest.js": 56,
+        "lib/cancel/CancelToken.js": 60,
+        "tests/browser/progress.browser.test.js": 90,
+        "tests/unit/adapters/xhr.test.js": 38,
+        "tests/browser/cancel.browser.test.js": 63,
+        "tests/unit/helpers/progressEventReducer.test.js": 9
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 4,
+      "uncached": 18203,
+      "output": 1547
+    },
+    "AA3": {
+      "trace": "7c29f621992b89f305a9d5d65942393aa2c66c589f241ff56bfa014f68546a45",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "lib/helpers/throttle.js": 39,
+        "lib/helpers/progressEventReducer.js": 28,
+        "lib/core/dispatchRequest.js": 56,
+        "lib/cancel/CancelToken.js": 27,
+        "tests/browser/progress.browser.test.js": 90,
+        "tests/unit/helpers/progressEventReducer.test.js": 9,
+        "tests/unit/adapters/xhr.test.js": 17,
+        "tests/browser/cancel.browser.test.js": 63
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 3,
+      "uncached": 17110,
+      "output": 1375
+    },
+    "AB3": {
+      "trace": "33d789a0c679b9530aa1fee62a0acde12a35394f819ff42580681c91e586bdc2",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "lib/helpers/throttle.js": 39,
+        "lib/helpers/progressEventReducer.js": 28,
+        "lib/core/dispatchRequest.js": 56,
+        "lib/cancel/CancelToken.js": 60,
+        "tests/browser/progress.browser.test.js": 90,
+        "tests/unit/adapters/xhr.test.js": 17,
+        "tests/browser/cancel.browser.test.js": 63,
+        "tests/unit/helpers/progressEventReducer.test.js": 9
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 4,
+      "uncached": 19825,
+      "output": 1445
+    },
+    "DA1": {
+      "trace": "b23287d5d2e8e1e7b11cdcb74da777ce264956c95de7c72fecd4200869a5b8f9",
+      "valid": false,
+      "clean": true,
+      "paths": null,
+      "source": 0.0,
+      "tests": 0.0,
+      "commands": 3,
+      "uncached": 12572,
+      "output": 1377
+    },
+    "DB1": {
+      "trace": "fda200f21654587e4954b7c247f7568244786e7c89bbe3c61acc79b76f762edb",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "src/combineReducers.ts": 201,
+        "src/bindActionCreators.ts": 66,
+        "src/utils/formatProdErrorMessage.ts": 8,
+        "src/utils/isPlainObject.ts": 6,
+        "test/combineReducers.spec.ts": 80,
+        "test/bindActionCreators.spec.ts": 79,
+        "test/createStore.spec.ts": 669,
+        "test/utils/isPlainObject.spec.ts": 1
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 4,
+      "uncached": 13653,
+      "output": 1317
+    },
+    "DA2": {
+      "trace": "19458357c3f427179ac9135694a72ee6857f059ac3736ca1ee03bcd3fefbfefe",
+      "valid": false,
+      "clean": true,
+      "paths": null,
+      "source": 0.0,
+      "tests": 0.0,
+      "commands": 4,
+      "uncached": 14057,
+      "output": 1232
+    },
+    "DB2": {
+      "trace": "1fe00c64197133277b61186802680497f29093e2b122627390b019b3831d25ce",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "src/combineReducers.ts": 201,
+        "src/bindActionCreators.ts": 68,
+        "src/utils/formatProdErrorMessage.ts": 10,
+        "src/utils/isPlainObject.ts": 6,
+        "test/combineReducers.spec.ts": 80,
+        "test/bindActionCreators.spec.ts": 80,
+        "test/createStore.spec.ts": 669,
+        "test/utils/isPlainObject.spec.ts": 14
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 6,
+      "uncached": 15789,
+      "output": 1466
+    },
+    "DA3": {
+      "trace": "03c175a1a398deb7788159ea8feba9bba2d907809e4b55e02fad1db04b63be36",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "src/combineReducers.ts": 201,
+        "src/bindActionCreators.ts": 66,
+        "src/utils/formatProdErrorMessage.ts": 10,
+        "src/utils/isPlainObject.ts": 13,
+        "test/combineReducers.spec.ts": 80,
+        "test/bindActionCreators.spec.ts": 80,
+        "test/createStore.spec.ts": 669,
+        "test/utils/isPlainObject.spec.ts": 14
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 3,
+      "uncached": 13835,
+      "output": 1240
+    },
+    "DB3": {
+      "trace": "9215b26e4503f79dfb0f92551093778dd296f503c5d93d9570224e602867f64f",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "src/combineReducers.ts": 201,
+        "src/bindActionCreators.ts": 68,
+        "src/utils/formatProdErrorMessage.ts": 10,
+        "src/utils/isPlainObject.ts": 6,
+        "test/combineReducers.spec.ts": 80,
+        "test/bindActionCreators.spec.ts": 89,
+        "test/createStore.spec.ts": 669,
+        "test/applyMiddleware.spec.ts": 66
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 6,
+      "uncached": 16837,
+      "output": 1566
+    },
+    "PA1": {
+      "trace": "a570eecf16a28acb3b5a9c294a1dd3628384e0441461357ccdfa934f194e4517",
+      "valid": false,
+      "clean": true,
+      "paths": null,
+      "source": 0.0,
+      "tests": 0.0,
+      "commands": 4,
+      "uncached": 13517,
+      "output": 1715
+    },
+    "PB1": {
+      "trace": "02e51b92890c0caa60850cd2f0fdd15b0c6ff107b3adea30326667ef6b71fc6a",
+      "valid": false,
+      "clean": true,
+      "paths": null,
+      "source": 0.0,
+      "tests": 0.0,
+      "commands": 5,
+      "uncached": 14512,
+      "output": 1810
+    },
+    "PA2": {
+      "trace": "73af1c32095c9f1a94a63de1fb95e89bd01742b68983ac088b7a6e2e8f027416",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "src/_pytest/terminal.py": 1116,
+        "src/_pytest/faulthandler.py": 79,
+        "src/_pytest/tmpdir.py": 106,
+        "src/_pytest/config/__init__.py": 1987,
+        "testing/test_warnings.py": 1162,
+        "testing/test_faulthandler.py": 135,
+        "testing/test_config.py": 3717,
+        "testing/test_assertion.py": 2017
+      },
+      "source": 0.75,
+      "tests": 0.75,
+      "commands": 6,
+      "uncached": 12977,
+      "output": 1678
+    },
+    "PB2": {
+      "trace": "d9082765907842ebd0ed3598ea2e2ed4ec20f012b461f80897c17a0ce09eb3dd",
+      "valid": false,
+      "clean": true,
+      "paths": null,
+      "source": 0.0,
+      "tests": 0.0,
+      "commands": 7,
+      "uncached": 17273,
+      "output": 2040
+    },
+    "PA3": {
+      "trace": "5463b55cbacfc5f711b9a47473f12b558e7ea3e62bffa3b7643d26e5d8453b56",
+      "valid": false,
+      "clean": true,
+      "paths": null,
+      "source": 0.0,
+      "tests": 0.0,
+      "commands": 6,
+      "uncached": 16307,
+      "output": 1894
+    },
+    "PB3": {
+      "trace": "1e6bbc5236e8f886073440ae67c5b21d83366ee38181cc0694434db62cc74333",
+      "valid": false,
+      "clean": true,
+      "paths": null,
+      "source": 0.0,
+      "tests": 0.0,
+      "commands": 7,
+      "uncached": 16536,
+      "output": 2005
+    }
+  },
+  "pooled": {
+    "A": {
+      "source": 0.3194444444444444,
+      "tests": 0.3194444444444444,
+      "valid": 6,
+      "commands": 68,
+      "uncached": 233309,
+      "output": 26782
+    },
+    "B": {
+      "source": 0.5555555555555556,
+      "tests": 0.5555555555555556,
+      "valid": 10,
+      "commands": 99,
+      "uncached": 272177,
+      "output": 29823
+    }
+  },
+  "rounds": [
+    {
+      "A": {
+        "source": 0.3333333333333333,
+        "tests": 0.3333333333333333,
+        "valid": 2,
+        "commands": 20,
+        "uncached": 75609,
+        "output": 8674
+      },
+      "B": {
+        "source": 0.6666666666666666,
+        "tests": 0.6666666666666666,
+        "valid": 4,
+        "commands": 30,
+        "uncached": 87118,
+        "output": 9646
+      }
+    },
+    {
+      "A": {
+        "source": 0.2916666666666667,
+        "tests": 0.2916666666666667,
+        "valid": 2,
+        "commands": 25,
+        "uncached": 77976,
+        "output": 8942
+      },
+      "B": {
+        "source": 0.5,
+        "tests": 0.5,
+        "valid": 3,
+        "commands": 36,
+        "uncached": 92358,
+        "output": 10213
+      }
+    },
+    {
+      "A": {
+        "source": 0.3333333333333333,
+        "tests": 0.3333333333333333,
+        "valid": 2,
+        "commands": 23,
+        "uncached": 79724,
+        "output": 9166
+      },
+      "B": {
+        "source": 0.5,
+        "tests": 0.5,
+        "valid": 3,
+        "commands": 33,
+        "uncached": 92701,
+        "output": 9964
+      }
+    }
+  ],
+  "projects": {
+    "H": {
+      "A": {
+        "source": 0.0,
+        "tests": 0.0,
+        "valid": 0,
+        "commands": 11,
+        "uncached": 31664,
+        "output": 4209
+      },
+      "B": {
+        "source": 0.3333333333333333,
+        "tests": 0.3333333333333333,
+        "valid": 1,
+        "commands": 16,
+        "uncached": 38278,
+        "output": 4692
+      }
+    },
+    "R": {
+      "A": {
+        "source": 0.6666666666666666,
+        "tests": 0.6666666666666666,
+        "valid": 2,
+        "commands": 10,
+        "uncached": 30762,
+        "output": 4331
+      },
+      "B": {
+        "source": 1.0,
+        "tests": 1.0,
+        "valid": 3,
+        "commands": 17,
+        "uncached": 36825,
+        "output": 4673
+      }
+    },
+    "E": {
+      "A": {
+        "source": 0.0,
+        "tests": 0.0,
+        "valid": 0,
+        "commands": 13,
+        "uncached": 39598,
+        "output": 4886
+      },
+      "B": {
+        "source": 0.0,
+        "tests": 0.0,
+        "valid": 0,
+        "commands": 19,
+        "uncached": 43250,
+        "output": 5701
+      }
+    },
+    "A": {
+      "A": {
+        "source": 0.6666666666666666,
+        "tests": 0.6666666666666666,
+        "valid": 2,
+        "commands": 8,
+        "uncached": 48020,
+        "output": 4220
+      },
+      "B": {
+        "source": 1.0,
+        "tests": 1.0,
+        "valid": 3,
+        "commands": 12,
+        "uncached": 59224,
+        "output": 4553
+      }
+    },
+    "D": {
+      "A": {
+        "source": 0.3333333333333333,
+        "tests": 0.3333333333333333,
+        "valid": 1,
+        "commands": 10,
+        "uncached": 40464,
+        "output": 3849
+      },
+      "B": {
+        "source": 1.0,
+        "tests": 1.0,
+        "valid": 3,
+        "commands": 16,
+        "uncached": 46279,
+        "output": 4349
+      }
+    },
+    "P": {
+      "A": {
+        "source": 0.25,
+        "tests": 0.25,
+        "valid": 1,
+        "commands": 16,
+        "uncached": 42801,
+        "output": 5287
+      },
+      "B": {
+        "source": 0.0,
+        "tests": 0.0,
+        "valid": 0,
+        "commands": 19,
+        "uncached": 48321,
+        "output": 5855
+      }
+    }
+  },
+  "wins": [
+    "H",
+    "R",
+    "A",
+    "D"
+  ],
+  "checks": {
+    "everyRound": true,
+    "margin": true,
+    "tests": true,
+    "breadth": true
+  }
+}

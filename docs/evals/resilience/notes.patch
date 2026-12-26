@@ -1,0 +1,26 @@
+diff --git a/skills/gm/SKILL.md b/skills/gm/SKILL.md
+index afe84be..e3aa2f6 100644
+--- a/skills/gm/SKILL.md
++++ b/skills/gm/SKILL.md
+@@ -17,7 +17,7 @@ description: Route software work to a gmstack playbook for changes, investigatio
+
+ ## Execution
+
+-- State goal and smallest change. Track step and addition IDs in order via tasks or a session checklist (handoff only the chosen phase). Claude Code uses `ToolSearch` then `TaskCreate` per step or `TodoWrite`.
++- State goal and smallest change. Track step and addition IDs in order via tasks or a session checklist (handoff only the chosen phase). For manual notes use named files under `.gmstack/reports/` when permitted. Reserve `.gmstack/tasks/` for the journal tools. Claude Code uses `ToolSearch` then `TaskCreate` per step or `TodoWrite`.
+ - Invoke `plan` for explicit plans, high risk, multiple modules or implementers, or shared signature, schema or contract changes. Before cross-module, delegated, multi-session or resumed edits follow [checkpoints](references/checkpoints.md), scoping exact plan and ADR paths before start.
+ - At first use read relevant [principles](references/principles.md) and invoke required scripts and skills (`Skill` with `gmstack:<name>` or follow `../<name>/SKILL.md`). Keep cleanup and independent review for small changes. Across skills reuse complete, unchanged rules and source still visible in this session. Batch independent missing reads in one call. Refresh changed, truncated or uncertain sections and live evidence. Never merge edits, red/green runs or verification into read batches.
+ - Honor stops and run Otherwise for unmatched replacements. Record outcomes (`skip: <reason>` only if inapplicable). Run available checks yourself. Keep full logs, reconcile evidence and finish missed steps.
+diff --git a/skills/gm/scripts/journal.mjs b/skills/gm/scripts/journal.mjs
+index c61d5a2..cb3ffee 100644
+--- a/skills/gm/scripts/journal.mjs
++++ b/skills/gm/scripts/journal.mjs
+@@ -9,6 +9,8 @@ export function taskDirectory(root, ...parts) {
+   for (const part of [".gmstack", "tasks", ...parts]) {
+     dir = join(dir, part);
+     const stat = lstatSync(dir, { throwIfNoEntry: false });
++    if (stat?.isFile() && dir === join(root, ".gmstack", "tasks"))
++      throw new Error(".gmstack/tasks is reserved for journals. Preserve the existing file. Write manual notes under .gmstack/reports/.");
+     if (stat && !stat.isDirectory()) throw new Error("invalid task directory: " + dir);
+   }
+   if (execFileSync("git", ["ls-files", "--", ".gmstack/tasks"], { cwd: root }).length)

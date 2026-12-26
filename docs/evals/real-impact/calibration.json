@@ -1,0 +1,989 @@
+{
+  "A": {
+    "faults": {
+      "after": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 45,
+          "skipped": 0,
+          "xfailed": 1
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 38,
+          "skipped": 0,
+          "xfailed": 1
+        }
+      },
+      "assign": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 4,
+          "passed": 42,
+          "skipped": 0,
+          "xfailed": 1
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 38,
+          "skipped": 0,
+          "xfailed": 1
+        }
+      },
+      "class": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 45,
+          "skipped": 0,
+          "xfailed": 1
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 38,
+          "skipped": 0,
+          "xfailed": 1
+        }
+      },
+      "twice": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 45,
+          "skipped": 0,
+          "xfailed": 1
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 38,
+          "skipped": 0,
+          "xfailed": 1
+        }
+      }
+    },
+    "ok": true,
+    "originalHidden": {
+      "errors": 0,
+      "exit": 1,
+      "failed": 8,
+      "passed": 38,
+      "skipped": 0,
+      "xfailed": 1
+    },
+    "parent": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 38,
+      "skipped": 0,
+      "xfailed": 1
+    },
+    "project": {
+      "archive": "25732d40d540fb2286fc578e5e6363ede0c53300cda1f4cc56916125ff17e81b",
+      "fix": "4b5b295bb815bf845fa3570bf63781a88212db40",
+      "hidden": [
+        "tests/test_setattr.py"
+      ],
+      "parent": "d3a98cf05ab15769003dcca3eae91cdd6504b83b",
+      "seed": []
+    },
+    "upstream": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 46,
+      "skipped": 0,
+      "xfailed": 1
+    },
+    "upstreamOld": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 38,
+      "skipped": 0,
+      "xfailed": 1
+    }
+  },
+  "C": {
+    "faults": {
+      "cut": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 108,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 105,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      },
+      "indent": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 2,
+          "passed": 107,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 105,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      },
+      "word": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 108,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 105,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      }
+    },
+    "ok": true,
+    "originalHidden": {
+      "errors": 0,
+      "exit": 1,
+      "failed": 4,
+      "passed": 105,
+      "skipped": 0,
+      "xfailed": 0
+    },
+    "parent": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 105,
+      "skipped": 0,
+      "xfailed": 0
+    },
+    "project": {
+      "archive": "4c42c28c87bfe480ceb5b7fe67fd802e18027acb1af69f8746e364587ebd1cc3",
+      "fix": "d946074a8fd4bd743dcde12e08e1561f062a2a68",
+      "hidden": [
+        "tests/test_formatting.py"
+      ],
+      "parent": "fc6c7c47edd6110b6bd5a1a5297b2035214b0cd1",
+      "seed": []
+    },
+    "upstream": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 109,
+      "skipped": 0,
+      "xfailed": 0
+    },
+    "upstreamOld": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 105,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "D": {
+    "faults": {
+      "client": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 278,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 275,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      },
+      "compression": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 278,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 275,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      },
+      "paging": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 278,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 275,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      },
+      "stream": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 278,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 275,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      }
+    },
+    "ok": true,
+    "originalHidden": {
+      "errors": 0,
+      "exit": 1,
+      "failed": 4,
+      "passed": 275,
+      "skipped": 0,
+      "xfailed": 0
+    },
+    "parent": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 275,
+      "skipped": 0,
+      "xfailed": 0
+    },
+    "project": {
+      "archive": "3774103bd0774d60a4f5fd0d7e4dbee77ddfb80e2e1f60776a870e0d814021f3",
+      "fix": "9e06baf2e4dd17834b5deaf3a3e6ae3bff2fcf26",
+      "hidden": [
+        "tests/httpwrappers/tests.py",
+        "tests/pagination/tests.py",
+        "tests/test_client/tests.py",
+        "tests/utils_tests/test_text.py"
+      ],
+      "parent": "4fab678a0739d54401ccee7eb587553657c9f76e",
+      "seed": []
+    },
+    "upstream": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 279,
+      "skipped": 0,
+      "xfailed": 0
+    },
+    "upstreamOld": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 275,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "F": {
+    "faults": {
+      "app.filter": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 91,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 92,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      },
+      "app.global": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 91,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 92,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      },
+      "app.test": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 91,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 92,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      },
+      "blueprint.filter": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 91,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 92,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      },
+      "blueprint.global": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 91,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 92,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      },
+      "blueprint.test": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 91,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 92,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      }
+    },
+    "ok": true,
+    "originalHidden": {
+      "errors": 0,
+      "exit": 1,
+      "failed": 6,
+      "passed": 86,
+      "skipped": 0,
+      "xfailed": 0
+    },
+    "parent": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 92,
+      "skipped": 0,
+      "xfailed": 0
+    },
+    "project": {
+      "archive": "2425a90acf9e30c68403c5b908680b61e9b434faa3659be243c7945e3bfb9c4e",
+      "fix": "daf1510a4bda652ac2cfca03ec5567b03ddf8bf1",
+      "hidden": [
+        "tests/test_blueprints.py",
+        "tests/test_templating.py"
+      ],
+      "parent": "85c5d93cbd049c4bd0679c36fd1ddcae8c37b642",
+      "seed": []
+    },
+    "upstream": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 92,
+      "skipped": 0,
+      "xfailed": 0
+    },
+    "upstreamOld": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 92,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "J": {
+    "faults": {
+      "block": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 145,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 123,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      },
+      "include": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 145,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 123,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      },
+      "inheritance": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 145,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 123,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      },
+      "iteration": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 6,
+          "passed": 140,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 123,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      },
+      "outer": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 4,
+          "passed": 142,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 123,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      }
+    },
+    "ok": true,
+    "originalHidden": {
+      "errors": 0,
+      "exit": 1,
+      "failed": 9,
+      "passed": 137,
+      "skipped": 0,
+      "xfailed": 0
+    },
+    "parent": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 123,
+      "skipped": 0,
+      "xfailed": 0
+    },
+    "project": {
+      "archive": "c26a3a953250afc59ceaf1a99f7aa8b0a076b34e9e025a18595a960cf5b56aba",
+      "fix": "1655128cfc0e8b598d5b3f361a3983f82098276b",
+      "hidden": [
+        "tests/test_async.py",
+        "tests/test_async_filters.py"
+      ],
+      "parent": "079e8312c3ceee54066d2dc887da83867f2db68a",
+      "seed": []
+    },
+    "upstream": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 146,
+      "skipped": 0,
+      "xfailed": 0
+    },
+    "upstreamOld": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 123,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "M": {
+    "faults": {
+      "booleans": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 2,
+          "passed": 66,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 51,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      },
+      "explicit": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 2,
+          "passed": 66,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 51,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      },
+      "fence": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 67,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 51,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      },
+      "parse": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 11,
+          "passed": 57,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 51,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      },
+      "unescape": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 10,
+          "passed": 58,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 51,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      }
+    },
+    "ok": true,
+    "originalHidden": {
+      "errors": 0,
+      "exit": 1,
+      "failed": 12,
+      "passed": 56,
+      "skipped": 0,
+      "xfailed": 0
+    },
+    "parent": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 51,
+      "skipped": 0,
+      "xfailed": 0
+    },
+    "project": {
+      "archive": "152b882a15f3d758f0ddc633f4ee88e9bcbd995644a025855a0e1be2264ab949",
+      "fix": "b97b56cb3d65b46eb976ef69c8718fc8de431b69",
+      "hidden": [
+        "tests/test_syntax/extensions/test_attr_list.py"
+      ],
+      "parent": "e76f0b739b5c081f5b6da56a0a5b647c07e4252c",
+      "seed": []
+    },
+    "upstream": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 68,
+      "skipped": 0,
+      "xfailed": 0
+    },
+    "upstreamOld": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 51,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "S": {
+    "faults": {
+      "calendar": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 45,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 45,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      },
+      "parse": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 45,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 45,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      },
+      "precision": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 45,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 45,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      },
+      "roundtrip": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 45,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 45,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      }
+    },
+    "ok": true,
+    "originalHidden": {
+      "errors": 0,
+      "exit": 1,
+      "failed": 1,
+      "passed": 45,
+      "skipped": 0,
+      "xfailed": 0
+    },
+    "parent": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 45,
+      "skipped": 0,
+      "xfailed": 0
+    },
+    "project": {
+      "archive": "a60032da9adb5b03b664e898de9dcd114e1f9d5c3992c5170c2a0d870b1a1c33",
+      "fix": "3ac233c54cb8db46480f4778b4c7b6fcaab43d40",
+      "hidden": [
+        "tests/dialects/test_trino.py"
+      ],
+      "parent": "80c71376aebf4bdd3fd0c271d54204482df217f0",
+      "seed": []
+    },
+    "upstream": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 46,
+      "skipped": 0,
+      "xfailed": 0
+    },
+    "upstreamOld": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 45,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  },
+  "W": {
+    "faults": {
+      "domain": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 143,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 138,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      },
+      "dynamic": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 1,
+          "passed": 143,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 138,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      },
+      "static": {
+        "later": {
+          "errors": 0,
+          "exit": 1,
+          "failed": 2,
+          "passed": 142,
+          "skipped": 0,
+          "xfailed": 0
+        },
+        "original": {
+          "errors": 0,
+          "exit": 0,
+          "failed": 0,
+          "passed": 138,
+          "skipped": 0,
+          "xfailed": 0
+        }
+      }
+    },
+    "ok": true,
+    "originalHidden": {
+      "errors": 0,
+      "exit": 1,
+      "failed": 3,
+      "passed": 141,
+      "skipped": 0,
+      "xfailed": 0
+    },
+    "parent": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 138,
+      "skipped": 0,
+      "xfailed": 0
+    },
+    "project": {
+      "archive": "e4b7bdfa7f371310eddb07674399dd4e6635b818090bb10004e6bd4cb5ecc0a3",
+      "fix": "9bca0b8eab3bdca5cd67a9a736988ac94eb7fa4f",
+      "hidden": [
+        "tests/test_routing.py"
+      ],
+      "parent": "b43ad6ec8679d20a778e93b1a9e852c1e2937f2a",
+      "seed": [
+        "src/werkzeug/routing/exceptions.py"
+      ]
+    },
+    "upstream": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 144,
+      "skipped": 0,
+      "xfailed": 0
+    },
+    "upstreamOld": {
+      "errors": 0,
+      "exit": 0,
+      "failed": 0,
+      "passed": 138,
+      "skipped": 0,
+      "xfailed": 0
+    }
+  }
+}

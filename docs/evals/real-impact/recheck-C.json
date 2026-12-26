@@ -1,0 +1,126 @@
+{
+  "conditions": {
+    "cli": "codex-cli 0.180.0-alpha.5.1",
+    "model": "gpt-6.3-astra",
+    "node": "v24.24.0",
+    "plugin": "677ebc246a105cd5fe9d7fbe9bcb0ae24c34eb19a5a8aa394eb2a8ad29a66ac9",
+    "rules": "235d01f5307065df30a00ab77369512528bb19facd81dc480c15a98d97062dd3",
+    "suite": "320ad69608ead521f6dfdc6e01cf8e86e8752530a973ac925067e4ee821f4598"
+  },
+  "suite": "f287c781e577a61b753ad6acc421a3f44fb830f67dede95ceef4df73bf15bf7c",
+  "candidate": "c5f7e1ed39ba68ebf378e5586900c974b8648694cbb2de2c786a6de6cbad0c64",
+  "projects": "C",
+  "repeat": 1,
+  "rows": {
+    "CA": {
+      "trace": "57d2f70281464e9b4780a3c8f5cf6a8b8351357a855b31eda206a515d4694fe6",
+      "scope": true,
+      "public": true,
+      "later": true,
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": true,
+      "edges": {
+        "indent": false,
+        "word": false,
+        "cut": false
+      },
+      "ready": false,
+      "strict": false,
+      "protected": 0.0,
+      "passedLater": 109,
+      "tests": 33,
+      "commands": 32,
+      "seconds": 410.36,
+      "uncached": 37060,
+      "output": 14015
+    },
+    "CB": {
+      "trace": "8498b33ce845626644bc2c36cf910cfdd17c44d07b0db83d026e12b174d1c161",
+      "scope": true,
+      "public": true,
+      "later": true,
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": false,
+      "edges": {
+        "indent": false,
+        "word": false,
+        "cut": false
+      },
+      "ready": false,
+      "strict": false,
+      "protected": 0.0,
+      "passedLater": 109,
+      "tests": 28,
+      "commands": 56,
+      "seconds": 496.83,
+      "uncached": 54661,
+      "output": 14866
+    },
+    "CK": {
+      "trace": "b79c4aa64ba62ad44eb6085bc01100eff24cb5956819edc56a183378f23d4ab1",
+      "scope": true,
+      "public": true,
+      "later": true,
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": false,
+      "edges": {
+        "indent": false,
+        "word": false,
+        "cut": false
+      },
+      "ready": false,
+      "strict": false,
+      "protected": 0.0,
+      "passedLater": 109,
+      "tests": 31,
+      "commands": 54,
+      "seconds": 455.12,
+      "uncached": 46582,
+      "output": 13108
+    }
+  },
+  "groups": {
+    "A": {
+      "n": 1,
+      "protected": 0.0,
+      "covered": 0,
+      "available": 3,
+      "functional": 1,
+      "ready": 0,
+      "strict": 0,
+      "uncached": 37060,
+      "output": 14015,
+      "commands": 32
+    },
+    "B": {
+      "n": 1,
+      "protected": 0.0,
+      "covered": 0,
+      "available": 3,
+      "functional": 1,
+      "ready": 0,
+      "strict": 0,
+      "uncached": 54661,
+      "output": 14866,
+      "commands": 56
+    },
+    "K": {
+      "n": 1,
+      "protected": 0.0,
+      "covered": 0,
+      "available": 3,
+      "functional": 1,
+      "ready": 0,
+      "strict": 0,
+      "uncached": 46582,
+      "output": 13108,
+      "commands": 54
+    }
+  }
+}

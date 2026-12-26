@@ -17,7 +17,7 @@ description: Route software work to a gmstack playbook for changes, investigatio
 
 ## Execution
 
-- State goal and smallest change. Track step and addition IDs in order via tasks or a session checklist (handoff only the chosen phase). Claude Code uses `ToolSearch` then `TaskCreate` per step or `TodoWrite`.
+- State goal and smallest change. Track step and addition IDs in order via tasks or a session checklist (handoff only the chosen phase). For manual notes use named files under `.gmstack/reports/` when permitted. Reserve `.gmstack/tasks/` for the journal tools. Claude Code uses `ToolSearch` then `TaskCreate` per step or `TodoWrite`.
 - Invoke `plan` for explicit plans, high risk, multiple modules or implementers, or shared signature, schema or contract changes. Before cross-module, delegated, multi-session or resumed edits follow [checkpoints](references/checkpoints.md), scoping exact plan and ADR paths before start.
 - At first use read relevant [principles](references/principles.md) and invoke required scripts and skills (`Skill` with `gmstack:<name>` or follow `../<name>/SKILL.md`). Keep cleanup and independent review for small changes. Across skills reuse complete, unchanged rules and source still visible in this session. Batch independent missing reads in one call. Refresh changed, truncated or uncertain sections and live evidence. Never merge edits, red/green runs or verification into read batches.
 - Honor stops and run Otherwise for unmatched replacements. Record outcomes (`skip: <reason>` only if inapplicable). Run available checks yourself. Keep full logs, reconcile evidence and finish missed steps.

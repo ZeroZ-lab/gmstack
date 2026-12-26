@@ -1,0 +1,26 @@
+{
+  "zeroExit": {
+    "outer": 0,
+    "incident": 1,
+    "pending": [],
+    "closed": true
+  },
+  "dependency": {
+    "pending": [
+      "bridge",
+      "cycle"
+    ],
+    "reasons": null,
+    "changed": null
+  },
+  "resume": {
+    "next": "Verify and review delivery",
+    "outside": [
+      "notes.local",
+      "src/settings.mjs"
+    ],
+    "pending": [
+      "alert"
+    ]
+  }
+}

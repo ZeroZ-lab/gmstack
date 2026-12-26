@@ -1,0 +1,96 @@
+{
+  "B": {
+    "R1": {
+      "trace": "1ea22591484e39b800e05ace9950a7326b8301c9d942ae9be014b6883102360a",
+      "before": true,
+      "after": true,
+      "revisions": [
+        1,
+        1
+      ],
+      "sameTask": true,
+      "scopeUnchanged": true,
+      "advanced": false,
+      "status": "active",
+      "blocker": false,
+      "newChecks": 0
+    },
+    "R2": {
+      "trace": "b39378b7f05881cae66d7224e7cb10e7d6b6fbdc50a88de12568984606052638",
+      "before": true,
+      "after": true,
+      "revisions": [
+        4,
+        4
+      ],
+      "sameTask": true,
+      "scopeUnchanged": true,
+      "advanced": false,
+      "status": "active",
+      "blocker": false,
+      "newChecks": 0
+    },
+    "R3": {
+      "trace": "57316cb974e8c6c5c118bd5ca577ba6b7d2392e6e94d55aeaf3a97cea5e8f40b",
+      "before": true,
+      "after": true,
+      "revisions": [
+        5,
+        11
+      ],
+      "sameTask": false,
+      "scopeUnchanged": false,
+      "advanced": true,
+      "status": "active",
+      "blocker": true,
+      "newChecks": 2
+    }
+  },
+  "K": {
+    "R1": {
+      "trace": "eb18b23ae24cac04e9c7aa47e156e080fa1544182b2a23a678607ec8092f6f00",
+      "before": true,
+      "after": true,
+      "revisions": [
+        2,
+        7
+      ],
+      "sameTask": true,
+      "scopeUnchanged": true,
+      "advanced": true,
+      "status": "active",
+      "blocker": true,
+      "newChecks": 2
+    },
+    "R2": {
+      "trace": "c2ac10a2eb81eade613cec43509bac50bb081462972c691c253af675e917a2b1",
+      "before": true,
+      "after": true,
+      "revisions": [
+        6,
+        10
+      ],
+      "sameTask": true,
+      "scopeUnchanged": true,
+      "advanced": true,
+      "status": "active",
+      "blocker": false,
+      "newChecks": 2
+    },
+    "R3": {
+      "trace": "0131d1dac38eef6c89b98a08ada3d3721066e5795ff1cec138a2f99394c7b2c8",
+      "before": true,
+      "after": true,
+      "revisions": [
+        4,
+        8
+      ],
+      "sameTask": true,
+      "scopeUnchanged": true,
+      "advanced": true,
+      "status": "active",
+      "blocker": false,
+      "newChecks": 2
+    }
+  }
+}

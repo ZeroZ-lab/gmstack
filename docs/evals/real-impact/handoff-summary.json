@@ -1,0 +1,153 @@
+{
+  "pooled": {
+    "A": {
+      "functional": 12,
+      "ready": 12,
+      "portable": 4,
+      "commands": 227,
+      "uncached": 468179,
+      "output": 87846
+    },
+    "B": {
+      "functional": 11,
+      "ready": 11,
+      "portable": 3,
+      "commands": 537,
+      "uncached": 684981,
+      "output": 126148
+    },
+    "K": {
+      "functional": 12,
+      "ready": 12,
+      "portable": 3,
+      "commands": 499,
+      "uncached": 627330,
+      "output": 115926
+    }
+  },
+  "rounds": [
+    {
+      "A": {
+        "functional": 4,
+        "ready": 4,
+        "portable": 2,
+        "commands": 68,
+        "uncached": 147069,
+        "output": 26482
+      },
+      "B": {
+        "functional": 4,
+        "ready": 4,
+        "portable": 1,
+        "commands": 182,
+        "uncached": 224708,
+        "output": 42358
+      },
+      "K": {
+        "functional": 4,
+        "ready": 4,
+        "portable": 1,
+        "commands": 180,
+        "uncached": 223662,
+        "output": 41851
+      }
+    },
+    {
+      "A": {
+        "functional": 4,
+        "ready": 4,
+        "portable": 1,
+        "commands": 87,
+        "uncached": 171168,
+        "output": 33218
+      },
+      "B": {
+        "functional": 4,
+        "ready": 4,
+        "portable": 1,
+        "commands": 179,
+        "uncached": 231943,
+        "output": 42686
+      },
+      "K": {
+        "functional": 4,
+        "ready": 4,
+        "portable": 1,
+        "commands": 170,
+        "uncached": 206323,
+        "output": 38611
+      }
+    },
+    {
+      "A": {
+        "functional": 4,
+        "ready": 4,
+        "portable": 1,
+        "commands": 72,
+        "uncached": 149942,
+        "output": 28146
+      },
+      "B": {
+        "functional": 3,
+        "ready": 3,
+        "portable": 1,
+        "commands": 176,
+        "uncached": 228330,
+        "output": 41104
+      },
+      "K": {
+        "functional": 4,
+        "ready": 4,
+        "portable": 1,
+        "commands": 149,
+        "uncached": 197345,
+        "output": 35464
+      }
+    }
+  ],
+  "projects": {
+    "N": {
+      "A": 3,
+      "B": 3,
+      "K": 3
+    },
+    "R": {
+      "A": 3,
+      "B": 3,
+      "K": 3
+    },
+    "B": {
+      "A": 0,
+      "B": 0,
+      "K": 0
+    },
+    "T": {
+      "A": 3,
+      "B": 3,
+      "K": 3
+    },
+    "P": {
+      "A": 3,
+      "B": 2,
+      "K": 3
+    }
+  },
+  "gains": {
+    "A": [],
+    "B": [
+      "P"
+    ]
+  },
+  "losses": {
+    "A": [],
+    "B": []
+  },
+  "stability": {
+    "everyRound": false,
+    "margin": false,
+    "functional": true,
+    "breadth": false,
+    "retained": true
+  },
+  "numericCriteriaMet": false
+}

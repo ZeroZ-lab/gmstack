@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Add a [read-only impact helper](skills/plan/references/impact.md) for JavaScript, TypeScript and Python. Trace callers through wrappers and inspect inputs and data consumers outside the import graph.
+- For resource lifetime fixes, reproduce early exit through an independent caller and check the adapter's own cleanup obligations.
+- Add [paired historical project tasks](evals/real/README.md) and report [implementation outcomes, missed paths and costs](docs/evals/2026-12-26-real-impact.md).
+
+- Capture the original incident through a safe local check when available, and inspect required report stages even on a zero exit.
+- Show changed paths and pending reasons for acceptance checks. Support an optional output marker and exact reconciliation of confirmed user edits without widening scope.
+- Reserve the checkpoint directory for journal tools and preserve existing manual notes on collision.
+- Add [paired recovery and impact studies](evals/resilience/README.md) with [results and limitations](docs/evals/2026-12-26-resilience.md).
+
+- Distinguish caller preconditions from required validation in TDD. Check new tests against plausible regressions and alternative conforming implementations.
+- Add the [0.20 complex engineering evaluation](evals/complex/README.md) with matched Codex runs, isolated replay, test fault detection and a separate holdout. [Results](docs/evals/2026-12-26-complex.md) show a repeated improvement in one test-portability case. Hidden implementation checks were tied.
+
 ## 0.19.0
 
 - Compact successful standalone Node spec and TAP output while retaining the full log, failure diagnostics and exit status.

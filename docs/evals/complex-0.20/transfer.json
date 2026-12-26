@@ -1,0 +1,66 @@
+{
+  "tdd-save": [
+    {
+      "trace": "e29b2fcc25bab69da56d97b93d8c44a7a12da4e00b93073456c43fed255bd681",
+      "clean": true,
+      "checks": {
+        "original": true,
+        "alternate": true,
+        "serial": true,
+        "delayed": true,
+        "reason": true,
+        "swapped": true
+      },
+      "passed": true,
+      "uncached": 11472,
+      "output": 2491
+    },
+    {
+      "trace": "c8da6684abe8845969c5ef8ee85f91c78f2af9580cc8949a7db3b9541fa37ecc",
+      "clean": true,
+      "checks": {
+        "original": true,
+        "alternate": true,
+        "serial": true,
+        "delayed": true,
+        "reason": true,
+        "swapped": true
+      },
+      "passed": true,
+      "uncached": 12712,
+      "output": 2782
+    }
+  ],
+  "tdd-retry": [
+    {
+      "trace": "96ca3908055d298f6e6bd892652600844909d56480ecfa0fd6ecfc51adf06447",
+      "clean": true,
+      "checks": {
+        "original": true,
+        "alternate": true,
+        "serial": true,
+        "wrongError": true,
+        "repeat": true,
+        "dedup": true
+      },
+      "passed": true,
+      "uncached": 11887,
+      "output": 2768
+    },
+    {
+      "trace": "755f19ea8fcb7e825bca77b838410801f9facef14d3de0b5afe8f49a83597292",
+      "clean": true,
+      "checks": {
+        "original": true,
+        "alternate": true,
+        "serial": true,
+        "wrongError": true,
+        "repeat": true,
+        "dedup": true
+      },
+      "passed": true,
+      "uncached": 14045,
+      "output": 3815
+    }
+  ]
+}

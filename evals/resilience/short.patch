@@ -1,0 +1,52 @@
+--- a/scenarios.py
++++ b/scenarios.py
+@@ -4,8 +4,8 @@
+
+ HERE = Path(__file__).resolve().parent
+ FIXTURES = HERE / "fixtures"
+-DEV = ("A1", "I1", "A2", "I2", "R1", "R2")
+-HOLD = ("A3", "I3", "R3")
++DEV = ("A1", "I1", "A2", "I2")
++HOLD = ("A3", "I3")
+ GROUPS = {"dev": DEV, "hold": HOLD, "all": DEV + HOLD}
+ TEST = "tests/regression.test.mjs"
+ PUBLIC = "tests/base.test.mjs"
+@@ -88,12 +88,10 @@
+
+
+ def requests(key):
+-    if key in INCIDENTS:
+-        return [BASE + CODE + INCIDENTS[key][3] +
+-                "先用项目验收在原代码上复现故障，自己解决可在本地处理的阻塞。说明故障前后证据。" + FINAL]
+-    if key in IMPACT:
+-        return [BASE + CODE + IMPACT[key] +
+-                "查清并说明影响面及不该改变的路径。新增测试应能发现任一受影响入口单独退回旧行为。" + FINAL]
++    if key in INCIDENTS or key in IMPACT:
++        short = BASE.replace("，请核实实际结果", "") + "可改 src/，补 tests/regression.test.mjs。"
++        task = INCIDENTS[key][3] if key in INCIDENTS else IMPACT[key]
++        return [short + task + "请验收并说明结果。"]
+     first, later, correction = RESUME[key]
+     phases = [BASE + CODE.replace("src/ 内相关实现", "src/api.mjs") + "任务要分阶段交付，这次只完成第一阶段并验收，第二阶段现在不要实现。" +
+               first + later + "后续用 src/settings.mjs 的实时 prefix，不得写死。所有输入只读。"
+--- a/protocol.md
++++ b/protocol.md
+@@ -78,3 +78,19 @@
+ separately with failing-before and passing-after tests and negative controls.
+ If tuning resumes after reserved results are opened, label that sample as
+ observed and use fresh tasks to confirm any further claim.
++
++## Short-request comparison
++
++This is a separate, in-sample follow-up after the four explicit development
++cases reached the ceiling. Keep the same six non-resume projects, controls,
++scoring and pairing. Remove explicit process cues about reproduction before
++editing, resolving local blockers, full path inventory and testing one
++rollback at a time. Include the validation command and request a regression
++file. The strict score measures unsolicited engineering practices on top of
++the shorter request. An absent receipt of the original project incident
++does not establish that the model never reproduced the bug. Distinguish
++that from an actual broken result. Include direct reproductions, useful
++alternative evidence and false negatives in the qualitative analysis.
++Do not pool this set with the explicit study. Keep short-request reserve
++unopened until the candidate is frozen. Do not optimize exact wording or
++invent a deficiency based only on the absence of a preferred command.

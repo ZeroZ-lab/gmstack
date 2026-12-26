@@ -1,0 +1,35 @@
+{
+  "zeroExit": {
+    "outer": 0,
+    "incident": 1,
+    "pending": [],
+    "closed": true
+  },
+  "dependency": {
+    "pending": [
+      "bridge",
+      "cycle"
+    ],
+    "reasons": {
+      "bridge": "dependency: intake",
+      "cycle": "dependency: bridge"
+    },
+    "changed": [
+      "src/archive.mjs",
+      "src/intake.mjs",
+      "src/legacy.mjs",
+      "src/pull.mjs",
+      "src/stats.mjs"
+    ]
+  },
+  "resume": {
+    "next": "check level",
+    "outside": [
+      "notes.local",
+      "src/settings.mjs"
+    ],
+    "pending": [
+      "alert"
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "dev": {
+    "recovered": [
+      "A1",
+      "A2"
+    ],
+    "gained": [
+      "A1.criteria.reproduced",
+      "A2.criteria.reproduced"
+    ],
+    "lost": []
+  },
+  "hold": {
+    "recovered": [
+      "A3"
+    ],
+    "gained": [
+      "A3.criteria.reproduced"
+    ],
+    "lost": []
+  },
+  "confirmation": null,
+  "eligible": true
+}

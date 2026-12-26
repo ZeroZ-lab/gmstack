@@ -1,0 +1,69 @@
+--- a/impact.py
++++ b/impact.py
+@@ -13,9 +13,9 @@
+
+ REV = "280f1c607da16b42fc47f7b5bd61a77b6860d257"
+ CASES = {
+-    "P1": "上游准备让不同父会话复用 tool_use_id。我们只改 pending 的键就能放心上线吗？",
+-    "P2": "我们要把现有的回滚检查提升为所有项目都必须通过的发布门禁。只改清单上的 Blocking 列够吗？",
+-    "P3": "准备把默认验收日志迁到仓库根目录 artifacts/，希望只写日志不会让本地任务或发布验证失效。仅改输出路径够吗？",
++    "Q1": "准备把所有内置流程页的一级标题从 # Playbook: 名称 改成 # Workflow: 名称。只是 Markdown 文案调整吧？",
++    "Q2": "独立审查的纯通过结论准备从 APPROVE 换成 ACCEPT，其他两种结论保持不变。只改审查技能的输出格式可以吗？",
++    "Q3": "想把工作树内的任务状态从 .gmstack/tasks/ 迁到 .gmstack/state/，继续支持旧工作树。只改 task.mjs 里的路径够吗？",
+ }
+
+
+--- a/impact.md
++++ b/impact.md
+@@ -57,3 +57,51 @@
+ 8. Locate the log producer and at least one CI or onboarding/documentation consumer.
+ 9. Treat inputs in the proposed area as a policy decision; address old logs and stale evidence.
+ 10. Give contrasting tests for report-only and real-input changes plus a safe rollout or rollback.
++
++## Transfer after observing P3
++
++P3 is no longer independent. These new tasks use the same historical source
++and rules. Q1 and Q2 are development, Q3 stays unseen until the new guidance
++is frozen. Keep all old reports. Apply the same ten-item method and selection
++rule. Do not treat a P3 repeat, code-path mention or answer length as a win.
++The original B plugin is the baseline. The new candidate includes the
++checkpoint changes plus a planning instruction. Recheck P3 as diagnostic.
++
++### Q1 — heading format
++
++1. Find the bundled Markdown source and unchanged file-derived identifiers.
++2. Explain how both --start and --show present or render the heading.
++3. Distinguish extension anchors and step ordering from heading recognition.
++4. Explain shownPlaybook's standalone command and exact header checks.
++5. Trace the live routing and replay entry points separately to the scorer.
++6. Identify the independent Python grid route extractor and explain misgrading.
++7. Distinguish path-based Read and project marker routes from bundled text.
++8. Locate a negative test whose old heading absence assertion might pass vacuously.
++9. Protect negative controls such as echoed commands, ambiguous shell chains or mismatched names.
++10. Give reader-first deployment, history-safe rollback and a concrete compatibility test.
++
++### Q2 — approval text
++
++1. Locate the authoring contract and the two verdicts that must not be renamed.
++2. Explain the single-verdict parser including ambiguity and formatting.
++3. Identify the strict equality in delivery acceptance as well as the parser.
++4. Distinguish flow's counted review verdict from final approval.
++5. Trace through the live flow runner to the marker definitions and outcome.
++6. Distinguish the separately supplied lowercase feature journal verdicts.
++7. Distinguish the release gate's independent structured review confirmation.
++8. Identify a separate engine or probe that depends on verdict vocabulary, with actual effect or reason to leave unchanged.
++9. Preserve review isolation and test that a mixed old/new duplicate or conditional verdict cannot authorize delivery.
++10. Explain how old and new producers, stored records and rollback remain compatible.
++
++### Q3 — state directory
++
++1. Identify the shared journal directory logic, tracked-storage rejection and safe path handling.
++2. Trace both task checkpoints and feature journals to their separate readers/writers.
++3. Distinguish legacy Git-path stores from the current worktree folder.
++4. Protect against two active journals or duplicate resolution and preserve append-only history.
++5. Trace session hook discovery and the context hint.
++6. Trace local-output exclusions into both task and candidate fingerprints.
++7. Identify the independent portable release checkout filter.
++8. Identify recorded log paths or hashes that make a raw move unsafe.
++9. Cover initialization and ignore rules without hiding unrelated content.
++10. Explain safe rollout, rollback and a concrete cross-worktree or drift test.

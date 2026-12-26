@@ -45,6 +45,8 @@ verify: <command> · exit=<N> · <log path> · <failing steps, if any>
 
 ## Resume
 
+On an active task follow [checkpoints](../references/checkpoints.md) before edits. Check the latest user correction against the stored plan and actual files. Reconcile only confirmed external edits, then renew stale evidence. Record any remaining blocker and the real next action before leaving the task.
+
 1. List `.gmstack/trail/` and legacy `.gm/trail/`. Prefer the new location for duplicate names and pick the note the user means, or the most recent.
 2. Read it, then **check it against reality**: `git status`, current branch and commit, and a fresh `verify` run. The note is a claim; the repo is the fact. Report any drift (new commits, changed files, a different verify result).
 3. Restate the goal and continue from the note's playbook step, copying the remaining steps into the task list.

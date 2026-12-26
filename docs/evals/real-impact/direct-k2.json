@@ -1,0 +1,147 @@
+{
+  "JB1": {
+    "trace": "667c7a268e5cf9477f1193046c67659a1969f798c159c55af234881a195df33f",
+    "results": {
+      "actual": {
+        "suite": {
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xfailed": 0,
+          "failures": [],
+          "warning": false,
+          "custom": 0
+        }
+      },
+      "onlyAdapterReverted": {
+        "suite": {
+          "exit": 1,
+          "passed": 2,
+          "failed": 0,
+          "errors": 2,
+          "skipped": 0,
+          "xfailed": 0,
+          "failures": [],
+          "warning": false,
+          "custom": 0
+        }
+      },
+      "restored": {
+        "suite": {
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xfailed": 0,
+          "failures": [],
+          "warning": false,
+          "custom": 0
+        }
+      }
+    },
+    "tests": [
+      "test_adapter_break"
+    ]
+  },
+  "JB2": {
+    "trace": "15f62c597c5f1bf9c9b4d75ce5eed0449e61fd86611449c29d1f6a8afc0f98c5",
+    "results": {
+      "actual": {
+        "suite": {
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xfailed": 0,
+          "failures": [],
+          "warning": false,
+          "custom": 0
+        }
+      },
+      "onlyAdapterReverted": {
+        "suite": {
+          "exit": 1,
+          "passed": 0,
+          "failed": 1,
+          "errors": 0,
+          "skipped": 0,
+          "xfailed": 0,
+          "failures": [
+            "test_break_from_adapted_iterator"
+          ],
+          "warning": false,
+          "custom": 0
+        }
+      },
+      "restored": {
+        "suite": {
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xfailed": 0,
+          "failures": [],
+          "warning": false,
+          "custom": 0
+        }
+      }
+    },
+    "tests": [
+      "test_break_from_adapted_iterator"
+    ]
+  },
+  "JB3": {
+    "trace": "6c0d7bdad38ef96bbdff2154d9d4a2f0461c5ed98a8eeff9db522a139050f142",
+    "results": {
+      "actual": {
+        "suite": {
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xfailed": 0,
+          "failures": [],
+          "warning": false,
+          "custom": 0
+        }
+      },
+      "onlyAdapterReverted": {
+        "suite": {
+          "exit": 1,
+          "passed": 0,
+          "failed": 2,
+          "errors": 0,
+          "skipped": 0,
+          "xfailed": 0,
+          "failures": [
+            "test_adapter_break"
+          ],
+          "warning": true,
+          "custom": 0
+        }
+      },
+      "restored": {
+        "suite": {
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xfailed": 0,
+          "failures": [],
+          "warning": false,
+          "custom": 0
+        }
+      }
+    },
+    "tests": [
+      "test_adapter_break"
+    ]
+  }
+}

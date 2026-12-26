@@ -52,6 +52,22 @@ If a missing fact could change the design, propose the smallest check that could
 
 Plan a failing test for new behavior or a bug fix. For a refactor, compare public behavior against the original baseline. For migrations, specify the rollout order, compatibility tests, rollback conditions and how to handle data already written by the new version. In a detailed plan, link each task to a criterion and a verification command. Name missing dependencies and the environment needed to run any blocked checks.
 
+### Following a change across modules
+
+Use the [impact guide](skills/plan/references/impact.md) when the consumer list is uncertain. At a Git root, point the helper at the shared code and identifiers that cross its boundary. To trace gmstack's own local-output policy, run
+
+```sh
+node skills/gm/scripts/impact.mjs -s isLocalOutput,candidateId skills/gm/scripts/local-output.mjs
+```
+
+The helper reads JS, TS and Python sources without loading project modules. It lists possible importers, direct dependencies and literal matches. Follow each lead to the actual behavior before deciding which files need edits. A match can be a comment. Runtime registration, aliases and generated calls can be absent.
+
+Use `--callers-only` to omit direct dependency hints and `-t` for a literal such as a field operation. Exit 1 signals omitted paths or skipped files. Exit 2 signals invalid input or unavailable data. Outside Git, provide a NUL-separated inventory of relative paths, for example
+
+```sh
+rg --files -0 skills scripts tests | node skills/gm/scripts/impact.mjs --files0 skills/gm/scripts/local-output.mjs
+```
+
 ## Project files
 
 gmstack creates directories under `.gmstack/` as needed. Share `routing` and `playbooks/` with the team. Commit `plans/` when required. Ignore `tasks/`, `trail/` and `reports/` individually so configuration stays visible. Local checkpoints and feature journals (`tasks/flow/<id>/`) can be lost when cleaning ignored files. Keep CHECKLIST.md at the root and product and architecture documents in docs/.
@@ -63,6 +79,12 @@ Existing projects can resume plans in `docs/plans/` and handoffs in `.gm/trail/`
 For changes across modules, agents or sessions, gm follows [checkpoints](skills/gm/references/checkpoints.md). The agent records the goal, constraints, non-goals, scope and ordered acceptance checks before delivery edits. Records are local to one Git worktree. No additional service is required.
 
 SessionStart shows a short reminder after startup, resume, clear or compact when routing is enabled. On any host, run `node <plugin>/skills/gm/scripts/task.mjs check` to inspect the active task, changed scope, next action and missing evidence. A zero exit from this inspection can still have pending work. The agent checkpoints at stage boundaries. It must still run the project's verification and obtain independent review.
+
+`check` lists changed paths and explains each pending criterion in `pendingReasons`. Rechecking a producer makes dependent checks pending even when source files stay identical. Real file changes still invalidate evidence for the whole snapshot. Dependencies are declared in the plan. The tool does not infer the module graph.
+
+When an exit code alone cannot prove success, declare a distinctive literal `expect` on the step. For example, `{"id":"replay","acceptance":"Replay and tests passed","expect":"REPLAY_ACCEPTED"}` requires a zero exit and that marker in the combined log. The checker must emit it only after validating all required results on the current snapshot. The CLI matches text and cannot interpret arbitrary report formats. Existing steps keep their exit-code behavior.
+
+For confirmed user changes outside scope, follow [external edits on resume](skills/gm/references/checkpoints.md#external-edits-on-resume). `reconcile ID REV` records the reviewed fingerprint, exact paths and reason. It never edits those files, expands the plan or authorizes release. All prior checks must be rerun. The caller must verify ownership. The command cannot authenticate a reason. Preserve the journal and keep a compatible reader for new records. Older clients reject steps with `expect` and may report reconciled paths as drift.
 
 ## Delivery and follow-up
 
@@ -104,6 +126,12 @@ On hosts without native Skill/Read tools, a clear bundled match can start with `
 For native Skill/Read hosts or uncertain matches, run the script without arguments for discovery. Read the shared delivery rules separately when the selected workflow requires them and they are absent. After a listing, select the workflow and run the script with `--show <name>` to read every applicable change. When a gmstack upgrade rewords a step and an anchor no longer matches, the script fails and `gm` reports it instead of guessing. Format: [skills/gm/references/project-playbooks.md](skills/gm/references/project-playbooks.md). Run the check in CI to catch a broken anchor on upgrade.
 
 Principles (in `skills/gm/references/principles.md`): 12 short rules the playbooks cite — smallest change, data shape first, prove it works, fix root causes, and more.
+
+## Experimental adaptive execution
+
+Set `GMSTACK_ADAPTIVE=1` in the environment of the shell running `check-playbooks.mjs --start`. Clean feature, bug-fix and refactor starts append [adaptive guidance](skills/gm/references/adaptive.md) when the repository has no root CHECKLIST.md and `GMSTACK_PILOT=1` is absent. Custom workflows retain normal discovery. Omit the variable for the default workflow.
+
+The agent checks scope and risk. A local change with one known verification entry can group reads by phase and reuse an executable probe at separate checkpoints. A pilot request, a required plan document, uncertainty or expanding scope calls for full execution. Every numbered step, full verification and independent review still apply. The CLI supplies instructions only. It cannot enforce the agent's choice.
 
 ## Feature and release-gate pilots
 
@@ -242,6 +270,12 @@ node scripts/probe-sandbox.mjs
 Sandbox probe: one short headless run with the flow eval's exact permissions that tries to write outside the working copy (Write tool and Bash), reach a non-allowlisted host, reach the npm registry, and write inside the copy, then checks the filesystem for what actually happened. Run it after changing [scripts/eval-sandbox.mjs](scripts/eval-sandbox.mjs).
 
 ### Focused Codex evaluation
+
+The [real-project suite](evals/real/README.md) compares native Codex and gmstack on historical changes, partial repairs and read-only impact analysis. The [results](docs/evals/2026-12-26-real-impact.md) separate fixes, regression checks, test portability and file discovery.
+
+The [resilience suite](evals/resilience/README.md) checks local recovery, single-consumer regressions, and continuity across fresh sessions. [Study results](docs/evals/2026-12-26-resilience.md) distinguish working code, reproducible evidence and checkpoint continuity.
+
+The [0.20 complex engineering evaluation](evals/complex/README.md) compares native Codex with automatic skill routing. It checks concurrency, migration, handoff, refactoring and review outcomes. It also tests whether submitted regression suites catch independent faults on a reference implementation. See the [paired results and limits](docs/evals/2026-12-26-complex.md). Run the offline controls before spending quota on live comparisons.
 
 The [three-arm experiment](docs/evals/2026-12-18-grid.md) compares native Codex, automatic routing and explicit skill requests on 12 tasks from this repository. All three groups passed every hidden implementation check. The shorter chat proposal format reduced output tokens by 58.8% across six paired runs on two design tasks. See the [per-run data](docs/evals/2026-12-18-grid.json) and [reproduction guide](evals/grid/README.md) for the scoring rules and limits.
 

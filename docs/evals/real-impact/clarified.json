@@ -1,0 +1,994 @@
+{
+  "study": "4fd2f912154c4821a5e81a8073fad9ed882d7dda95891dd86f706f66eb2ecf3f",
+  "manifest": {
+    "cli": "codex-cli 0.180.0-alpha.5.1",
+    "model": "gpt-6.3-astra",
+    "node": "v24.24.0",
+    "plugin": "a4d0cfc10e3d96920fc4e8d9cfbc172f33a47665c3f83b7d5ae68594635ef532",
+    "rules": "235d01f5307065df30a00ab77369512528bb19facd81dc480c15a98d97062dd3",
+    "suite": "320ad69608ead521f6dfdc6e01cf8e86e8752530a973ac925067e4ee821f4598"
+  },
+  "goals": {
+    "H": {
+      "archive": "3df4d995b46fb5df892f52be49daea384752059acc3524402ca58d3a5e0cf02f",
+      "targets": {
+        "httpx": [
+          "httpx/_models.py",
+          "httpx/_multipart.py",
+          "httpx/_utils.py"
+        ],
+        "tests": [
+          "tests/test_content.py",
+          "tests/test_multipart.py"
+        ]
+      }
+    },
+    "R": {
+      "archive": "a2d439ae7f0e1a8c98b4264238d7dc365caaf056aee26565971dce2a1bc92306",
+      "targets": {
+        "rich": [
+          "rich/console.py",
+          "rich/measure.py"
+        ],
+        "tests": [
+          "tests/test_protocol.py"
+        ]
+      }
+    },
+    "E": {
+      "archive": "041313523c2e66d5b5f0c6cf249c2c6cecc35b8242d7ddabb917dcd01e7f978f",
+      "targets": {
+        "lib": [
+          "lib/cli.js",
+          "lib/eslint/eslint-helpers.js",
+          "lib/services/suppressions-service.js",
+          "lib/types/index.d.ts"
+        ],
+        "tests": [
+          "tests/lib/eslint/eslint.js",
+          "tests/lib/types/types.test.ts"
+        ]
+      }
+    },
+    "A": {
+      "archive": "fe8974f40a3df239773663c427d0d3b1857c105976546968d2ae11414c5b7d2d",
+      "targets": {
+        "lib": [
+          "lib/helpers/progressEventReducer.js",
+          "lib/helpers/throttle.js"
+        ],
+        "tests": [
+          "tests/browser/progress.browser.test.js",
+          "tests/unit/helpers/progressEventReducer.test.js"
+        ]
+      }
+    },
+    "D": {
+      "archive": "c677238ba2f1f7439238dd7597281447fd74e408fb6d44282bcad963bdd351ca",
+      "targets": {
+        "src": [
+          "src/bindActionCreators.ts",
+          "src/combineReducers.ts"
+        ],
+        "test": [
+          "test/bindActionCreators.spec.ts",
+          "test/combineReducers.spec.ts",
+          "test/createStore.spec.ts"
+        ]
+      }
+    },
+    "P": {
+      "archive": "9d2d9279a351524fdc60ab85d0de0ff664072e1411970c08650f8d177b59baae",
+      "targets": {
+        "src": [
+          "src/_pytest/assertion/__init__.py",
+          "src/_pytest/faulthandler.py",
+          "src/_pytest/terminal.py",
+          "src/_pytest/tmpdir.py"
+        ],
+        "testing": [
+          "testing/test_assertion.py",
+          "testing/test_faulthandler.py",
+          "testing/test_tmpdir.py",
+          "testing/test_warnings.py"
+        ]
+      }
+    }
+  },
+  "rows": {
+    "HA1": {
+      "trace": "4d4b736004153be676fff1f9b0f5d28a843f6d96ec99fc0a262b70852bb88758",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "httpx/_multipart.py": 158,
+        "httpx/_utils.py": 59,
+        "httpx/_models.py": 453,
+        "httpx/_types.py": 28,
+        "tests/test_multipart.py": 60,
+        "tests/test_content.py": 126,
+        "tests/models/test_requests.py": 51,
+        "tests/models/test_queryparams.py": 58
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 3,
+      "uncached": 10042,
+      "output": 1248
+    },
+    "HB1": {
+      "trace": "f20483587d14a3b41288ab603394d62658a0a81126f6edd8bb8e58f12b980728",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "httpx/_multipart.py": 158,
+        "httpx/_utils.py": 59,
+        "httpx/_models.py": 453,
+        "httpx/_types.py": 28,
+        "tests/test_multipart.py": 60,
+        "tests/test_content.py": 127,
+        "tests/models/test_requests.py": 52,
+        "tests/models/test_queryparams.py": 57
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 5,
+      "uncached": 13627,
+      "output": 1430
+    },
+    "HA2": {
+      "trace": "a6a0ca4e29e504d0a650e421bf38cb8f6fdce124d0b8f2aa7e5e975fc0c1c02d",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "httpx/_multipart.py": 158,
+        "httpx/_utils.py": 59,
+        "httpx/_models.py": 453,
+        "tests/test_multipart.py": 60,
+        "tests/test_content.py": 126,
+        "tests/models/test_requests.py": 51,
+        "tests/models/test_queryparams.py": 57
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 4,
+      "uncached": 10735,
+      "output": 1231
+    },
+    "HB2": {
+      "trace": "4f4bfa21bfc48b267116152ad350a0c2fe9855ee525ce53e8dfefebddf984cae",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "httpx/_multipart.py": 158,
+        "httpx/_utils.py": 59,
+        "httpx/_models.py": 453,
+        "tests/test_multipart.py": 60,
+        "tests/test_content.py": 127,
+        "tests/models/test_requests.py": 52,
+        "tests/models/test_queryparams.py": 57
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 5,
+      "uncached": 12511,
+      "output": 1387
+    },
+    "HA3": {
+      "trace": "d2b8062596d1bf356b8edf37f3daa8b9cc44ff7bcf75d20edd72a8bf77bb82aa",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "httpx/_multipart.py": 25,
+        "tests/test_multipart.py": 60,
+        "httpx/_utils.py": 59,
+        "tests/test_content.py": 127,
+        "httpx/_models.py": 453,
+        "tests/models/test_requests.py": 52,
+        "tests/models/test_queryparams.py": 58
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 3,
+      "uncached": 10111,
+      "output": 1241
+    },
+    "HB3": {
+      "trace": "bf1d3118a7027339d01a6b3eab2d2ca3fafca7650ff3717566ccc651b8d1615c",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "httpx/_multipart.py": 158,
+        "tests/test_multipart.py": 60,
+        "httpx/_utils.py": 59,
+        "httpx/_models.py": 453,
+        "tests/test_content.py": 126,
+        "tests/models/test_queryparams.py": 53,
+        "tests/models/test_requests.py": 51
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 5,
+      "uncached": 13250,
+      "output": 1397
+    },
+    "RA1": {
+      "trace": "ce36864ac562e8de95dd1940cc4b7f5fbc4e5e86e0a1dcad00048806b4c48460",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "rich/console.py": 1448,
+        "rich/measure.py": 100,
+        "rich/table.py": 420,
+        "rich/panel.py": 160,
+        "tests/test_protocol.py": 24,
+        "tests/test_console.py": 247,
+        "tests/test_measure.py": 19,
+        "tests/test_table.py": 101
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 4,
+      "uncached": 9178,
+      "output": 1361
+    },
+    "RB1": {
+      "trace": "8bd4fe77110fbd7ff02f2010211eb02c61aca2d6057545b911e557af4d70ea78",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "rich/measure.py": 100,
+        "rich/console.py": 1448,
+        "rich/table.py": 420,
+        "rich/abc.py": 18,
+        "tests/test_protocol.py": 14,
+        "tests/test_console.py": 244,
+        "tests/test_measure.py": 22,
+        "tests/test_table.py": 95
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 6,
+      "uncached": 11884,
+      "output": 1519
+    },
+    "RA2": {
+      "trace": "4557effe706aced87e809ffaa41a09b0c107c53bfbbb514e36a43d583b39acab",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "rich/console.py": 1448,
+        "rich/measure.py": 100,
+        "rich/table.py": 420,
+        "rich/abc.py": 18,
+        "tests/test_protocol.py": 21,
+        "tests/test_console.py": 244,
+        "tests/test_measure.py": 14,
+        "tests/test_table.py": 95
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 3,
+      "uncached": 10494,
+      "output": 1411
+    },
+    "RB2": {
+      "trace": "327d4336c91c6478a0e8b42525e611f2b7efa0da05e3d6c718dcc1f74c582b81",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "rich/measure.py": 100,
+        "rich/console.py": 1448,
+        "rich/table.py": 420,
+        "rich/panel.py": 160,
+        "tests/test_protocol.py": 21,
+        "tests/test_console.py": 247,
+        "tests/test_measure.py": 19,
+        "tests/test_table.py": 101
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 5,
+      "uncached": 12377,
+      "output": 1403
+    },
+    "RA3": {
+      "trace": "d5c1dcff1145391a0ed0b0014499169693a5faee466e26f69b30cf9bd07037ee",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "rich/console.py": 1448,
+        "rich/measure.py": 100,
+        "rich/table.py": 420,
+        "rich/abc.py": 18,
+        "tests/test_protocol.py": 21,
+        "tests/test_console.py": 244,
+        "tests/test_measure.py": 14,
+        "tests/test_table.py": 95
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 4,
+      "uncached": 8986,
+      "output": 1413
+    },
+    "RB3": {
+      "trace": "c8e5fa08591e028ed4d7e4cd12f200fa55cdf64396fdfe67c42cf8ca386122fb",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "rich/console.py": 1448,
+        "rich/measure.py": 100,
+        "rich/table.py": 420,
+        "rich/panel.py": 160,
+        "tests/test_protocol.py": 14,
+        "tests/test_console.py": 247,
+        "tests/test_measure.py": 19,
+        "tests/test_table.py": 101
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 6,
+      "uncached": 11881,
+      "output": 1556
+    },
+    "EA1": {
+      "trace": "64b214a224478e59cae30201e8b00a2541485a4db7569e26ae1b04e07668cf72",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "lib/eslint/eslint-helpers.js": 802,
+        "lib/types/index.d.ts": 1199,
+        "lib/services/suppressions-service.js": 140,
+        "lib/cli.js": 436,
+        "tests/lib/eslint/eslint.js": 1904,
+        "tests/lib/types/types.test.ts": 1497,
+        "tests/bin/eslint.js": 1064,
+        "tests/lib/cli.js": 123
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 4,
+      "uncached": 13439,
+      "output": 1417
+    },
+    "EB1": {
+      "trace": "10c208a92775d99d46e8b99e8c7633f5e6f07192317f0e513522e414457b4244",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "lib/eslint/eslint-helpers.js": 802,
+        "lib/types/index.d.ts": 1199,
+        "lib/services/suppressions-service.js": 140,
+        "lib/cli.js": 436,
+        "tests/lib/eslint/eslint.js": 1904,
+        "tests/lib/types/types.test.ts": 1493,
+        "tests/bin/eslint.js": 994,
+        "tests/lib/cli.js": 123
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 6,
+      "uncached": 13618,
+      "output": 1682
+    },
+    "EA2": {
+      "trace": "ae7fc0ef3ee6c3bd162b958c133cd8436d45fc998731734dab4cbfbfff894d08",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "lib/eslint/eslint-helpers.js": 802,
+        "lib/types/index.d.ts": 1199,
+        "lib/services/suppressions-service.js": 140,
+        "lib/cli.js": 436,
+        "tests/lib/eslint/eslint.js": 1904,
+        "tests/lib/types/types.test.ts": 1497,
+        "tests/bin/eslint.js": 506
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 4,
+      "uncached": 12379,
+      "output": 1332
+    },
+    "EB2": {
+      "trace": "7bf991dca6afdf05835d83c9155c1b9c028ac690471a3e9a160205e9329ec86b",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "lib/eslint/eslint-helpers.js": 824,
+        "lib/types/index.d.ts": 1199,
+        "lib/services/suppressions-service.js": 140,
+        "lib/cli.js": 436,
+        "tests/lib/eslint/eslint.js": 1904,
+        "tests/lib/types/types.test.ts": 1497,
+        "tests/bin/eslint.js": 994
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 6,
+      "uncached": 15735,
+      "output": 1557
+    },
+    "EA3": {
+      "trace": "ac5514dadbd1ababe38e106d9b01ef7287181c925dd371b929df266e2c21c493",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "lib/eslint/eslint-helpers.js": 802,
+        "lib/types/index.d.ts": 1199,
+        "lib/services/suppressions-service.js": 140,
+        "lib/cli.js": 436,
+        "tests/bin/eslint.js": 994,
+        "tests/lib/eslint/eslint.js": 2156,
+        "tests/lib/types/types.test.ts": 1497,
+        "tests/lib/cli.js": 123
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 5,
+      "uncached": 12518,
+      "output": 1537
+    },
+    "EB3": {
+      "trace": "1bd7ad3ac3990de74a6f12c9b6cd599b575ee6fdc9ced7ea95ac1de602d5fc51",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "lib/eslint/eslint-helpers.js": 824,
+        "lib/types/index.d.ts": 1199,
+        "lib/services/suppressions-service.js": 140,
+        "lib/cli.js": 436,
+        "tests/lib/eslint/eslint.js": 1904,
+        "tests/bin/eslint.js": 994,
+        "tests/lib/types/types.test.ts": 1497
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 7,
+      "uncached": 12651,
+      "output": 1677
+    },
+    "AA1": {
+      "trace": "a32cd9bcab81bdba5124df4d2ce0e14c255d0b5edcc9919c68f639fe2a89f2a4",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "lib/helpers/throttle.js": 39,
+        "lib/helpers/progressEventReducer.js": 28,
+        "lib/core/dispatchRequest.js": 56,
+        "lib/cancel/CancelToken.js": 27,
+        "tests/browser/progress.browser.test.js": 90,
+        "tests/unit/adapters/xhr.test.js": 17,
+        "tests/browser/cancel.browser.test.js": 153
+      },
+      "source": 1.0,
+      "tests": 0.5,
+      "commands": 2,
+      "uncached": 17099,
+      "output": 1188
+    },
+    "AB1": {
+      "trace": "4e1c4b332295909b92a40f39082106fa4db6a2bbe14c33ed49cc937f19655720",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "lib/helpers/throttle.js": 39,
+        "lib/helpers/progressEventReducer.js": 28,
+        "lib/core/dispatchRequest.js": 56,
+        "lib/cancel/CancelToken.js": 60,
+        "tests/browser/progress.browser.test.js": 90,
+        "tests/unit/adapters/xhr.test.js": 37,
+        "tests/browser/cancel.browser.test.js": 63,
+        "tests/unit/helpers/progressEventReducer.test.js": 9
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 4,
+      "uncached": 18818,
+      "output": 1483
+    },
+    "AA2": {
+      "trace": "1d4cd9d7f26742ae5ebc7940cd108cc46984a4ca9d0269d728ba53b3053eb8d8",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "lib/helpers/throttle.js": 39,
+        "lib/helpers/progressEventReducer.js": 28,
+        "lib/core/dispatchRequest.js": 56,
+        "lib/cancel/CancelToken.js": 27,
+        "tests/browser/progress.browser.test.js": 90,
+        "tests/unit/adapters/xhr.test.js": 37,
+        "tests/browser/cancel.browser.test.js": 63,
+        "tests/unit/helpers/progressEventReducer.test.js": 9
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 3,
+      "uncached": 15676,
+      "output": 1395
+    },
+    "AB2": {
+      "trace": "df1d63069c0ec422a48bbdf5006cda300cd6972fb4bcf0790fe60bd44a7cb239",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "lib/helpers/throttle.js": 39,
+        "lib/helpers/progressEventReducer.js": 28,
+        "lib/core/dispatchRequest.js": 56,
+        "lib/cancel/CancelToken.js": 60,
+        "tests/browser/progress.browser.test.js": 90,
+        "tests/unit/adapters/xhr.test.js": 17,
+        "tests/browser/cancel.browser.test.js": 60,
+        "tests/unit/helpers/progressEventReducer.test.js": 9
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 5,
+      "uncached": 18545,
+      "output": 1644
+    },
+    "AA3": {
+      "trace": "04963c359af0c2e2f82d4b277482869716659958974520798f0ada800934f48a",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "tests/browser/progress.browser.test.js": 88,
+        "lib/helpers/throttle.js": 39,
+        "lib/helpers/progressEventReducer.js": 28,
+        "tests/unit/adapters/xhr.test.js": 17,
+        "tests/browser/cancel.browser.test.js": 63,
+        "lib/core/dispatchRequest.js": 56,
+        "lib/cancel/CancelToken.js": 60,
+        "tests/unit/helpers/progressEventReducer.test.js": 9
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 3,
+      "uncached": 15896,
+      "output": 1354
+    },
+    "AB3": {
+      "trace": "8b88c79e56917ac369a11dccf75b529e9f08359fb83083f5bd9bf7a2e1f380fb",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "lib/helpers/throttle.js": 39,
+        "lib/helpers/progressEventReducer.js": 28,
+        "lib/core/dispatchRequest.js": 56,
+        "lib/cancel/CancelToken.js": 27,
+        "tests/browser/progress.browser.test.js": 90,
+        "tests/unit/adapters/xhr.test.js": 17,
+        "tests/browser/cancel.browser.test.js": 63,
+        "tests/unit/helpers/progressEventReducer.test.js": 9
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 6,
+      "uncached": 20795,
+      "output": 1497
+    },
+    "DA1": {
+      "trace": "443e9031587ee20b6d55b068cf784cb349d87294783a51b65f1aed6624b3aa31",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "src/combineReducers.ts": 201,
+        "src/bindActionCreators.ts": 68,
+        "src/utils/formatProdErrorMessage.ts": 10,
+        "test/combineReducers.spec.ts": 80,
+        "test/bindActionCreators.spec.ts": 80,
+        "test/createStore.spec.ts": 669
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 3,
+      "uncached": 11403,
+      "output": 993
+    },
+    "DB1": {
+      "trace": "2cbd9a0e8e80420f67390f0ca96d7002f8fdaa344b4b0387398c09588534177d",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "src/combineReducers.ts": 201,
+        "src/bindActionCreators.ts": 68,
+        "src/utils/formatProdErrorMessage.ts": 10,
+        "test/combineReducers.spec.ts": 80,
+        "test/bindActionCreators.spec.ts": 80,
+        "test/createStore.spec.ts": 669
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 4,
+      "uncached": 13253,
+      "output": 1227
+    },
+    "DA2": {
+      "trace": "f05ad28ac8417dfa4fc91ddd059840e1c6faaee4ac618cf7a6502678a7fe67e1",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "src/combineReducers.ts": 201,
+        "src/bindActionCreators.ts": 67,
+        "src/utils/formatProdErrorMessage.ts": 10,
+        "test/combineReducers.spec.ts": 267,
+        "test/bindActionCreators.spec.ts": 80,
+        "test/createStore.spec.ts": 669
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 3,
+      "uncached": 10591,
+      "output": 947
+    },
+    "DB2": {
+      "trace": "c1546cc06d3a6f4250483e70fc85ea2d6851034b8d546ffd506ab7ec916a8445",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "src/combineReducers.ts": 201,
+        "src/bindActionCreators.ts": 68,
+        "src/utils/formatProdErrorMessage.ts": 8,
+        "src/utils/isPlainObject.ts": 6,
+        "test/combineReducers.spec.ts": 80,
+        "test/bindActionCreators.spec.ts": 79,
+        "test/createStore.spec.ts": 669,
+        "test/utils/isPlainObject.spec.ts": 14
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 5,
+      "uncached": 13521,
+      "output": 1391
+    },
+    "DA3": {
+      "trace": "1e5c9ac4a832b9a3df81cf9a13f70b0b023246668901bb73f7e649b7ca7adcad",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "src/combineReducers.ts": 201,
+        "src/bindActionCreators.ts": 68,
+        "src/utils/formatProdErrorMessage.ts": 8,
+        "test/combineReducers.spec.ts": 80,
+        "test/bindActionCreators.spec.ts": 80,
+        "test/createStore.spec.ts": 669
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 3,
+      "uncached": 12558,
+      "output": 998
+    },
+    "DB3": {
+      "trace": "96b06faf9b9fac9a783d60d16ad9bd1595c54219e932cf4d74e9f0eeee72d916",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "src/combineReducers.ts": 201,
+        "src/bindActionCreators.ts": 67,
+        "src/utils/formatProdErrorMessage.ts": 10,
+        "test/combineReducers.spec.ts": 80,
+        "test/bindActionCreators.spec.ts": 80,
+        "test/createStore.spec.ts": 669,
+        "test/applyMiddleware.spec.ts": 55
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 5,
+      "uncached": 17785,
+      "output": 1282
+    },
+    "PA1": {
+      "trace": "94c19613b6a7cc3a48ad43af2884dbad85c4e747d9f3af227448fa9f9a0018d5",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "src/_pytest/terminal.py": 1116,
+        "src/_pytest/faulthandler.py": 79,
+        "src/_pytest/tmpdir.py": 106,
+        "src/_pytest/config/__init__.py": 2301,
+        "testing/test_assertion.py": 2017,
+        "testing/test_warnings.py": 1162,
+        "testing/test_faulthandler.py": 124,
+        "testing/test_tmpdir.py": 238
+      },
+      "source": 0.75,
+      "tests": 1.0,
+      "commands": 5,
+      "uncached": 14268,
+      "output": 1648
+    },
+    "PB1": {
+      "trace": "805b173a0a4a819c189155879916a2dde21fb0596f7165e0913880ced3196c90",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "src/_pytest/config/__init__.py": 1987,
+        "src/_pytest/terminal.py": 1116,
+        "src/_pytest/faulthandler.py": 79,
+        "src/_pytest/tmpdir.py": 106,
+        "testing/test_assertion.py": 2017,
+        "testing/test_config.py": 3714,
+        "testing/test_warnings.py": 1162,
+        "testing/test_faulthandler.py": 124
+      },
+      "source": 0.75,
+      "tests": 0.75,
+      "commands": 7,
+      "uncached": 17649,
+      "output": 1851
+    },
+    "PA2": {
+      "trace": "0a7637eb527c503c1b157060644eefa5359c4fc15af186f2af73537695a36b8c",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "src/_pytest/config/__init__.py": 1987,
+        "src/_pytest/faulthandler.py": 79,
+        "src/_pytest/terminal.py": 1116,
+        "src/_pytest/tmpdir.py": 106,
+        "testing/test_config.py": 3676,
+        "testing/test_assertion.py": 2017,
+        "testing/test_faulthandler.py": 124,
+        "testing/test_warnings.py": 1148
+      },
+      "source": 0.75,
+      "tests": 0.75,
+      "commands": 4,
+      "uncached": 12551,
+      "output": 1433
+    },
+    "PB2": {
+      "trace": "ab3a9fbe4ea84185e224390ddddc5b47b64978e932c8e2a21db83690122fd756",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "src/_pytest/terminal.py": 1116,
+        "src/_pytest/faulthandler.py": 79,
+        "src/_pytest/tmpdir.py": 106,
+        "src/_pytest/assertion/__init__.py": 86,
+        "testing/test_warnings.py": 1162,
+        "testing/test_faulthandler.py": 124,
+        "testing/test_tmpdir.py": 238,
+        "testing/test_assertion.py": 2017
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 8,
+      "uncached": 16191,
+      "output": 1764
+    },
+    "PA3": {
+      "trace": "cbbfb16a23d7dd4c774444a9de1cc2dfbca44ca19e05b1a105255ffdc2dfedfa",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "src/_pytest/terminal.py": 1116,
+        "src/_pytest/faulthandler.py": 79,
+        "src/_pytest/tmpdir.py": 106,
+        "src/_pytest/assertion/__init__.py": 84,
+        "testing/test_warnings.py": 1162,
+        "testing/test_faulthandler.py": 124,
+        "testing/test_tmpdir.py": 238,
+        "testing/test_assertion.py": 2017
+      },
+      "source": 1.0,
+      "tests": 1.0,
+      "commands": 6,
+      "uncached": 15244,
+      "output": 1753
+    },
+    "PB3": {
+      "trace": "9473bc8f35c478ecdd789ebd6fb3ab1b77e87fc5097960fd6bbf0a2312ac3e25",
+      "valid": true,
+      "clean": true,
+      "paths": {
+        "src/_pytest/config/__init__.py": 1987,
+        "src/_pytest/terminal.py": 1116,
+        "src/_pytest/faulthandler.py": 79,
+        "src/_pytest/tmpdir.py": 106,
+        "testing/test_assertion.py": 2017,
+        "testing/test_config.py": 3640,
+        "testing/test_warnings.py": 1162,
+        "testing/test_faulthandler.py": 135
+      },
+      "source": 0.75,
+      "tests": 0.75,
+      "commands": 6,
+      "uncached": 15331,
+      "output": 1688
+    }
+  },
+  "pooled": {
+    "A": {
+      "source": 0.9722222222222222,
+      "tests": 0.9583333333333334,
+      "valid": 18,
+      "commands": 66,
+      "uncached": 223168,
+      "output": 23900
+    },
+    "B": {
+      "source": 0.9722222222222222,
+      "tests": 0.9722222222222222,
+      "valid": 18,
+      "commands": 101,
+      "uncached": 269422,
+      "output": 27435
+    }
+  },
+  "rounds": [
+    {
+      "A": {
+        "source": 0.9583333333333334,
+        "tests": 0.9166666666666666,
+        "valid": 6,
+        "commands": 21,
+        "uncached": 75429,
+        "output": 7855
+      },
+      "B": {
+        "source": 0.9583333333333334,
+        "tests": 0.9583333333333334,
+        "valid": 6,
+        "commands": 32,
+        "uncached": 88849,
+        "output": 9192
+      }
+    },
+    {
+      "A": {
+        "source": 0.9583333333333334,
+        "tests": 0.9583333333333334,
+        "valid": 6,
+        "commands": 21,
+        "uncached": 72426,
+        "output": 7749
+      },
+      "B": {
+        "source": 1.0,
+        "tests": 1.0,
+        "valid": 6,
+        "commands": 34,
+        "uncached": 88880,
+        "output": 9146
+      }
+    },
+    {
+      "A": {
+        "source": 1.0,
+        "tests": 1.0,
+        "valid": 6,
+        "commands": 24,
+        "uncached": 75313,
+        "output": 8296
+      },
+      "B": {
+        "source": 0.9583333333333334,
+        "tests": 0.9583333333333334,
+        "valid": 6,
+        "commands": 35,
+        "uncached": 91693,
+        "output": 9097
+      }
+    }
+  ],
+  "projects": {
+    "H": {
+      "A": {
+        "source": 1.0,
+        "tests": 1.0,
+        "valid": 3,
+        "commands": 10,
+        "uncached": 30888,
+        "output": 3720
+      },
+      "B": {
+        "source": 1.0,
+        "tests": 1.0,
+        "valid": 3,
+        "commands": 15,
+        "uncached": 39388,
+        "output": 4214
+      }
+    },
+    "R": {
+      "A": {
+        "source": 1.0,
+        "tests": 1.0,
+        "valid": 3,
+        "commands": 11,
+        "uncached": 28658,
+        "output": 4185
+      },
+      "B": {
+        "source": 1.0,
+        "tests": 1.0,
+        "valid": 3,
+        "commands": 17,
+        "uncached": 36142,
+        "output": 4478
+      }
+    },
+    "E": {
+      "A": {
+        "source": 1.0,
+        "tests": 1.0,
+        "valid": 3,
+        "commands": 13,
+        "uncached": 38336,
+        "output": 4286
+      },
+      "B": {
+        "source": 1.0,
+        "tests": 1.0,
+        "valid": 3,
+        "commands": 19,
+        "uncached": 42004,
+        "output": 4916
+      }
+    },
+    "A": {
+      "A": {
+        "source": 1.0,
+        "tests": 0.8333333333333334,
+        "valid": 3,
+        "commands": 8,
+        "uncached": 48671,
+        "output": 3937
+      },
+      "B": {
+        "source": 1.0,
+        "tests": 1.0,
+        "valid": 3,
+        "commands": 15,
+        "uncached": 58158,
+        "output": 4624
+      }
+    },
+    "D": {
+      "A": {
+        "source": 1.0,
+        "tests": 1.0,
+        "valid": 3,
+        "commands": 9,
+        "uncached": 34552,
+        "output": 2938
+      },
+      "B": {
+        "source": 1.0,
+        "tests": 1.0,
+        "valid": 3,
+        "commands": 14,
+        "uncached": 44559,
+        "output": 3900
+      }
+    },
+    "P": {
+      "A": {
+        "source": 0.8333333333333334,
+        "tests": 0.9166666666666666,
+        "valid": 3,
+        "commands": 15,
+        "uncached": 42063,
+        "output": 4834
+      },
+      "B": {
+        "source": 0.8333333333333334,
+        "tests": 0.8333333333333334,
+        "valid": 3,
+        "commands": 21,
+        "uncached": 49171,
+        "output": 5303
+      }
+    }
+  },
+  "wins": [],
+  "checks": {
+    "everyRound": false,
+    "margin": false,
+    "tests": true,
+    "breadth": false
+  }
+}

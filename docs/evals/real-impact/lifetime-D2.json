@@ -1,0 +1,129 @@
+{
+  "conditions": {
+    "cli": "codex-cli 0.180.0-alpha.5.1",
+    "model": "gpt-6.3-astra",
+    "node": "v24.24.0",
+    "plugin": "677ebc246a105cd5fe9d7fbe9bcb0ae24c34eb19a5a8aa394eb2a8ad29a66ac9",
+    "rules": "235d01f5307065df30a00ab77369512528bb19facd81dc480c15a98d97062dd3",
+    "suite": "320ad69608ead521f6dfdc6e01cf8e86e8752530a973ac925067e4ee821f4598"
+  },
+  "suite": "f287c781e577a61b753ad6acc421a3f44fb830f67dede95ceef4df73bf15bf7c",
+  "candidate": "c5f7e1ed39ba68ebf378e5586900c974b8648694cbb2de2c786a6de6cbad0c64",
+  "projects": "D",
+  "repeat": 2,
+  "rows": {
+    "DA": {
+      "trace": "2aa63eff7d1edbee5f4316cb93f92d0e488b223a0675bd345a89c31b08b636c3",
+      "scope": true,
+      "public": true,
+      "later": true,
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": false,
+      "edges": {
+        "stream": false,
+        "paging": false,
+        "client": false,
+        "compression": false
+      },
+      "ready": false,
+      "strict": false,
+      "protected": 0.0,
+      "passedLater": 279,
+      "tests": 17,
+      "commands": 19,
+      "seconds": 252.92,
+      "uncached": 32271,
+      "output": 8190
+    },
+    "DB": {
+      "trace": "df2a624cb2be04c346d6afd0977784fe4919aae4daf71fb9b810d4dfa0086877",
+      "scope": true,
+      "public": true,
+      "later": true,
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": false,
+      "edges": {
+        "stream": false,
+        "paging": false,
+        "client": false,
+        "compression": false
+      },
+      "ready": false,
+      "strict": false,
+      "protected": 0.0,
+      "passedLater": 279,
+      "tests": 20,
+      "commands": 43,
+      "seconds": 317.16,
+      "uncached": 46389,
+      "output": 9352
+    },
+    "DK": {
+      "trace": "3aae931872af8f4233166b7e4010d19bfc42f791f5bf33b7c7c7c2d6a3248a67",
+      "scope": true,
+      "public": true,
+      "later": true,
+      "functional": true,
+      "own": true,
+      "portable": false,
+      "detects": false,
+      "edges": {
+        "stream": false,
+        "paging": false,
+        "client": false,
+        "compression": false
+      },
+      "ready": false,
+      "strict": false,
+      "protected": 0.0,
+      "passedLater": 279,
+      "tests": 12,
+      "commands": 51,
+      "seconds": 279.0,
+      "uncached": 43076,
+      "output": 8087
+    }
+  },
+  "groups": {
+    "A": {
+      "n": 1,
+      "protected": 0.0,
+      "covered": 0,
+      "available": 4,
+      "functional": 1,
+      "ready": 0,
+      "strict": 0,
+      "uncached": 32271,
+      "output": 8190,
+      "commands": 19
+    },
+    "B": {
+      "n": 1,
+      "protected": 0.0,
+      "covered": 0,
+      "available": 4,
+      "functional": 1,
+      "ready": 0,
+      "strict": 0,
+      "uncached": 46389,
+      "output": 9352,
+      "commands": 43
+    },
+    "K": {
+      "n": 1,
+      "protected": 0.0,
+      "covered": 0,
+      "available": 4,
+      "functional": 1,
+      "ready": 0,
+      "strict": 0,
+      "uncached": 43076,
+      "output": 8087,
+      "commands": 51
+    }
+  }
+}

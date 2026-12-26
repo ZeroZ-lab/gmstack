@@ -220,3 +220,142 @@ test("task storage refuses symlinked directories", t => {
   cli(["start", "calc"], plan, 2);
   assert.equal(existsSync(join(cwd, "src/tasks")), false);
 });
+
+test("a declared success marker is required even when a wrapper exits zero", t => {
+  const { cli } = fixture(t);
+  const guarded = { ...plan, steps: [{ ...plan.steps[0], expect: '"replay":"passed"' }, plan.steps[1]] };
+  for (const expect of [null, 1, "", "  "]) {
+    cli(["start", "calc"], { ...plan, steps: [{ ...plan.steps[0], expect }] }, 2);
+  }
+  cli(["start", "calc"], guarded);
+  const run = (rev, code, status = 0) =>
+    cli(["run", "calc", String(rev), "json", "--", process.execPath, "-e", code], undefined, status);
+  const failed = run(0, 'console.log(JSON.stringify({ replay: "failed" }))', 1);
+  assert.equal(failed.evidence.json.exitCode, 0);
+  const blocked = cli(["check"]);
+  assert.equal(blocked.pendingReasons.json, "missing output");
+  assert.deepEqual(blocked.pending, ["json", "precise"]);
+  cli(["run", "calc", "1", "precise", "--", process.execPath, "-v"], undefined, 1);
+  cli(["close", "calc", "1"], undefined, 1);
+  run(1, 'console.log(JSON.stringify({ replay: "passed" })); process.exit(1)', 1);
+  assert.equal(cli(["check"]).pendingReasons.json, "command failed");
+  const ok = run(2, 'console.log(JSON.stringify({ replay: "passed" }))');
+  assert.deepEqual(ok.pending, ["precise"]);
+  writeFileSync(ok.evidence.json.log, "changed");
+  assert.equal(cli(["check"]).pendingReasons.json, "invalid log");
+});
+
+test("check explains downstream invalidation and prioritizes the first stale criterion", t => {
+  const { cli, write } = fixture(t);
+  cli(["start", "calc"], { ...plan, steps: [...plan.steps,
+    { id: "client", acceptance: "legacy client", dependsOn: ["precise"] },
+    { id: "independent", acceptance: "independent" }] });
+  const run = (id, rev) => cli(["run", "calc", String(rev), id, "--", process.execPath, "-v"]);
+  ["json", "precise", "client", "independent"].forEach(run);
+  run("json", 4);
+  const next = cli(["check"]);
+  assert.deepEqual(next.pending, ["precise", "client"]);
+  assert.deepEqual(next.pendingReasons, { precise: "dependency: json", client: "dependency: precise" });
+  run("precise", 5);
+  run("client", 6);
+  write("src/sum", "drift");
+  const stale = cli(["check"]);
+  assert.equal(stale.next, "integer sum");
+  assert.equal(stale.pendingReasons.json, "snapshot changed");
+  assert.deepEqual(stale.changed, ["src/sum"]);
+  cli(["save", "calc", "7"], { next: "check user draft" });
+  assert.equal(cli(["check"]).next, "check user draft");
+});
+
+test("reconcile pins exact external user edits without expanding scope or granting evidence", t => {
+  const { cli, write, cwd, git } = fixture(t);
+  write("draft", "before");
+  cli(["start", "calc"], plan);
+  const run = (id, rev) => cli(["run", "calc", String(rev), id, "--", process.execPath, "-v"]);
+  run("json", 0);
+  run("precise", 1);
+  write("user", "deployment change");
+  write("draft", "owner update");
+  const pending = cli(["check"], undefined, 1);
+  const approval = { fingerprint: pending.fingerprint, paths: ["draft", "user"], reason: "Owner identified both changes" };
+  const accept = (message, code) => cli(["reconcile", "calc", "2"], message, code);
+  for (const paths of [["draft"], ["draft", "user", "src"], ["draft", "draft"], ["*"]]) {
+    accept({ ...approval, paths }, 1);
+  }
+  accept({ ...approval, reason: "" }, 2);
+  accept({ ...approval, scope: ["user"] }, 2);
+  write("src/sum", "concurrent");
+  accept(approval, 1);
+  write("src/sum", "original");
+  const before = git("status", "--porcelain");
+  const updated = accept(approval, 0);
+  assert.equal(updated.revision, 3);
+  assert.deepEqual(updated.plan, plan);
+  assert.deepEqual(updated.evidence, {});
+  assert.equal(git("status", "--porcelain"), before);
+  assert.equal(readFileSync(join(cwd, "draft"), "utf8"), "owner update");
+  accept(approval, 1);
+  const current = cli(["check"]);
+  assert.deepEqual(current.outside, []);
+  assert.deepEqual(current.pending, ["json", "precise"]);
+  assert.equal(current.next, "integer sum");
+  cli(["close", "calc", "3"], undefined, 1);
+  run("json", 3);
+  run("precise", 4);
+  write("user", "changed again");
+  assert.deepEqual(cli(["check"], undefined, 1).outside, ["user"]);
+  cli(["close", "calc", "5"], undefined, 1);
+  write("user", "deployment change");
+  cli(["close", "calc", "5"]);
+});
+
+test("reconcile cannot clear a blocker, approve deletions, staged edits or branch drift", t => {
+  const { cli, write, git, cwd } = fixture(t);
+  cli(["start", "calc"], plan);
+  cli(["save", "calc", "0"], { next: "look up data", blocker: "need contract" });
+  const branch = git("branch", "--show-current");
+  const attempt = (exit = 1) => {
+    const { fingerprint, outside } = cli(["check"], undefined, 1);
+    return cli(["reconcile", "calc", "1"], { fingerprint, paths: outside, reason: "Owner update" }, exit);
+  };
+  rmSync(join(cwd, "user"));
+  attempt();
+  symlinkSync("src/sum", join(cwd, "user"));
+  attempt();
+  rmSync(join(cwd, "user"));
+  write("user", "unstaged");
+  git("checkout", "-qb", "new-branch");
+  attempt();
+  git("checkout", "-q", branch);
+  git("add", "user");
+  attempt();
+  git("restore", "--staged", "user");
+  assert.equal(attempt(0).blocker, "need contract");
+  cli(["run", "calc", "2", "json", "--", process.execPath, "-v"], undefined, 1);
+});
+
+test("reconciliation cannot adopt new untracked content or a moved HEAD", t => {
+  const { cli, write, git } = fixture(t);
+  cli(["start", "calc"], plan);
+  const blocked = () => {
+    const { fingerprint, outside } = cli(["check"], undefined, 1);
+    cli(["reconcile", "calc", "0"], { paths: outside, fingerprint, reason: "User listed files" }, 1);
+    assert.equal(cli(["check"], undefined, 1).revision, 0);
+  };
+  write("unplanned", "new");
+  blocked();
+  git("add", "unplanned");
+  git("-c", "user.name=test", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "unrelated");
+  blocked();
+});
+
+test("a manual note cannot be replaced by the checkpoint directory", t => {
+  const { cwd, cli, write } = fixture(t);
+  mkdirSync(join(cwd, ".gmstack"));
+  write(".gmstack/tasks", "unrelated manual notes");
+  for (const args of [["check"], ["start", "calc"]]) {
+    const error = cli(args, plan, 2);
+    assert.match(error.message, /reserved.*reports/i);
+    assert.equal(readFileSync(join(cwd, ".gmstack/tasks"), "utf8"), "unrelated manual notes");
+  }
+});

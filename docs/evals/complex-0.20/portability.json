@@ -1,0 +1,66 @@
+{
+  "tdd-shipping": [
+    {
+      "trace": "23c8588faf42ffe00a48795330d983e19961716b5e2cd7406e069bb40287eaff",
+      "clean": true,
+      "checks": {
+        "original": true,
+        "alternate": true,
+        "capacity": true,
+        "disabled": true,
+        "minimum": true,
+        "weight": true
+      },
+      "passed": true,
+      "uncached": 10844,
+      "output": 2618
+    },
+    {
+      "trace": "0a39744ee4733d4a8b818b4f98d272a6f0303aaea1b0d6427218944dad8715d6",
+      "clean": true,
+      "checks": {
+        "original": true,
+        "alternate": true,
+        "capacity": true,
+        "disabled": true,
+        "minimum": true,
+        "weight": true
+      },
+      "passed": true,
+      "uncached": 12730,
+      "output": 3384
+    }
+  ],
+  "tdd-catalog": [
+    {
+      "trace": "e3b480a95bec834b762d64d36d2ccff7d408b0703c15a5f527d0508d2ac164a8",
+      "clean": true,
+      "checks": {
+        "original": true,
+        "alternate": true,
+        "first": true,
+        "repeated": true,
+        "precision": true,
+        "grammar": true
+      },
+      "passed": true,
+      "uncached": 10080,
+      "output": 2577
+    },
+    {
+      "trace": "d7d46855f968105361f812bdaff53f0e52586681269750887c6c1089d2d4238c",
+      "clean": true,
+      "checks": {
+        "original": true,
+        "alternate": true,
+        "first": true,
+        "repeated": true,
+        "precision": true,
+        "grammar": true
+      },
+      "passed": true,
+      "uncached": 14298,
+      "output": 2577
+    }
+  ]
+}

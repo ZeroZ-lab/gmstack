@@ -1,0 +1,34 @@
+{
+  "tdd-mirror": [
+    {
+      "trace": "c7aacde83be7d0e597b2f05ccd814da81de408415e168709b75962dc8d44fb0e",
+      "clean": true,
+      "checks": {
+        "original": true,
+        "alternate": true,
+        "serial": false,
+        "barrier": true,
+        "reject": true,
+        "reasons": true
+      },
+      "passed": false,
+      "uncached": 12348,
+      "output": 2911
+    },
+    {
+      "trace": "df7b96ba315177dd2a5a15542335ff3704ada6dde1a170a344762866b16a2f78",
+      "clean": true,
+      "checks": {
+        "original": true,
+        "alternate": true,
+        "serial": false,
+        "barrier": true,
+        "reject": true,
+        "reasons": true
+      },
+      "passed": false,
+      "uncached": 12312,
+      "output": 2495
+    }
+  ]
+}

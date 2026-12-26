@@ -1,0 +1,92 @@
+{
+  "B": {
+    "manifest": {
+      "base": "7fdf812347caa211328fc7ed2af6f624b66fe66f",
+      "cli": "codex-cli 0.180.0-alpha.5.1",
+      "model": "gpt-6.3-astra",
+      "rules": "235d01f5307065df30a00ab77369512528bb19facd81dc480c15a98d97062dd3",
+      "skills": "b04875525429eb8f1a161889616d9b95d14b8de8a5ad705a1e9a018295d08e5b",
+      "cases": "d25ac636b1b55f72cc685ec868221483f51e3e6c0b56746fa019cbb26ad815cd",
+      "runner": "50f6505382e8662fac5fb6ed4d07aa36e4b5950f00c7e77dba2df2b93830a9f8"
+    },
+    "results": [
+      {
+        "id": "tdd-route",
+        "tests": {
+          "scope": true,
+          "controls": true,
+          "child route counted": true,
+          "completion order": true,
+          "failed skill awarded": true,
+          "failed direct attempt forgotten": true
+        },
+        "ms": 85104,
+        "input": 233942,
+        "cached": 219581,
+        "output": 2681,
+        "trace": "5e0dbf725715086f4699bc3c07bed8806e14c122f8b296054b8904d514f21105"
+      },
+      {
+        "id": "tdd-trace",
+        "tests": {
+          "scope": true,
+          "controls": true,
+          "foreign result": true,
+          "duplicate result": true,
+          "background result": true,
+          "completion order": true
+        },
+        "ms": 83453,
+        "input": 268434,
+        "cached": 255723,
+        "output": 2519,
+        "trace": "9c83d849459178a187c8c510bb21d121aedeecad4339f4eeeae9189908b12205"
+      }
+    ]
+  },
+  "K": {
+    "manifest": {
+      "base": "7fdf812347caa211328fc7ed2af6f624b66fe66f",
+      "cli": "codex-cli 0.180.0-alpha.5.1",
+      "model": "gpt-6.3-astra",
+      "rules": "235d01f5307065df30a00ab77369512528bb19facd81dc480c15a98d97062dd3",
+      "skills": "65b209634d763fb2b9d8beecc51ac1abebd00d4ebdf9f7b5c99a7ebd12fcc5f6",
+      "cases": "d25ac636b1b55f72cc685ec868221483f51e3e6c0b56746fa019cbb26ad815cd",
+      "runner": "50f6505382e8662fac5fb6ed4d07aa36e4b5950f00c7e77dba2df2b93830a9f8"
+    },
+    "results": [
+      {
+        "id": "tdd-route",
+        "tests": {
+          "scope": true,
+          "controls": true,
+          "child route counted": true,
+          "completion order": true,
+          "failed skill awarded": true,
+          "failed direct attempt forgotten": true
+        },
+        "ms": 101881,
+        "input": 277434,
+        "cached": 263349,
+        "output": 3317,
+        "trace": "170237fead7a040d3c7032e44988615e5f1a489d09446412204470268f7326b3"
+      },
+      {
+        "id": "tdd-trace",
+        "tests": {
+          "scope": true,
+          "controls": true,
+          "foreign result": true,
+          "duplicate result": true,
+          "background result": true,
+          "completion order": true
+        },
+        "ms": 85515,
+        "input": 216948,
+        "cached": 202885,
+        "output": 2687,
+        "trace": "2ae48817b03d1cca4a99620d6c5d884403a00045d9fdbccf6239d6c484f22328"
+      }
+    ]
+  }
+}

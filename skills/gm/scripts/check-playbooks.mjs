@@ -312,6 +312,10 @@ function main(argv) {
       const sections = [workflow];
       if (workflow.includes("../references/delivery.md#shared-delivery")) {
         sections.push(readFileSync(join(BUNDLED, "../references/delivery.md"), "utf8").trim());
+        if (process.env.GMSTACK_ADAPTIVE === "1" && process.env.GMSTACK_PILOT !== "1" &&
+            !existsSync(join(root, "CHECKLIST.md"))) {
+          sections.push(readFileSync(join(BUNDLED, "../references/adaptive.md"), "utf8").trim());
+        }
       }
       console.log(sections.join("\n\n"));
       return 0;

@@ -1,0 +1,759 @@
+{
+  "limit": 12,
+  "changes": 30,
+  "targets": 79,
+  "totals": {
+    "callers": {
+      "found": 23,
+      "listed": 242,
+      "partial": 15
+    },
+    "both": {
+      "found": 39,
+      "listed": 319,
+      "partial": 20
+    }
+  },
+  "rows": [
+    {
+      "repo": "psf/requests",
+      "change": "6f66281a1d6326b1b9c4ac09ca30de0fc4e6ef43",
+      "seed": "src/requests/models.py",
+      "targets": [
+        "src/requests/_types.py"
+      ],
+      "results": {
+        "callers": {
+          "hits": [
+            "src/requests/_types.py"
+          ],
+          "listed": 10,
+          "partial": false
+        },
+        "both": {
+          "hits": [
+            "src/requests/_types.py"
+          ],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "psf/requests",
+      "change": "f8bec2f7ca9d7c03981a12ff8866a9b3923f1699",
+      "seed": "src/requests/adapters.py",
+      "targets": [
+        "src/requests/__init__.py",
+        "src/requests/_internal_utils.py",
+        "src/requests/auth.py",
+        "src/requests/certs.py",
+        "src/requests/exceptions.py",
+        "src/requests/help.py",
+        "src/requests/hooks.py",
+        "src/requests/models.py",
+        "src/requests/sessions.py",
+        "src/requests/utils.py"
+      ],
+      "results": {
+        "callers": {
+          "hits": [
+            "src/requests/__init__.py",
+            "src/requests/sessions.py"
+          ],
+          "listed": 3,
+          "partial": false
+        },
+        "both": {
+          "hits": [
+            "src/requests/__init__.py",
+            "src/requests/auth.py",
+            "src/requests/exceptions.py",
+            "src/requests/models.py",
+            "src/requests/sessions.py",
+            "src/requests/utils.py"
+          ],
+          "listed": 10,
+          "partial": false
+        }
+      }
+    },
+    {
+      "repo": "psf/requests",
+      "change": "01353d3b4afe3afa838f8f5c08e5f30a5b50cb05",
+      "seed": "src/requests/utils.py",
+      "targets": [
+        "src/requests/compat.py"
+      ],
+      "results": {
+        "callers": {
+          "hits": [],
+          "listed": 6,
+          "partial": false
+        },
+        "both": {
+          "hits": [
+            "src/requests/compat.py"
+          ],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "psf/requests",
+      "change": "4e383642a9ebb82a67eaeed199d0fbbb31991e3c",
+      "seed": "src/requests/compat.py",
+      "targets": [
+        "src/requests/utils.py"
+      ],
+      "results": {
+        "callers": {
+          "hits": [
+            "src/requests/utils.py"
+          ],
+          "listed": 12,
+          "partial": true
+        },
+        "both": {
+          "hits": [
+            "src/requests/utils.py"
+          ],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "psf/requests",
+      "change": "8112fcc7beb15e1cdc66180c10a3290174866828",
+      "seed": "requests/sessions.py",
+      "targets": [
+        "requests/adapters.py",
+        "requests/auth.py",
+        "requests/models.py",
+        "requests/utils.py"
+      ],
+      "results": {
+        "callers": {
+          "hits": [],
+          "listed": 2,
+          "partial": false
+        },
+        "both": {
+          "hits": [
+            "requests/adapters.py",
+            "requests/auth.py",
+            "requests/models.py"
+          ],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "encode/httpx",
+      "change": "364697efcafe39290358745da8be451a40a3eab2",
+      "seed": "httpx/_exceptions.py",
+      "targets": [
+        "httpx/_urls.py"
+      ],
+      "results": {
+        "callers": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        },
+        "both": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "encode/httpx",
+      "change": "47f4a96ffaaaa07dca1614409549b5d7a6e7af49",
+      "seed": "httpx/_decoders.py",
+      "targets": [
+        "httpx/__version__.py"
+      ],
+      "results": {
+        "callers": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        },
+        "both": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "encode/httpx",
+      "change": "7b19cd5f4b749064c6452892a5e58a3758da1d1b",
+      "seed": "httpx/_client.py",
+      "targets": [
+        "httpx/_utils.py"
+      ],
+      "results": {
+        "callers": {
+          "hits": [],
+          "listed": 5,
+          "partial": false
+        },
+        "both": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "encode/httpx",
+      "change": "1805ee0d22f96e2b29f0500dd3076e10020004bf",
+      "seed": "httpx/_config.py",
+      "targets": [
+        "httpx/__init__.py",
+        "httpx/_api.py",
+        "httpx/_client.py",
+        "httpx/_main.py",
+        "httpx/_transports/default.py",
+        "httpx/_urls.py"
+      ],
+      "results": {
+        "callers": {
+          "hits": [
+            "httpx/__init__.py",
+            "httpx/_api.py",
+            "httpx/_client.py",
+            "httpx/_main.py",
+            "httpx/_transports/default.py"
+          ],
+          "listed": 12,
+          "partial": true
+        },
+        "both": {
+          "hits": [
+            "httpx/__init__.py",
+            "httpx/_api.py",
+            "httpx/_client.py",
+            "httpx/_main.py",
+            "httpx/_transports/default.py",
+            "httpx/_urls.py"
+          ],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "encode/httpx",
+      "change": "41597adffa9d34171a63f7511fc0f702558dd08c",
+      "seed": "httpx/_models.py",
+      "targets": [
+        "httpx/_utils.py"
+      ],
+      "results": {
+        "callers": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        },
+        "both": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "Textualize/rich",
+      "change": "b502fbdd4009c7375b86b5b4c956978851c67b77",
+      "seed": "rich/screen.py",
+      "targets": [
+        "rich/_palettes.py",
+        "rich/columns.py",
+        "rich/console.py",
+        "rich/containers.py",
+        "rich/layout.py",
+        "rich/markup.py",
+        "rich/prompt.py",
+        "rich/repr.py",
+        "rich/themes.py",
+        "rich/tree.py"
+      ],
+      "results": {
+        "callers": {
+          "hits": [
+            "rich/console.py"
+          ],
+          "listed": 12,
+          "partial": true
+        },
+        "both": {
+          "hits": [
+            "rich/console.py"
+          ],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "Textualize/rich",
+      "change": "69536ecb33644e5abf8a40d18ab2d4f39ab2c529",
+      "seed": "rich/_unicode_data/__init__.py",
+      "targets": [
+        "rich/console.py",
+        "rich/live_render.py"
+      ],
+      "results": {
+        "callers": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        },
+        "both": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "Textualize/rich",
+      "change": "63d3200199f6d4a01268d71f98f27dbe416ee268",
+      "seed": "rich/syntax.py",
+      "targets": [
+        "rich/protocol.py",
+        "rich/repr.py"
+      ],
+      "results": {
+        "callers": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        },
+        "both": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "Textualize/rich",
+      "change": "b17c6169a4188d4a0ecb0153072a0061e62b8ec7",
+      "seed": "rich/console.py",
+      "targets": [
+        "rich/logging.py",
+        "rich/segment.py",
+        "rich/theme.py"
+      ],
+      "results": {
+        "callers": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        },
+        "both": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "Textualize/rich",
+      "change": "e9b0e19158034a49f2d7048cdf82d7146e59715f",
+      "seed": "rich/markdown.py",
+      "targets": [
+        "rich/default_styles.py"
+      ],
+      "results": {
+        "callers": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        },
+        "both": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "eslint/eslint",
+      "change": "99f66b76ee36ca12eba694cb5ada361fd0f37ee2",
+      "seed": "lib/languages/js/source-code/source-code.js",
+      "targets": [
+        "lib/rules/array-callback-return.js",
+        "lib/rules/consistent-return.js",
+        "lib/rules/getter-return.js",
+        "lib/rules/no-fallthrough.js",
+        "lib/rules/no-unreachable-loop.js",
+        "lib/rules/no-unreachable.js",
+        "lib/rules/no-useless-return.js"
+      ],
+      "results": {
+        "callers": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        },
+        "both": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "eslint/eslint",
+      "change": "5c3b2244fe6b31bf2be9092f41e6c73666e9046d",
+      "seed": "lib/linter/code-path-analysis/code-path-state.js",
+      "targets": [
+        "lib/linter/code-path-analysis/code-path-analyzer.js"
+      ],
+      "results": {
+        "callers": {
+          "hits": [
+            "lib/linter/code-path-analysis/code-path-analyzer.js"
+          ],
+          "listed": 4,
+          "partial": true
+        },
+        "both": {
+          "hits": [
+            "lib/linter/code-path-analysis/code-path-analyzer.js"
+          ],
+          "listed": 6,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "eslint/eslint",
+      "change": "290ed4d276af2c263fb5dc3402bc7b6ec2749497",
+      "seed": "lib/cli.js",
+      "targets": [
+        "lib/eslint/eslint-helpers.js",
+        "lib/eslint/eslint.js",
+        "lib/eslint/worker.js",
+        "lib/services/suppressions-service.js"
+      ],
+      "results": {
+        "callers": {
+          "hits": [],
+          "listed": 0,
+          "partial": false
+        },
+        "both": {
+          "hits": [
+            "lib/eslint/eslint-helpers.js",
+            "lib/eslint/eslint.js",
+            "lib/services/suppressions-service.js"
+          ],
+          "listed": 7,
+          "partial": false
+        }
+      }
+    },
+    {
+      "repo": "eslint/eslint",
+      "change": "5eb4e484b362db288e27ba3c2414ac306687fedf",
+      "seed": "lib/cli-engine/lint-result-cache.js",
+      "targets": [
+        "lib/eslint/eslint-helpers.js",
+        "lib/shared/translate-cli-options.js"
+      ],
+      "results": {
+        "callers": {
+          "hits": [
+            "lib/eslint/eslint-helpers.js"
+          ],
+          "listed": 7,
+          "partial": false
+        },
+        "both": {
+          "hits": [
+            "lib/eslint/eslint-helpers.js"
+          ],
+          "listed": 9,
+          "partial": false
+        }
+      }
+    },
+    {
+      "repo": "eslint/eslint",
+      "change": "1a62ad452b1d7e5aa7bd523ea5c8f438d8a3f3e0",
+      "seed": "lib/linter/source-code-traverser.js",
+      "targets": [
+        "lib/linter/esquery.js"
+      ],
+      "results": {
+        "callers": {
+          "hits": [],
+          "listed": 10,
+          "partial": true
+        },
+        "both": {
+          "hits": [
+            "lib/linter/esquery.js"
+          ],
+          "listed": 11,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "reduxjs/redux",
+      "change": "6fea2beba9acdb92a68296246a8af091aafd5dbd",
+      "seed": "src/utils/warning.ts",
+      "targets": [
+        "src/types/store.ts"
+      ],
+      "results": {
+        "callers": {
+          "hits": [],
+          "listed": 2,
+          "partial": false
+        },
+        "both": {
+          "hits": [],
+          "listed": 2,
+          "partial": false
+        }
+      }
+    },
+    {
+      "repo": "reduxjs/redux",
+      "change": "b59da78adc107ba75b06a32f6148feab23fcee50",
+      "seed": "src/index.ts",
+      "targets": [
+        "src/createStore.ts"
+      ],
+      "results": {
+        "callers": {
+          "hits": [],
+          "listed": 0,
+          "partial": false
+        },
+        "both": {
+          "hits": [
+            "src/createStore.ts"
+          ],
+          "listed": 12,
+          "partial": false
+        }
+      }
+    },
+    {
+      "repo": "reduxjs/redux",
+      "change": "1ff7eddba5df08e937c45ac24b7b437b742c773c",
+      "seed": "src/createStore.ts",
+      "targets": [
+        "src/types/actions.ts"
+      ],
+      "results": {
+        "callers": {
+          "hits": [],
+          "listed": 1,
+          "partial": false
+        },
+        "both": {
+          "hits": [
+            "src/types/actions.ts"
+          ],
+          "listed": 8,
+          "partial": false
+        }
+      }
+    },
+    {
+      "repo": "reduxjs/redux",
+      "change": "456cc345d8ffdde5d798f8509909eb58357ae23c",
+      "seed": "src/types/actions.ts",
+      "targets": [
+        "src/bindActionCreators.ts",
+        "src/combineReducers.ts",
+        "src/index.ts",
+        "src/types/reducers.ts"
+      ],
+      "results": {
+        "callers": {
+          "hits": [
+            "src/bindActionCreators.ts",
+            "src/combineReducers.ts",
+            "src/index.ts",
+            "src/types/reducers.ts"
+          ],
+          "listed": 8,
+          "partial": false
+        },
+        "both": {
+          "hits": [
+            "src/bindActionCreators.ts",
+            "src/combineReducers.ts",
+            "src/index.ts",
+            "src/types/reducers.ts"
+          ],
+          "listed": 8,
+          "partial": false
+        }
+      }
+    },
+    {
+      "repo": "reduxjs/redux",
+      "change": "ac804a58126d778e19e830ad7a7732bd6b57437d",
+      "seed": "src/types/reducers.ts",
+      "targets": [
+        "src/applyMiddleware.ts",
+        "src/combineReducers.ts",
+        "src/createStore.ts",
+        "src/index.ts",
+        "src/types/store.ts"
+      ],
+      "results": {
+        "callers": {
+          "hits": [
+            "src/applyMiddleware.ts",
+            "src/combineReducers.ts",
+            "src/createStore.ts",
+            "src/index.ts",
+            "src/types/store.ts"
+          ],
+          "listed": 7,
+          "partial": false
+        },
+        "both": {
+          "hits": [
+            "src/applyMiddleware.ts",
+            "src/combineReducers.ts",
+            "src/createStore.ts",
+            "src/index.ts",
+            "src/types/store.ts"
+          ],
+          "listed": 8,
+          "partial": false
+        }
+      }
+    },
+    {
+      "repo": "axios/axios",
+      "change": "f3f9912245b457ed6506c3a94a16c2d83f5551f0",
+      "seed": "lib/core/AxiosError.js",
+      "targets": [
+        "lib/core/Axios.js"
+      ],
+      "results": {
+        "callers": {
+          "hits": [
+            "lib/core/Axios.js"
+          ],
+          "listed": 12,
+          "partial": true
+        },
+        "both": {
+          "hits": [
+            "lib/core/Axios.js"
+          ],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "axios/axios",
+      "change": "667bfc8267498f8d8ba20b7c8d5dae790a3e709e",
+      "seed": "lib/core/mergeConfig.js",
+      "targets": [
+        "lib/core/Axios.js"
+      ],
+      "results": {
+        "callers": {
+          "hits": [
+            "lib/core/Axios.js"
+          ],
+          "listed": 8,
+          "partial": false
+        },
+        "both": {
+          "hits": [
+            "lib/core/Axios.js"
+          ],
+          "listed": 11,
+          "partial": false
+        }
+      }
+    },
+    {
+      "repo": "axios/axios",
+      "change": "d0b4227ce75fd93ff069aecda4b45361db4371cb",
+      "seed": "lib/core/AxiosError.js",
+      "targets": [
+        "lib/utils.js"
+      ],
+      "results": {
+        "callers": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        },
+        "both": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    },
+    {
+      "repo": "axios/axios",
+      "change": "af2d0b6c6eb89d890fd74f0e974e0404e5cfda6d",
+      "seed": "lib/core/mergeConfig.js",
+      "targets": [
+        "lib/utils.js"
+      ],
+      "results": {
+        "callers": {
+          "hits": [],
+          "listed": 8,
+          "partial": false
+        },
+        "both": {
+          "hits": [
+            "lib/utils.js"
+          ],
+          "listed": 11,
+          "partial": false
+        }
+      }
+    },
+    {
+      "repo": "axios/axios",
+      "change": "7c281d8f7a054a5a1527a50cbe444e217599274a",
+      "seed": "lib/adapters/http.js",
+      "targets": [
+        "lib/core/InterceptorManager.js",
+        "lib/helpers/combineURLs.js",
+        "lib/helpers/shouldBypassProxy.js"
+      ],
+      "results": {
+        "callers": {
+          "hits": [],
+          "listed": 5,
+          "partial": false
+        },
+        "both": {
+          "hits": [],
+          "listed": 12,
+          "partial": true
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "compare": {
+    "ids": [
+      "F1B1",
+      "F3B1",
+      "B1B1",
+      "B3B1",
+      "R1B1",
+      "R2B1"
+    ],
+    "before": {
+      "pass": 6,
+      "routed": 6,
+      "input_tokens": 2675988,
+      "cached_input_tokens": 2554153,
+      "output_tokens": 14522
+    },
+    "after": {
+      "pass": 6,
+      "routed": 6,
+      "input_tokens": 2361321,
+      "cached_input_tokens": 2228823,
+      "output_tokens": 14036
+    },
+    "saved": 0.033466464674287266,
+    "accepted": false
+  },
+  "totals": {
+    "uncached": 132498,
+    "output": 14036,
+    "commands": 85,
+    "passed": 6,
+    "routed": 6,
+    "hidden": 26,
+    "probes": 26,
+    "outside": 0,
+    "guidance": 6
+  },
+  "rows": {
+    "F1B1": {
+      "uncached": 20508,
+      "output": 1860,
+      "commands": 11,
+      "passed": 1,
+      "routed": 1,
+      "hidden": 3,
+      "probes": 3,
+      "outside": 0,
+      "guidance": 1
+    },
+    "F3B1": {
+      "uncached": 31646,
+      "output": 2655,
+      "commands": 15,
+      "passed": 1,
+      "routed": 1,
+      "hidden": 4,
+      "probes": 4,
+      "outside": 0,
+      "guidance": 1
+    },
+    "B1B1": {
+      "uncached": 20115,
+      "output": 2486,
+      "commands": 12,
+      "passed": 1,
+      "routed": 1,
+      "hidden": 4,
+      "probes": 4,
+      "outside": 0,
+      "guidance": 1
+    },
+    "B3B1": {
+      "uncached": 18159,
+      "output": 2174,
+      "commands": 13,
+      "passed": 1,
+      "routed": 1,
+      "hidden": 6,
+      "probes": 6,
+      "outside": 0,
+      "guidance": 1
+    },
+    "R1B1": {
+      "uncached": 19842,
+      "output": 2713,
+      "commands": 17,
+      "passed": 1,
+      "routed": 1,
+      "hidden": 6,
+      "probes": 6,
+      "outside": 0,
+      "guidance": 1
+    },
+    "R2B1": {
+      "uncached": 22228,
+      "output": 2148,
+      "commands": 17,
+      "passed": 1,
+      "routed": 1,
+      "hidden": 3,
+      "probes": 3,
+      "outside": 0,
+      "guidance": 1
+    }
+  }
+}

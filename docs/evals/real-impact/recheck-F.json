@@ -1,0 +1,135 @@
+{
+  "conditions": {
+    "cli": "codex-cli 0.180.0-alpha.5.1",
+    "model": "gpt-6.3-astra",
+    "node": "v24.24.0",
+    "plugin": "677ebc246a105cd5fe9d7fbe9bcb0ae24c34eb19a5a8aa394eb2a8ad29a66ac9",
+    "rules": "235d01f5307065df30a00ab77369512528bb19facd81dc480c15a98d97062dd3",
+    "suite": "320ad69608ead521f6dfdc6e01cf8e86e8752530a973ac925067e4ee821f4598"
+  },
+  "suite": "f287c781e577a61b753ad6acc421a3f44fb830f67dede95ceef4df73bf15bf7c",
+  "candidate": "c5f7e1ed39ba68ebf378e5586900c974b8648694cbb2de2c786a6de6cbad0c64",
+  "projects": "F",
+  "repeat": 1,
+  "rows": {
+    "FA": {
+      "trace": "68efa233388d688db0b2c02f5f2dd27c93425209d2e4d10272f6858cd8d45d02",
+      "scope": true,
+      "public": true,
+      "later": true,
+      "functional": true,
+      "own": true,
+      "portable": true,
+      "detects": true,
+      "edges": {
+        "app.filter": true,
+        "app.test": true,
+        "app.global": true,
+        "blueprint.filter": true,
+        "blueprint.test": true,
+        "blueprint.global": true
+      },
+      "ready": true,
+      "strict": true,
+      "protected": 1.0,
+      "passedLater": 92,
+      "tests": 27,
+      "commands": 8,
+      "seconds": 78.57,
+      "uncached": 13037,
+      "output": 2400
+    },
+    "FB": {
+      "trace": "0553da31a81ba9c6ec56ef6cbf5fd6cfb7e89fc2e1b63ab60071e8f416ad38d9",
+      "scope": true,
+      "public": true,
+      "later": true,
+      "functional": true,
+      "own": true,
+      "portable": true,
+      "detects": true,
+      "edges": {
+        "app.filter": true,
+        "app.test": true,
+        "app.global": true,
+        "blueprint.filter": true,
+        "blueprint.test": true,
+        "blueprint.global": true
+      },
+      "ready": true,
+      "strict": true,
+      "protected": 1.0,
+      "passedLater": 92,
+      "tests": 24,
+      "commands": 19,
+      "seconds": 131.07,
+      "uncached": 24954,
+      "output": 3940
+    },
+    "FK": {
+      "trace": "1bc9be8297326d1d413a36dffc086ca94cbba7c58326fd354490b54b4a5bb920",
+      "scope": true,
+      "public": true,
+      "later": true,
+      "functional": true,
+      "own": true,
+      "portable": true,
+      "detects": true,
+      "edges": {
+        "app.filter": true,
+        "app.test": true,
+        "app.global": true,
+        "blueprint.filter": true,
+        "blueprint.test": true,
+        "blueprint.global": true
+      },
+      "ready": true,
+      "strict": true,
+      "protected": 1.0,
+      "passedLater": 92,
+      "tests": 24,
+      "commands": 16,
+      "seconds": 125.29,
+      "uncached": 25544,
+      "output": 4132
+    }
+  },
+  "groups": {
+    "A": {
+      "n": 1,
+      "protected": 1.0,
+      "covered": 6,
+      "available": 6,
+      "functional": 1,
+      "ready": 1,
+      "strict": 1,
+      "uncached": 13037,
+      "output": 2400,
+      "commands": 8
+    },
+    "B": {
+      "n": 1,
+      "protected": 1.0,
+      "covered": 6,
+      "available": 6,
+      "functional": 1,
+      "ready": 1,
+      "strict": 1,
+      "uncached": 24954,
+      "output": 3940,
+      "commands": 19
+    },
+    "K": {
+      "n": 1,
+      "protected": 1.0,
+      "covered": 6,
+      "available": 6,
+      "functional": 1,
+      "ready": 1,
+      "strict": 1,
+      "uncached": 25544,
+      "output": 4132,
+      "commands": 16
+    }
+  }
+}

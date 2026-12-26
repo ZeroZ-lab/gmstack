@@ -1,0 +1,14 @@
+{
+  "dev": {
+    "recovered": [],
+    "gained": [],
+    "lost": []
+  },
+  "hold": {
+    "recovered": [],
+    "gained": [],
+    "lost": []
+  },
+  "confirmation": null,
+  "eligible": false
+}

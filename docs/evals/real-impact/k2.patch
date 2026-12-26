@@ -1,0 +1,284 @@
+diff --git a/skills/gm/scripts/impact.mjs b/skills/gm/scripts/impact.mjs
+new file mode 100644
+index 0000000..490298d
+--- /dev/null
++++ b/skills/gm/scripts/impact.mjs
+@@ -0,0 +1,244 @@
++#!/usr/bin/env node
++// File-level dependency hints. Never load the target project's modules.
++import { execFileSync } from "node:child_process";
++import { lstatSync, readFileSync } from "node:fs";
++import { posix } from "node:path";
++import { isLocalOutput } from "./local-output.mjs";
++
++const usage = "impact.mjs [-s name,other] [-t substring] [--callers-only] [--files0] [--depth 4] [--limit 50] [--] source-file ...";
++const extensions = [".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts", ".cts"];
++const python = /\.(py|pyi)$/;
++const unsafe = /[\\\x00-\x1f\x7f]|(?:^|\/)(?:\.\.?|\.git)(?:\/|$)/;
++const testFile = /(?:^|\/)(?:__tests__|tests|specs)\/|(?:^|\/)test_|[._](?:test|spec)[.]/;
++
++function options(args) {
++  const files = new Set(), symbols = new Set(), literals = new Set();
++  let depth = 4, limit = 50, flags = true, files0 = false, callersOnly = false;
++  for (let i = 0; i < args.length; i++) {
++    const item = args[i];
++    if (flags && item === "--") flags = false;
++    else if (flags && item === "--callers-only") callersOnly = true;
++    else if (flags && item === "--files0") files0 = true;
++    else if (flags && item === "-t") {
++      const value = args[++i];
++      if (!value?.trim() || value.length > 128 || /[\x00-\x1f\x7f]/.test(value)) throw Error(usage);
++      literals.add(value);
++    } else if (flags && item === "-s" && args[i + 1]) {
++      for (const name of args[++i].split(",")) {
++        if (!/^[$_\p{ID_Start}][$\p{ID_Continue}]*$/u.test(name)) throw Error(usage);
++        symbols.add(name);
++      }
++    } else if (flags && (item === "--depth" || item === "--limit")) {
++      const value = args[++i];
++      if (!/^[1-9]\d*$/.test(value) || +value > (item === "--depth" ? 12 : 300)) throw Error(usage);
++      if (item === "--depth") depth = +value;
++      else limit = +value;
++    } else {
++      const path = item.replace(/^\.\/+/, "");
++      if ((flags && item.startsWith("-")) || !path || path.startsWith("/") || unsafe.test(path)) throw Error(usage);
++      files.add(path);
++    }
++  }
++  if (!files.size || symbols.size + literals.size > 24) throw Error(usage);
++  return { files, symbols, literals, depth, limit, files0, callersOnly };
++}
++
++// Use an explicit, NUL-separated inventory for source archives. Never fall
++// back to walking an arbitrary directory when Git is unavailable.
++async function inventory(files0) {
++  const paths = new Set(), maxBuffer = 16 * 1024 * 1024;
++  function add(data, local = false) {
++    const list = new TextDecoder("utf-8", { fatal: true }).decode(data).split("\0");
++    if (list.pop() !== "") throw Error("expected NUL-separated paths");
++    for (const item of list) {
++      const path = item.replace(/^\.\/+/, "");
++      if (!path || path.startsWith("/") || unsafe.test(path)) throw Error("invalid inventory path");
++      if (local && isLocalOutput(path)) continue;
++      if (python.test(path) || extensions.includes(posix.extname(path))) paths.add(path);
++    }
++  }
++  if (files0) {
++    if (process.stdin.isTTY) throw Error("pipe a NUL-separated file list into --files0");
++    const chunks = [];
++    let size = 0;
++    for await (const chunk of process.stdin) {
++      size += chunk.length;
++      if (size > maxBuffer) throw Error("inventory too large");
++      chunks.push(chunk);
++    }
++    add(Buffer.concat(chunks));
++  } else {
++    const git = (...args) => execFileSync("git", ["--no-optional-locks", "-c", "core.fsmonitor=false", ...args],
++      { stdio: ["ignore", "pipe", "pipe"], maxBuffer });
++    if (git("rev-parse", "--show-prefix").toString().trim()) throw Error("run at the Git worktree root");
++    add(git("ls-files", "--cached", "-z"));
++    add(git("ls-files", "--others", "--exclude-standard", "-z"), true);
++  }
++  return paths;
++}
++
++function safeSource(path, remaining) {
++  let file = ".", stat;
++  for (const part of path.split("/")) {
++    file = posix.join(file, part);
++    stat = lstatSync(file);
++    if (stat.isSymbolicLink()) throw Error("symlink");
++  }
++  if (!stat.isFile() || stat.size > Math.min(remaining, 2 * 1024 * 1024)) throw Error("unsafe file or input limit");
++  const bytes = readFileSync(file);
++  if (bytes.includes(0)) throw Error("binary");
++  return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes), size: bytes.length };
++}
++
++function jsImports(path, lines, edge) {
++  let prefix = "";
++  for (const [i, raw] of lines.entries()) {
++    const line = prefix + raw.replace(/(?:^|\s)\/\/.*$/, "");
++    if (/^\s*(?:\/\*|\*)/.test(line)) continue;
++    prefix = line.match(/\b(?:from|(?:import|require)\s*\(?)\s*$/)?.[0].trim() || "";
++    const re = /\b(?:from\s*|(?:import|require)\s*(?:\(\s*)?)["'](\.{1,2}\/[^'"\\]+)["']/g;
++    for (const [, spec] of line.matchAll(re)) {
++      const base = posix.join(posix.dirname(path), spec);
++      if (edge(base, i)) continue;
++      const ext = posix.extname(base);
++      if ([".js", ".jsx", ".mjs", ".cjs"].includes(ext)) {
++        const stem = base.slice(0, -ext.length);
++        const types = { ".js": [".ts", ".tsx"], ".jsx": [".tsx"], ".mjs": [".mts"], ".cjs": [".cts"] };
++        for (const suffix of types[ext]) edge(stem + suffix, i);
++      } else if (!ext) {
++        for (const suffix of extensions) {
++          edge(base + suffix, i);
++          edge(base + "/index" + suffix, i);
++        }
++      }
++    }
++  }
++}
++
++function pyImports(path, lines, edge) {
++  function resolve(name, index, children = []) {
++    const dots = name.match(/^\.+/)?.[0].length ?? 0;
++    const tail = name.slice(dots).replaceAll(".", "/");
++    const roots = dots ? [posix.join(posix.dirname(path), "../".repeat(dots - 1))] : [".", "src"];
++    for (const root of roots) {
++      const base = posix.join(root, tail);
++      function link(module) {
++        let found = false;
++        for (const ext of [".py", ".pyi"]) {
++          if (edge(module + ext, index)) found = true;
++          if (edge(module + "/__init__" + ext, index)) found = true;
++        }
++        return found;
++      }
++      // from pkg import child usually addresses the child module. Only
++      // unresolved names suggest a package re-export.
++      const resolved = children.map(child => link(posix.join(base, child)));
++      if (!children.length || resolved.includes(false)) link(base);
++    }
++  }
++  for (let i = 0; i < lines.length; i++) {
++    const line = lines[i].split("#", 1)[0];
++    const from = line.match(/^\s*from\s+([\w.]+)\s+import\s+(.+)/);
++    if (from) {
++      const start = i;
++      let list = from[2];
++      if (list.startsWith("(")) {
++        while (!list.includes(")") && i + 1 < lines.length && i - start < 200) list += " " + lines[++i].split("#", 1)[0];
++      }
++      resolve(from[1], start, list.replace(/[()]/g, "").split(",").map(p => p.trim().split(/\s/)[0]).filter(Boolean));
++    } else if (/^\s*import\s+/.test(line)) {
++      for (const group of line.trim().slice(6).split(",")) resolve(group.trim().split(/\s/)[0], i);
++    }
++    for (const [, name] of line.matchAll(/\b(?:import_module|__import__)\(\s*["']([\w.]+)["']/g)) resolve(name, i);
++  }
++}
++
++async function main({ files, symbols, literals, depth, limit, files0, callersOnly }) {
++  const paths = await inventory(files0);
++  const graph = new Map(), reached = new Map(), hits = new Map(), inputs = new Map();
++  let remaining = 64 * 1024 * 1024, skipped = 0;
++  const visit = path => {
++    if (!paths.has(path)) throw Error("missing or unsupported source: " + path);
++    const { text, size } = safeSource(path, remaining);
++    remaining -= size;
++    function edge(target, index) {
++      if (!paths.has(target)) return false;
++      if (!callersOnly && files.has(path) && !files.has(target) && !inputs.has(target)) {
++        inputs.set(target, { file: path, line: index + 1 });
++      }
++      if (!graph.has(target)) graph.set(target, new Map());
++      const consumers = graph.get(target);
++      if (target !== path && !consumers.has(path)) consumers.set(path, index + 1);
++      return true;
++    }
++    const lines = text.split(/\r?\n/);
++    (python.test(path) ? pyImports : jsImports)(path, lines, edge);
++    if ((symbols.size || literals.size) && !files.has(path)) {
++      const names = new Map();
++      function record(key, n) {
++        if (!names.has(key)) names.set(key, []);
++        const positions = names.get(key);
++        if (positions.length <= 6 && positions.at(-1) !== n) {
++          positions.push(positions.length < 6 ? n : "...");
++        }
++      }
++      for (const [i, line] of lines.entries()) {
++        if (symbols.size) {
++          for (const [token] of line.matchAll(/[$\p{ID_Continue}]+/gu)) {
++            if (symbols.has(token)) record(token, i + 1);
++          }
++        }
++        for (const value of literals) {
++          if (line.includes(value)) record(JSON.stringify(value), i + 1);
++        }
++      }
++      if (names.size) hits.set(path, names);
++    }
++  };
++  for (const f of files) {
++    visit(f);
++    reached.set(f, { distance: 0 });
++  }
++  for (const other of paths) {
++    if (files.has(other)) continue;
++    try { visit(other); } catch { inputs.delete(other); skipped++; }
++  }
++
++  // Map insertion order gives one shortest path even in a cyclic graph.
++  for (const [target, { distance }] of reached) {
++    for (const [file, line] of graph.get(target) ?? []) {
++      if (!reached.has(file)) reached.set(file, { distance: distance + 1, line, target });
++    }
++  }
++  // A data consumer can share a field name without importing the producer.
++  // Keep those text matches visibly separate from import paths.
++  const all = new Set([...reached.keys(), ...hits.keys(), ...inputs.keys()]);
++  for (const f of files) all.delete(f);
++  const rank = f => Number(!hits.has(f)) * 2 + Number(testFile.test(f));
++  const distance = f => reached.get(f)?.distance ?? Infinity;
++  const proximity = f => inputs.has(f) ? Math.min(distance(f), 1.5) : distance(f);
++  const shown = [...all].filter(f => distance(f) <= depth || hits.has(f) || inputs.has(f))
++    .sort((a, b) => rank(a) - rank(b) || proximity(a) - proximity(b) || a.localeCompare(b, "en")).slice(0, limit);
++  console.log("Possible paths (one per file). Verify actual calls, registration and data flow.");
++  for (const file of shown) {
++    const entry = reached.get(file), names = hits.get(file), input = inputs.get(file);
++    const detail = names ? "  " + [...names].map(([key, n]) => key + ":" + n.join(",")).join(" ") : "";
++    let path;
++    if (distance(file) <= depth) path = entry.distance + "  " + file + ":" + entry.line + " <- " + entry.target;
++    else if (input) path = "input  " + file + "  via " + input.file + ":" + input.line;
++    else path = "text  " + file + ":" + names.values().next().value[0];
++    console.log(path + detail);
++  }
++  const omitted = all.size - shown.length;
++  if (skipped || omitted) {
++    console.error("Incomplete: " + skipped + " skipped sources, " + omitted + " omitted candidates.");
++    process.exitCode = 1;
++  }
++}
++
++try {
++  await main(options(process.argv.slice(2)));
++} catch (error) {
++  console.error(error.message);
++  process.exitCode = 2;
++}
+diff --git a/skills/plan/SKILL.md b/skills/plan/SKILL.md
+index 07fcedb..dea3732 100644
+--- a/skills/plan/SKILL.md
++++ b/skills/plan/SKILL.md
+@@ -15,6 +15,12 @@ Derive observable criteria and non-goals from the request, constraints and PRD o
+ - **L1**. Obvious local single-file edit without material unknowns. Give one line with path, change and expected result.
+ - **L2**. Other single-module work. Give data, signatures, ordered tasks and checks inline, in tasks or PR.
+
++## Cross-module impact
++
++Trace from the producer and back from each public outcome. Include alternate entry points, registries, generated calls and consumers of the same data with no shared imports. Follow each intermediate alias or wrapper to the end. Separate edits from inherited effects to recheck and unrelated matches.
++
++For JS, TS and Python at a Git root use `node <gm directory>/scripts/impact.mjs -s symbol,field -t 'shared operation' path/to/source`. Supply real identifiers and an optional literal common to sibling implementations. Check the reported lines, including examples and tests. Paths are hints. Nonzero exit means incomplete output. Use targeted searches to fill gaps.
++
+ ## Sequencing
+
+ - If an unknown could change the design, put the cheapest decisive probe first. Give input, pass condition and fallback on failure or uncertainty. For planning alone propose it without running it.
+diff --git a/skills/tdd/SKILL.md b/skills/tdd/SKILL.md
+index f548518..ed46e8c 100644
+--- a/skills/tdd/SKILL.md
++++ b/skills/tdd/SKILL.md
+@@ -13,6 +13,12 @@ List public seams (API, CLI, HTTP, UI) and what each catches and misses. Share u
+
+ Before writing assertions, separate what callers guarantee from what the implementation must check. Trace each expected result or rejection to the request, public contract or an established compatibility requirement. Probe unspecified behavior separately and report material gaps. Never change production code just to satisfy an invented expectation.
+
++Before a shared fix, find an existing independent consumer that bypasses the main entry point, especially a custom extension in tests. Read its call site. Replay that usage in the reported failure mode as well as its usual mode. Keep the caller unchanged. Repeat after the fix or name the gap.
++
++For resource bugs also try abandoning an adapter itself early with an ordinary input. A new wrapper can create its own cleanup obligation even when the underlying object needs none. Separate owned resources from caller responsibilities.
++
++Protect each distinct path with the smallest public example that would fail on its isolated regression. First confirm the unchanged counterpart works. Keep unrelated failures and undefined inputs in separate diagnostic probes without turning them into new requirements.
++
+ If a reliable test is impractical, explain why and state the risk before editing. Retain the closest executable check, run it before and after, and explain any missing red evidence.
+
+ ## The loop

@@ -1,0 +1,25 @@
+diff --git a/skills/tdd/SKILL.md b/skills/tdd/SKILL.md
+index fbcab95..f548518 100644
+--- a/skills/tdd/SKILL.md
++++ b/skills/tdd/SKILL.md
+@@ -11,6 +11,8 @@ Use TDD for behavior changes except disposable prototypes, generated code, pure
+
+ List public seams (API, CLI, HTTP, UI) and what each catches and misses. Share up front or report if the user is away. Prioritize critical paths and tricky logic. Choose the narrowest seam exercising the real call path.
+
++Before writing assertions, separate what callers guarantee from what the implementation must check. Trace each expected result or rejection to the request, public contract or an established compatibility requirement. Probe unspecified behavior separately and report material gaps. Never change production code just to satisfy an invented expectation.
++
+ If a reliable test is impractical, explain why and state the risk before editing. Retain the closest executable check, run it before and after, and explain any missing red evidence.
+
+ ## The loop
+diff --git a/skills/tdd/references/good-tests.md b/skills/tdd/references/good-tests.md
+index 34b33ee..a82a3fa 100644
+--- a/skills/tdd/references/good-tests.md
++++ b/skills/tdd/references/good-tests.md
+@@ -56,4 +56,6 @@ Inject dependencies. Prefer one function per external operation (`api.getUser`,
+
+ ## Coverage of a slice
+
+-Cover success, failure, empty, one, many, boundary values, invalid input and reasonable user cases omitted by the spec.
++Cover success, failure, empty, one, many, exact boundaries and required invalid-input handling. Keep the other preconditions valid when isolating a failure. Check the first observable consequence, including side effects.
++
++For each risky rule, name a plausible defect the test must catch and a different valid implementation it must accept. If two outcomes are allowed, assert the shared guarantee. Preserve exact checks wherever the contract fixes the result.

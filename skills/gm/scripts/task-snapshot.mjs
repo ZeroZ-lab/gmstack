@@ -59,3 +59,29 @@ export function snapshot(root, start) {
   const changed = [...new Set([...original.keys(), ...files.keys()])].filter(path => original.get(path) !== files.get(path));
   return { branchChanged: branch !== start.branch, fingerprint, changed };
 }
+
+// Only pin regular worktree content. Index entries, deletions, links, mode
+// changes and new untracked paths need separate ownership review.
+export function pinExternal(root, previous, paths, fingerprint) {
+  const now = snapshot(root);
+  if (now.base !== previous.initial.base || now.fingerprint !== fingerprint) return;
+  const index = execFileSync("git", ["--literal-pathspecs", "ls-files", "--stage", "-z", "--", ...paths],
+    { cwd: root, encoding: "utf8" });
+  const modes = new Map();
+  for (const record of index.split("\0")) {
+    const mode = record.slice(0, 6);
+    if (mode === "100644" || mode === "100755")
+      modes.set(record.slice(record.indexOf("\t") + 1), parseInt(mode, 8) & 0o111);
+  }
+  const workMode = value => /^work:(\d+):[0-9a-f]{64}$/.exec(value)?.[1];
+  const current = new Map(now.entries);
+  const external = new Map(previous.external);
+  const prior = new Map([...previous.initial.entries, ...external]);
+  for (const path of paths) {
+    const value = current.get(path);
+    const expected = prior.has(path) ? workMode(prior.get(path)) : modes.get(path);
+    if (expected === undefined || workMode(value) !== String(expected)) return;
+    external.set(path, value);
+  }
+  return [...external];
+}
