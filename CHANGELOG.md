@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0
 
 - [Challenge generated rules](skills/verify/references/challenge.md) against legal alternatives and isolated faults. Detect surviving faults, empty tests, duplicate checks and assumptions that reject valid implementations. See the [controlled trials](docs/evals/2026-12-27-challenge.md).
 - [Compare a proposal with the approved design](skills/init/references/evolution.md) using `--design --evolve`. Trace paths and coverage gaps, identify conflicting boundaries and local edits, and map detailed verification failures to requirement IDs. See the [paired trials](docs/evals/2026-12-27-evolution.md).
