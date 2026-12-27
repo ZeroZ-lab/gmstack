@@ -7,27 +7,29 @@ description: Plan a software change before implementation. Use for requested des
 
 For planning alone, stop at the proposal. Keep read-only or chat-only plans and ADRs inline. For design plus implementation start with `gm`. Inside a playbook resume its next step.
 
-Derive observable criteria and non-goals from the request, constraints and PRD or README. Trace callers, callees, data, config and tests. Cite paths, reuse working behavior and resolve conflicts from evidence. Flag gaps. Recommend defaults for open scope, compatibility or safety decisions and confirm before dependent changes.
+Derive observable criteria and non-goals from the request, constraints and PRD or README. Identify project boundaries, affected callers and enforcing checks. Cite paths, reuse working behavior and resolve conflicts from evidence. Flag gaps. Recommend defaults for open scope, compatibility or safety decisions and confirm before dependent changes.
 
 For an impact assessment or an uncertain shared boundary, [trace indirect consumers](references/impact.md). Distinguish necessary edits from callers that inherit the change and need verification.
+
+When a project boundary changes, check the approved brief and existing rules. Use the [architecture rule library](../init/references/rule-library.md) to propose a missing check. Identify the allowed change and the counterexample that would distinguish it.
 
 ## Planning depth
 
 - **L3**. Check first at any tier, even for one file. Cross-module or multi-agent implementation, shared signatures, schemas or contracts, explicit detail requests or high risk (data loss, access changes, concurrency).
-- **L1**. Obvious local single-file edit without material unknowns. Give one line with path, change and expected result.
-- **L2**. Other single-module work. Give data, signatures, ordered tasks and checks inline, in tasks or PR.
+- **L1**. Clear local edit with no material unknowns. Identify the change and check.
+- **L2**. Other single-module work. Include relevant contracts, dependencies and checks.
 
 ## Sequencing
 
 - If an unknown could change the design, put the cheapest decisive probe first. Give input, pass condition and fallback on failure or uncertainty. For planning alone propose it without running it.
-- Prefer vertical slices pairing behavior, checks, setup and docs. Separate only real prerequisites. Detail the next milestone, outline later outcomes, dependencies, risks and checks, then refine before execution.
+- Connect each outcome to a check. Use a vertical slice when useful. Order work by real dependencies and risks.
 - Replan on contrary evidence, scope changes or repeated failures. Pause affected work, replace obsolete steps, preserve valid results and recheck affected criteria. Record decision, rationale, approver and disagreements. Reuse checkpoints within approved scope.
 
 ## Verification by task
 
 Map each criterion to a task and input → expected result. Check command prerequisites. Name missing dependencies and where blocked checks can run. Separate predictions from evidence. Combine applicable checks.
 
-- Features and fixes. Plan a failing test, predicted mismatch and passing result. For fixes replay the original bug.
+- Features and fixes. Identify the observable mismatch and expected result. Honor any test-first requirement. For fixes replay the original bug.
 - Refactor. Compare public outputs and errors on identical inputs to a green baseline throughout. Prove characterization tests catch regressions.
 - Docs or config. Check links and examples or validate and load configuration.
 - Performance. Compare identical workloads against a measurable target.
@@ -35,11 +37,7 @@ Map each criterion to a task and input → expected result. Check command prereq
 
 ## Chat-only proposals
 
-For L1 keep one line. For detailed requests follow the plan document below. Otherwise aim for one screen (500 Chinese characters or 300 English words). Expand for material risks. Avoid repetition and unnecessary code, diagrams or schemas.
-
-1. One sentence on the decision, producer and consumer limits and measurable success.
-2. One ordered table (usually 2–4 rows) grouping paths by outcome. Include changes, dependencies, input → expected result for success and unsafe or ambiguous cases, and one shared verification command.
-3. One short paragraph on applicable rollout, recovery, assumptions, approvals and decisions with defaults.
+Match detail to the decision and the user's format. Include the recommendation, material tradeoffs, risks and acceptance checks. Keep requested detailed plans in chat when asked.
 
 ## Plan document
 

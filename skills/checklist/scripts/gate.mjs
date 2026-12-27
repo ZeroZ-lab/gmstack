@@ -7,6 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { candidateId } from "../../gm/scripts/candidate.mjs";
 import { analyzeReleaseChecklist } from "./checklist.mjs";
+import { projectPolicy, reportProblem } from "../../verify/scripts/report.mjs";
 
 const USAGE = "usage: gate.mjs [--json] [--root <worktree-root>] [--evidence <trusted-evidence.json>] [--profile <id> --review-context <id>]";
 const SHA256 = /^sha256:[0-9a-f]{64}$/;
@@ -25,7 +26,7 @@ function readEvidence(evidencePath) {
   return evidence;
 }
 
-function checkVerification(verify, candidate, evidenceDir, block, profile) {
+function checkVerification(verify, candidate, evidenceDir, block, { profile, root, tier }) {
   if (!record(verify) || !trustedSource(verify.source)) {
     block("VERIFY", "A verify record from the trusted host or CI is required");
     return;
@@ -52,7 +53,14 @@ function checkVerification(verify, candidate, evidenceDir, block, profile) {
     return;
   }
   if (!stat.size) block("VERIFY", "The recorded verify log is empty");
-  if (digest(readFileSync(path)) !== verify.log.digest) block("VERIFY", "The verify log differs from the recorded digest");
+  const bytes = readFileSync(path);
+  if (digest(bytes) !== verify.log.digest) {
+    block("VERIFY", "The verify log differs from the recorded digest");
+    return;
+  }
+  const policy = projectPolicy(root);
+  const issue = policy && reportProblem(policy, bytes.toString("utf8"), tier);
+  if (issue) block("GATE-03", issue);
 }
 
 function checkReview(review, verify, candidate, blockingIds, block, target) {
@@ -121,7 +129,7 @@ function evaluate(root, evidencePath, profile, reviewContext) {
     return result;
   }
   const checklist = readFileSync(checklistPath);
-  const { counts, blockers, nonBlocking, blockingIds } = analyzeReleaseChecklist(checklist.toString("utf8"));
+  const { counts, blockers, nonBlocking, blockingIds, tier } = analyzeReleaseChecklist(checklist.toString("utf8"));
   result.counts = counts;
   result.nonBlocking = nonBlocking;
   result.blockers.push(...blockers);
@@ -148,7 +156,7 @@ function evaluate(root, evidencePath, profile, reviewContext) {
   const listed = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", "CHECKLIST.md"], gitOptions);
   if (!listed.length) block("CHECKLIST", "An ignored, untracked CHECKLIST.md is outside the candidate");
 
-  checkVerification(evidence.verify, result.candidate, dirname(evidencePath), block, profile);
+  checkVerification(evidence.verify, result.candidate, dirname(evidencePath), block, { profile, root, tier });
   checkReview(evidence.review, evidence.verify, result.candidate, blockingIds, block, target);
   if (!result.blockers.length) {
     if (!readFileSync(checklistPath).equals(checklist) || identifyCandidate() !== result.candidate ||

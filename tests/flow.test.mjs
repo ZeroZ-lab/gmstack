@@ -300,3 +300,30 @@ test("reuse keeps the live revision and never falls back past a failed verify", 
   flow(2, "reuse", "test-flow", "--request", "cleanup");
   flow(2, "reuse", "test-flow", "--ac", "A", "--request", "cli", "--", ...cmd);
 });
+
+test("feature verification cannot reuse a zero-exit wrapper that hid a required check", t => {
+  const { flow, root, write } = fixture(t);
+  const renderer = fileURLToPath(new URL("../skills/init/scripts/render-verify.mjs", import.meta.url));
+  const ok = ["true"];
+  const config = {
+    tier: "S", format: ok, lint: ok, typecheck: ok, build: null, test: ok,
+    arch: ["sh", "-c", 'exit "$ARCH_STATUS"'], "secret-scan": ok,
+  };
+  const preview = spawnSync(process.execPath, [renderer], { input: JSON.stringify(config), encoding: "utf8" });
+  assert.equal(preview.status, 0, preview.stderr);
+  mkdirSync(join(root, "scripts"));
+  write("scripts/verify.sh", preview.stdout);
+  flow(0, "start", "test-flow", "--author", "developer", "--ac", "AC:probe:cli");
+  const wrapper = ["sh", "-c", "ARCH_STATUS=7 sh scripts/verify.sh; exit 0"];
+  const hidden = flow(1, ...runArgs("verify", 0, "hidden", [], wrapper)).evidence;
+  assert.equal(hidden.exitCode, 0);
+  assert.equal(hidden.accepted, false);
+  assert.match(hidden.reportProblem, /arch/);
+  flow(1, "reuse", "test-flow", "--request", "hidden", "--", ...wrapper);
+  assert.ok(flow(1, "check", "test-flow").blockers.some(b => b.code === "verify_failed"));
+  const missing = flow(1, ...runArgs("verify", 1, "empty", [], node("process.exit(0)"))).evidence;
+  assert.match(missing.reportProblem, /missing/i);
+  const green = ["sh", "-c", "ARCH_STATUS=0 sh scripts/verify.sh"];
+  flow(0, ...runArgs("verify", 2, "clean", [], green));
+  flow(0, "reuse", "test-flow", "--request", "clean", "--", ...green);
+});

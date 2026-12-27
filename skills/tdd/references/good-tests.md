@@ -46,16 +46,14 @@ expect(await retry(op)).toBe("ok");
 expect(attempts).toBe(2);
 ```
 
-Work one vertical slice at a time. Writing all tests first locks in imagined behavior. Keep test-only hooks, flags and methods in test utilities.
+Choose test organization around the public contract. Shared fixtures and table-driven cases are useful when each failure remains identifiable.
 
 ## Mocking
 
-Mock only external boundaries (APIs, time, randomness, storage), never your modules. Check responses, errors and side effects against recordings, official docs or contract tests.
+Use the project's isolation strategy. Verify real integration when that boundary carries the risk. Keep doubles consistent with recorded responses or contract tests.
 
-Inject dependencies. Prefer one function per external operation (`api.getUser`, `api.createOrder`) so fakes return one shape without branching.
+## Coverage
 
-## Coverage of a slice
-
-Cover success, failure, empty, one, many, exact boundaries and required invalid-input handling. Keep the other preconditions valid when isolating a failure. Check the first observable consequence, including side effects.
+Choose success, failure and boundary cases based on the risks. Check observable consequences including side effects.
 
 For each risky rule, name a plausible defect the test must catch and a different valid implementation it must accept. If two outcomes are allowed, assert the shared guarantee. Preserve exact checks wherever the contract fixes the result.

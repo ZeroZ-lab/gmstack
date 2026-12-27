@@ -9,7 +9,7 @@ const SEPARATOR_CELL = /^:?-{3,}:?$/;
 const trimCells = (line) => line.trim().replace(/^\||\|$/g, "");
 const markdownCells = (line) => trimCells(line).split(/(?<!\\)\|/).map((c) => c.trim());
 
-function coverageProblems(lines, rows) {
+function coverage(lines, rows) {
   const fields = new Map();
   const problems = [];
   for (const line of lines) {
@@ -28,26 +28,27 @@ function coverageProblems(lines, rows) {
   if (tags !== "none" && !/^(?:\[[A-Z0-9]+\]\s*)+$/.test(tags ?? "")) {
     problems.push("Expected Tags: none or bracketed tags such as [DB] [SVC]");
   }
-  if (problems.length) return problems;
+  if (problems.length) return { tier, problems };
   let required;
   try {
     required = applicableItems(tier, tags === "none" ? [] : tags.match(/[A-Z0-9]+/g));
   } catch (error) {
-    return [error.message];
+    return { tier, problems: [error.message] };
   }
   const present = new Set(rows.map(({ id }) => id));
   const missing = required.filter(({ id }) => !present.has(id) && !BLOCKING_GATES.has(id));
   if (missing.length) problems.push(`Missing applicable items: ${missing.map(({ id }) => id).join(", ")}`);
-  return problems;
+  return { tier, problems };
 }
 
 export function analyzeChecklist(text, cells = markdownCells) {
   const lines = visibleMarkdown(text);
   const result = analyzeRows(lines, cells);
   const issues = [...result.issues, ...gateTableIssues(lines, cells)];
-  for (const reason of coverageProblems(lines, result.rows)) issues.push({ id: "CHECKLIST", reason });
+  const metadata = coverage(lines, result.rows);
+  for (const reason of metadata.problems) issues.push({ id: "CHECKLIST", reason });
   const problems = issues.map(({ id, reason }) => id === "CHECKLIST" ? reason : `${id}: ${reason}`);
-  return { ...result, issues, problems };
+  return { ...result, tier: metadata.tier, issues, problems };
 }
 
 function analyzeRows(lines, cells) {
@@ -179,12 +180,12 @@ function gateTableIssues(lines, split) {
 }
 
 export function analyzeReleaseChecklist(text) {
-  const { counts, issues, blockingIds, openGates } = analyzeChecklist(text);
+  const { counts, issues, blockingIds, openGates, tier } = analyzeChecklist(text);
   const blockers = [...issues];
   const nonBlocking = [];
   for (const { id, status } of openGates) {
     if (blockingIds.has(id)) blockers.push({ id, reason: `Blocking gate status is ${status}` });
     else nonBlocking.push({ id, status });
   }
-  return { counts, blockingIds, blockers, nonBlocking };
+  return { counts, blockingIds, blockers, nonBlocking, tier };
 }

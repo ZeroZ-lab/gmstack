@@ -6,6 +6,7 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync } from "nod
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { candidateId, verificationRuntime } from "./candidate.mjs";
+import { projectPolicy, reportProblem } from "../../verify/scripts/report.mjs";
 
 const USAGE = "flow.mjs feature start|run|reuse|review|check <task-id> [options]";
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/;
@@ -91,7 +92,12 @@ function start(dir, root, args, local) {
   return { exitCode: 0, body: { ...first, replayed: true } };
 }
 
-function blockersFor(history, candidate, includeReview, head) {
+function verificationIssue(root, log) {
+  const policy = projectPolicy(root);
+  return policy && reportProblem(policy, readFileSync(log, "utf8"));
+}
+
+function blockersFor(root, history, candidate, includeReview, head) {
   const [definition, ...events] = history;
   const blockers = [];
   let lastEvidenceRevision = 0;
@@ -104,6 +110,8 @@ function blockersFor(history, candidate, includeReview, head) {
       blockers.push({ code: `${kind}_${why}`, ...(ac ? { ac } : {}) });
     } else if (!validLog(current)) {
       blockers.push({ code: `${kind}_log_invalid`, ...(ac ? { ac } : {}) });
+    } else if (kind === "verify" && verificationIssue(root, current.log)) {
+      blockers.push({ code: "verify_failed" });
     }
     if (current) lastEvidenceRevision = Math.max(lastEvidenceRevision, current.revision);
     return current;
@@ -141,9 +149,11 @@ function run(root, dir, candidate, kind, ac, expectedOutput, command, profile) {
   const stable = candidateId(root, { profile }) === candidate;
   const { hash: logSha256, matched: matchingOutput } = scanLog(log, expectedOutput);
   const matchingExit = kind === "red" ? result.status !== 0 : result.status === 0;
+  const issue = kind === "verify" && verificationIssue(root, log);
   return {
     kind, ac, candidate, command, log, logSha256, exitCode: result.status, signal: result.signal,
-    stable, accepted: stable && result.status !== null && matchingExit && matchingOutput,
+    ...(issue ? { reportProblem: issue } : {}),
+    stable, accepted: stable && result.status !== null && matchingExit && matchingOutput && !issue,
   };
 }
 
@@ -198,6 +208,8 @@ function reuseVerify(root, history, args) {
   }
   if (event.candidate !== candidateId(root, history[0])) reject("verification candidate changed", 1);
   if (!validLog(event)) reject("verification log missing or changed", 1);
+  const issue = verificationIssue(root, event.log);
+  if (issue) reject(issue, 1);
   const { candidate, log, exitCode, revision: evidenceRevision } = event;
   const revision = history.at(-1).revision;
   return { exitCode: 0, body: { candidate, command, exitCode, log, request, evidenceRevision, revision } };
@@ -237,7 +249,7 @@ function reviewCommand(dir, root, history, args) {
     if (candidate !== candidateId(root, history[0])) reject("candidate changed since review", 1);
     if (portable && head !== reviewHead(root)) reject("HEAD changed since review", 1);
     if (history[0].authors.some((author) => author.toLowerCase() === reviewer.toLowerCase())) reject("reviewer must differ from all authors", 1);
-    if (verdict === "approve" && blockersFor(history, candidate, false).length) {
+    if (verdict === "approve" && blockersFor(root, history, candidate, false).length) {
       reject("approval requires the candidate's behavior evidence, surface runs and verify first; run check", 1);
     }
     return review;
@@ -268,7 +280,7 @@ function main(argv) {
   if (args.length) reject("check takes only a task ID");
   const candidate = candidateId(root, history[0]);
   const head = history[0].profile ? reviewHead(root) : undefined;
-  const blockers = blockersFor(history, candidate, true, head);
+  const blockers = blockersFor(root, history, candidate, true, head);
   return {
     exitCode: blockers.length ? 1 : 0,
     body: {

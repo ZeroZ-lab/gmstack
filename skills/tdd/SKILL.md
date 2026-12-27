@@ -1,42 +1,30 @@
 ---
 name: tdd
-description: Implement a change test-first or add a regression test with red and green evidence. Skip conceptual questions about testing.
+description: Establish regression evidence for behavior changes. Use test-first development when requested or required by the project.
 ---
 
 # TDD
 
-Use TDD for behavior changes except disposable prototypes, generated code, pure config and docs. Read [good tests](references/good-tests.md) before writing or editing tests.
+Use project tests, public contracts and accepted compatibility requirements. For a test-first request, project rule or pilot `tdd` criterion, observe red before implementing. Otherwise choose the testing sequence that fits the change and preserve equivalent evidence.
 
 ## Seams
 
-List public seams (API, CLI, HTTP, UI) and what each catches and misses. Share up front or report if the user is away. Prioritize critical paths and tricky logic. Choose the narrowest seam exercising the real call path.
-
-Before writing assertions, separate what callers guarantee from what the implementation must check. Trace each expected result or rejection to the request, public contract or an established compatibility requirement. Probe unspecified behavior separately and report material gaps. Never change production code just to satisfy an invented expectation.
-
-For resource lifetime fixes, find an existing independent consumer that bypasses the main entry point, especially a custom extension in tests. Read its call site. Preserve the caller's usage in a regression test and replay it in the failing runtime.
-
-Try abandoning the adapter itself early with an ordinary input. A new wrapper can create its own cleanup obligation even when the underlying object needs none. Separate owned resources from caller responsibilities.
-
-If a reliable test is impractical, explain why and state the risk before editing. Retain the closest executable check, run it before and after, and explain any missing red evidence.
+Pick a test or executable probe that crosses the real boundary at risk. Derive expectations independently of the implementation. Separate intended changes from behavior that must stay compatible. See [good tests](references/good-tests.md) for examples.
 
 ## The loop
 
-One vertical slice at a time. Never batch tests ahead of code.
-
-1. **Red**. Test one named behavior through real code. Derive expectations independently from specs, literals or worked examples. For bugs reproduce the exact symptom. If committing, include the regression test before or with the fix.
-2. Run that test alone. Observe and quote the predicted mismatch before proceeding. Correct unrelated errors or faulty tests and retry. For existing behavior follow the procedure below.
-3. **Green**. Implement only enough to pass. Rerun that test, then related tests.
-4. Repeat. Defer optional refactoring to cleanup or review. Preserve behavior.
+1. **Red**. Demonstrate the original failure or missing behavior. A setup error is not a reproduction. For bugs keep the original command and observed symptom.
+2. **Green**. Run the same check on the change. Confirm the intended outcome, related paths and regressions. Use the project's test tools.
+3. Keep the test with the fix. If no reliable test is possible, keep the closest executable probe and explain the gap. Never claim evidence that was not obtained.
 
 ## Code written before its test
 
-Confirm green. Temporarily break the targeted implementation, rerun and quote the expected mismatch from the output. Restore exactly, confirm with `git diff` and rerun to green.
+For retrospective evidence, compare the same test against an isolated prior version or a controlled faulty example. For existing behavior use a characterization test with a discriminating negative control. Do not break the user's working copy. Retrospective evidence cannot satisfy a required test-first sequence.
 
 ## Rules
 
-Never fit tests to bugs. Weaken assertions only for a genuine behavior change and explain why. Deleting or skipping tests needs approval. Mock only external boundaries. Fix flakes by pinning time, seeding randomness and isolating files.
+Never weaken assertions to hide a failure. Explain changes to expectations against the approved contract. Deleting or skipping tests needs approval.
 
 ## Delivery
 
-Run the full suite on the final changes before delivery. Report command, exit, counts and every failure by name, even unrelated ones.
-Per new test or fallback check give `<name> · red: <command> → "<quoted failure>" · green: <command> → pass`.
+Record commands, failure evidence, passing results and remaining gaps by behavior. The delivery's final `verify` covers the full suite. For standalone testing, run the relevant project checks and disclose any unrun scope.

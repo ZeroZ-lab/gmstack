@@ -1,0 +1,293 @@
+{
+  "version": 1,
+  "aliases": {
+    "domain": ["domain", "internal/domain"],
+    "application": ["app", "application", "service_layer", "internal/app", "internal/application"],
+    "adapters": ["adapters", "infrastructure", "infra", "internal/adapters", "internal/infra"],
+    "delivery": ["entrypoints", "controllers", "http", "api"],
+    "outboundPorts": ["ports/outbound", "outbound_ports"],
+    "core": ["core", "internal/core"],
+    "pluginHost": ["plugin-host", "plugin_host"],
+    "plugins": ["plugins"]
+  },
+  "rules": [
+    {
+      "id": "domain-isolation",
+      "family": "ddd",
+      "type": "forbid",
+      "requires": [
+        "domain",
+        "adapters"
+      ],
+      "why": "Keep domain decisions independent of concrete infrastructure.",
+      "allow": "An adapter loads a domain object.",
+      "reject": "A domain helper reaches a database adapter."
+    },
+    {
+      "id": "bounded-context",
+      "family": "ddd",
+      "type": "facade",
+      "requires": [
+        "contextApi",
+        "contextInternal"
+      ],
+      "why": "Route external access to a context through its published API.",
+      "allow": "Another context calls the API.",
+      "reject": "A shared helper imports the private model."
+    },
+    {
+      "id": "aggregate-root",
+      "family": "ddd",
+      "type": "facade",
+      "requires": [
+        "aggregateRoot",
+        "aggregateParts"
+      ],
+      "why": "Keep aggregate internals behind the root.",
+      "allow": "A use case issues a command to the aggregate root.",
+      "reject": "An outside handler imports a private child entity."
+    },
+    {
+      "id": "domain-events",
+      "family": "ddd",
+      "type": "forbid",
+      "requires": [
+        "events",
+        "handlers"
+      ],
+      "why": "Keep event definitions independent of their consumers.",
+      "allow": "Handlers deserialize the event contract.",
+      "reject": "An event definition imports a handler."
+    },
+    {
+      "id": "repository",
+      "family": "ddd",
+      "type": "forbid",
+      "requires": [
+        "repositoryPort",
+        "repositoryImpl"
+      ],
+      "why": "Keep the repository abstraction independent of its implementation.",
+      "allow": "The persistence adapter implements the public port.",
+      "reject": "The port reaches a concrete store through a helper."
+    },
+    {
+      "id": "anti-corruption",
+      "family": "ddd",
+      "type": "facade",
+      "requires": [
+        "translator",
+        "externalModel"
+      ],
+      "why": "Confine a foreign data model to its translator.",
+      "allow": "The translator reads the vendor model.",
+      "reject": "A use case imports a vendor DTO directly."
+    },
+    {
+      "id": "aggregate-invariant",
+      "family": "ddd",
+      "type": "check",
+      "requires": [
+        "atomicRejection"
+      ],
+      "why": "An invalid operation must preserve the aggregate's prior state.",
+      "allow": "A valid transition changes state exactly once.",
+      "reject": "A rejected transition partially mutates state."
+    },
+    {
+      "id": "event-publication",
+      "family": "ddd",
+      "type": "check",
+      "requires": [
+        "eventPublication"
+      ],
+      "why": "Correlate a domain change with its expected event and payload.",
+      "allow": "Allocation records the correct event and quantity.",
+      "reject": "The state changes but its required event disappears."
+    },
+    {
+      "id": "unit-of-work",
+      "family": "ddd",
+      "type": "check",
+      "requires": [
+        "commitBoundary"
+      ],
+      "why": "Verify the project's transaction boundary.",
+      "allow": "All staged changes commit together.",
+      "reject": "A failed operation leaks a partial commit."
+    },
+    {
+      "id": "layers",
+      "family": "architecture",
+      "type": "forbid",
+      "requires": [
+        "domain",
+        "application"
+      ],
+      "why": "Keep the inner model independent of use cases.",
+      "allow": "An application service calls the domain.",
+      "reject": "The domain imports an application handler."
+    },
+    {
+      "id": "delivery-boundary",
+      "family": "architecture",
+      "type": "forbid",
+      "requires": [
+        "application",
+        "delivery"
+      ],
+      "why": "Keep use cases independent of transport entry points.",
+      "allow": "HTTP handling calls a use case.",
+      "reject": "The use case imports a request handler."
+    },
+    {
+      "id": "ports-adapters",
+      "family": "architecture",
+      "type": "forbid",
+      "requires": [
+        "outboundPorts",
+        "adapters"
+      ],
+      "why": "Port definitions must stay independent of concrete adapters.",
+      "allow": "An adapter implements a declared port.",
+      "reject": "A port imports its driver."
+    },
+    {
+      "id": "cqrs",
+      "family": "architecture",
+      "type": "forbid",
+      "requires": [
+        "queries",
+        "commands"
+      ],
+      "why": "Keep the selected read path independent of command execution.",
+      "allow": "A query reads a projection.",
+      "reject": "A query invokes a write handler through a helper."
+    },
+    {
+      "id": "plugin-boundary",
+      "family": "architecture",
+      "type": "forbid",
+      "requires": [
+        "pluginHost",
+        "plugins"
+      ],
+      "why": "Avoid coupling a plugin host to specific implementations.",
+      "allow": "An external composition root registers a plugin.",
+      "reject": "A host module reaches a concrete plugin."
+    },
+    {
+      "id": "public-entry",
+      "family": "architecture",
+      "type": "forbid",
+      "requires": [
+        "core",
+        "publicEntry"
+      ],
+      "why": "Keep the implementation independent of its public entry point.",
+      "allow": "The public entry constructs the core.",
+      "reject": "Core imports the public entry, even through a re-export."
+    },
+    {
+      "id": "facade",
+      "family": "pattern",
+      "type": "facade",
+      "requires": [
+        "facade",
+        "subsystem"
+      ],
+      "why": "Limit direct access to the chosen subsystem.",
+      "allow": "A consumer calls the facade.",
+      "reject": "An unrelated module imports the subsystem."
+    },
+    {
+      "id": "adapter",
+      "family": "pattern",
+      "type": "facade",
+      "requires": [
+        "adapter",
+        "adaptee"
+      ],
+      "why": "Only the adapter translates the incompatible API.",
+      "allow": "The adapter wraps the legacy API.",
+      "reject": "A caller reaches the legacy module around the adapter."
+    },
+    {
+      "id": "factory",
+      "family": "pattern",
+      "type": "check",
+      "requires": [
+        "productSelection"
+      ],
+      "why": "Respect the requested product type and initialization contract.",
+      "allow": "A custom product preserves the callback and options.",
+      "reject": "The factory always constructs the default product."
+    },
+    {
+      "id": "strategy",
+      "family": "pattern",
+      "type": "check",
+      "requires": [
+        "strategyInjection"
+      ],
+      "why": "Use the caller's selected strategy for the operation.",
+      "allow": "A substitute strategy controls the observable result.",
+      "reject": "Execution silently falls back to a hard-coded strategy."
+    },
+    {
+      "id": "decorator",
+      "family": "pattern",
+      "type": "check",
+      "requires": [
+        "wrapperComposition"
+      ],
+      "why": "Preserve the declared nesting order and the wrapped result.",
+      "allow": "Wrappers surround one delegate call in the expected order.",
+      "reject": "The chain drops a wrapper or calls the delegate twice."
+    },
+    {
+      "id": "observer",
+      "family": "pattern",
+      "type": "check",
+      "requires": [
+        "subscriptionDelivery"
+      ],
+      "why": "Respect subscription and cancellation semantics.",
+      "allow": "An active observer receives one change.",
+      "reject": "A detached observer still receives a change."
+    },
+    {
+      "id": "builder",
+      "family": "pattern",
+      "type": "check",
+      "requires": [
+        "independentProducts"
+      ],
+      "why": "Keep configured products independent where the contract promises it.",
+      "allow": "Two differently configured instances retain their own settings.",
+      "reject": "Changing one product changes a previously built product."
+    },
+    {
+      "id": "state",
+      "family": "pattern",
+      "type": "check",
+      "requires": [
+        "legalTransitions"
+      ],
+      "why": "Restrict state changes to the declared transition graph.",
+      "allow": "A valid action changes state.",
+      "reject": "An invalid action is accepted or corrupts the state."
+    },
+    {
+      "id": "idempotent-consumer",
+      "family": "architecture",
+      "type": "check",
+      "requires": [
+        "duplicateDelivery"
+      ],
+      "why": "Bound side effects under duplicate delivery.",
+      "allow": "Replaying one event preserves the first committed outcome.",
+      "reject": "A retry charges, allocates or emits twice."
+    }
+  ]
+}

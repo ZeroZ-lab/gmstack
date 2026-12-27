@@ -2,7 +2,7 @@
 
 Start with the changed rule, value or operation. Work forward from its producer and back from an observable result. At each wrapper check which callers inherit the rule, including extensions, background jobs and tools that can bypass the usual entry point.
 
-For JavaScript, TypeScript or Python, run the [read-only helper](../../gm/scripts/impact.mjs) at the Git root. Set `gm` to the path of this plugin's `gm` skill directory. Substitute real identifiers, an optional literal and one or more files.
+Use project dependency tools and actual callers as evidence. For JavaScript, TypeScript or Python, the optional [read-only helper](../../gm/scripts/impact.mjs) gives leads from the Git root. Set `gm` to the path of this plugin's `gm` skill directory. Substitute real identifiers, an optional literal and one or more files.
 
 ~~~sh
 node "$gm/scripts/impact.mjs" -s loadRecord,recordId -t 'record.loaded' src/store.ts

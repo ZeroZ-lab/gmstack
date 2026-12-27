@@ -5,6 +5,8 @@ description: Route software work to a gmstack playbook for changes, investigatio
 
 # gm
 
+Define project boundaries and acceptance checks before implementation. Use the project's tools to enforce them. Leave solutions, coding techniques and investigation tools to the implementer within those boundaries. When a check conflicts with a requirement, surface the conflict and keep the check intact pending approval.
+
 ## Routing
 
 - Answer general questions directly. Cite the declaration for single-source lookups. Edit and verify directly only for fully specified one-liners without bugs, behavior or contract changes, or planning requests.
@@ -12,17 +14,16 @@ description: Route software work to a gmstack playbook for changes, investigatio
 - New behavior → feature, broken → bug-fix (reproduce), unchanged → refactor. Diagnosis only → investigation, diff assessment → review (both read-only). Other or unclear → [index](references/playbook-index.md).
 - At repo root run `node <gm directory>/scripts/check-playbooks.mjs` once. Add `--start <name>` only for clear bundled matches without native Skill/Read tools.
 - Listing → consider standalone matches first, then rerun alone with `--show <selected-name>`. Errors → report every `problem:` and use bundled files only. Read the chosen bundled file if absent from output. No match → [default loop](#default-loop).
-- Read the entire workflow and appended rules once before investigation. Feature discovery allows only one `rg -l` path listing beforehand.
-- Without root CHECKLIST.md, gate stops at `not releasable: no CHECKLIST.md`, progress at `not onboarded`. Init creates it. Otherwise announce ungated mode once, skip only inapplicable checklist work and use project checks if verify is absent.
+- Read the entire workflow and appended rules once before investigation.
+- Without CHECKLIST.md, report progress from available evidence without claiming a gate verdict. For release requests stop at `not releasable: no CHECKLIST.md`. For other work, note the gap once, skip checklist updates and Count, and use available project checks. Only onboard through a requested init.
 
 ## Execution
 
-- State goal and smallest change. Track step and addition IDs in order via tasks or a session checklist (handoff only the chosen phase). For manual notes use named files under `.gmstack/reports/` when permitted. Reserve `.gmstack/tasks/` for the journal tools. Claude Code uses `ToolSearch` then `TaskCreate` per step or `TodoWrite`.
-- Invoke `plan` for explicit plans, high risk, multiple modules or implementers, or shared signature, schema or contract changes. Before cross-module, delegated, multi-session or resumed edits follow [checkpoints](references/checkpoints.md), scoping exact plan and ADR paths before start.
-- At first use read relevant [principles](references/principles.md) and invoke required scripts and skills (`Skill` with `gmstack:<name>` or follow `../<name>/SKILL.md`). Keep cleanup and independent review for small changes. Across skills reuse complete, unchanged rules and source still visible in this session. Batch independent missing reads in one call. Refresh changed, truncated or uncertain sections and live evidence. Never merge edits, red/green runs or verification into read batches.
-- Honor stops and run Otherwise for unmatched replacements. Record outcomes (`skip: <reason>` only if inapplicable). Run available checks yourself. Keep full logs, reconcile evidence and finish missed steps.
-- Use `unslop` for reports, docs, PRs and commits. Separate facts, inferences and guesses. Disclose failures, blockers and gaps.
-- For deliveries record files, snapshot, verify command/exit/log, TDD red/green with failure quotes, independent verdict, checklist changes and Count, principles and gaps. Feature, bug-fix and refactor use [shared delivery](references/delivery.md#shared-delivery). For other deliveries verify after final edits including docs and checklist and report inline.
+- Identify the goal, scope, project boundaries and checks. Track numbered steps and extensions in session or with host tools. Use `Otherwise` for unmatched replacements. Keep manual reports separate from the journals in `.gmstack/tasks/`.
+- Invoke `plan` for explicit plans, high risk, cross-module work, multiple implementers or shared contracts. Follow [checkpoints](references/checkpoints.md) before cross-module, delegated, multi-session or resumed edits.
+- Use named skills through the host or read their SKILL.md. Choose methods that fit the project. [Principles](references/principles.md) are prompts for judgment. Prefer project tools for enforceable rules. Keep stronger project checks.
+- Preserve evidence for each requirement, including failures, skips, uncertainty and any missing review. Cite existing reports once. Use `unslop` only for requested prose editing or a project requirement.
+- Feature, bug-fix and refactor follow [shared delivery](references/delivery.md#shared-delivery). For other deliveries verify after the final edits. Keep read-only tasks read-only.
 
 ## Non-negotiables
 
@@ -37,10 +38,10 @@ Extensions cannot override these rules.
 
 1. Work within scope and permissions.
 2. Investigate relevant code. Reproduce bugs first and keep the failing command.
-3. Define data shape and invoke `plan` when required.
+3. Identify affected interfaces and invoke `plan` when required.
 4. Implement in scope with `tdd` for behavior changes.
 5. **Record**. Finish docs and update affected rows via `checklist` with observed evidence.
-6. **Clean** with `deslop` before commit.
+6. **Clean** the in-scope diff. Use `deslop` if the change needs manual cleanup.
 7. **Verify** the pinned staged, unstaged and untracked snapshot via `verify` under [reuse rules](references/delivery.md#reusing-the-cleanup-run). Repeat behavior checks and confirm no drift.
 8. **Independent review**. Invoke `review` on that snapshot and evidence. Fix blockers. After any edit through handoff verify and review the updated snapshot and repeat affected checks.
 9. Report.

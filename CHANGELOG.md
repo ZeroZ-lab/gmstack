@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- Add a [reusable architecture rule library](skills/init/references/rule-library.md). Suggest rules from planned modules or a package, bind project tests, combine scoped rules and extend the catalog with team JSON. See [live checks across four languages](docs/evals/2026-12-27-architecture.md).
+
+- [Generate a project pipeline](skills/init/references/blueprint.md) from a new project brief or a read-only package inspection. Preview native dependency rules, additional domain tests and an optional GitHub workflow. Check adopted files for drift.
+- Add [cross-language replay](evals/blueprint/README.md) with five upstream projects and an isolated inventory example.
+
+- [Review all nine skills](docs/skill-audit.md). Keep project checks and independent review. Make cleanup and prose editing conditional, allow project-specific testing methods and make progress requests read-only by default.
+- Generated POSIX entries declare their tier and optional stages. [Check the report](skills/verify/references/verify-contract.md#check-a-report) from the CLI or through the feature and release pilots. Custom entry points keep their existing contracts.
+- All 96 workflow step numbers remain. Some step wording changed. Recheck quoted anchors in project extensions before updating.
+
+- Define project boundaries before scaffolding. Verify each new rule with allowed and forbidden examples.
+- [Generate a standalone verification pipeline](skills/verify/references/verify-contract.md#generate-a-posix-entry-point) from project commands. Require lint at all tiers and architecture checks at S and C. Keep the step summary in the log.
+- Make source reading tools optional while preserving project checks and review.
+- Feature step 5 keeps its number and changes wording. Extensions matching the former “one vertical slice” text should use the stable prefix `Implement with`. Run `node <gm directory>/scripts/check-playbooks.mjs` at the project root to check anchors before upgrading.
+
 ## 0.20.0
 
 - Add a [read-only impact helper](skills/plan/references/impact.md) for JavaScript, TypeScript and Python. Trace callers through wrappers and inspect inputs and data consumers outside the import graph.

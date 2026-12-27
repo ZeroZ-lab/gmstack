@@ -16,16 +16,27 @@ Managed by gmstack: progress and evidence live in CHECKLIST.md.
 - Run: <command>
 - Verify (full check): <command>
 
-Run the full verify after every change.
+Use focused checks during development. Run the full verify on the final delivery and at any earlier checkpoints required by this project.
 
 ## Layout
-<directories, what each module owns, allowed dependency direction>
+<modules, responsibilities, public entry points and allowed dependency direction>
+
+## Project boundaries
+<Link to the authoritative architecture decisions and configs. For each agreed rule fill in one row.>
+
+<For generated checks, link the reviewed brief, any team catalog, .gmstack/architecture.json and the drift check. Record the rule ID, decision, owner and test location. For shared diagnostics follow enforcedBy.>
+
+| Scope | Allowed example | Forbidden example | Rule and config or review owner | Verify step | Approved exceptions |
+|---|---|---|---|---|---|
+| <paths> | <dependency> | <dependency> | <tool and rule or owner> | <step> | <scope and approval or none> |
+
+Choose implementation and investigation methods within these boundaries. Raise conflicts before changing a rule.
 
 ## Conventions
-Naming: <...>. Errors: one unified handling path. Logging: structured, never log secrets or personal data. Times in UTC. Text in UTF-8.
+<Project-specific conventions and links to formatter, lint and type configs.> Never log secrets or personal data.
 
 ## Rules for agents
-- State a plan before changing code. Change only files in the task's scope; say so before going beyond it.
+- Stay within the approved scope. Surface material changes to project boundaries before proceeding.
 - These need explicit human approval first:
   - changing verification config, the verify entry point, CI, or CODEOWNERS; deleting or skipping tests; adding ignores
   - git push, force push, rewriting history, changing branch protection

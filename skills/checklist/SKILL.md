@@ -17,13 +17,14 @@ Complete v1.2 files use the same IDs. Before upgrading to v1.3 retain evidence, 
 
 - PASS requires a valid date (YYYY-MM-DD) or commit (7–40 hex digits), plus `command · exit=0 · log`, CI URL, path:line or `PR #123`. Reuse runs only for criteria they prove.
 - Templates and written rules earn IN PROGRESS. Process PASS needs enforcement or a recorded instance. CI-02 requires CI to run verify, AGT-03 an automatic trigger. A manual run alone proves neither. QA-01 requires business assertions.
+- ARC-02 records the agreed dependency direction. For ARC-04 cite the enforced rules and current architecture check. For QA-09 show that an allowed example passes and a forbidden example fails for the intended reason. Recheck when rules or coverage change. General lint alone does not establish either result.
 - Failures stay FAIL. Unrun checks are NOT STARTED or BLOCKED. Only users approve tier reductions and N/A. Record reason and approver. For N/A use `N/A — <reason> — confirmed by <name> on <date>` in Evidence.
 
 ## Operations
 
 ### Update
 
-Read the row and catalog entry. Inspect or run the artifact this session. Set the supported status, evidence and Last updated.
+For an authorized update, inspect the affected artifacts and catalog entries. Change only supported statuses, evidence and Last updated. For a status question, leave the file untouched.
 
 ### Recheck
 
@@ -31,8 +32,8 @@ Before trusting PASS, inspect its source and approval. Compare covered inputs, t
 
 ### Count
 
-After edits run `node <checklist directory>/scripts/count.mjs CHECKLIST.md` alone in the foreground. Read its exit code before other checks. Fix format errors (exit 1) and rerun. Exit 0 confirms only format and coverage. Use its counts, FAIL/BLOCKED rows, gate status and verdict. Never count manually. Report changed IDs, old → new status, evidence and pending N/A.
+Use `node <checklist directory>/scripts/count.mjs CHECKLIST.md` after edits or when counts are requested. Let the script check coverage, evidence syntax, counts and blocking rows. Exit 1 means invalid input. Fix authorized errors and rerun. Exit 0 does not prove correctness or release readiness. Report relevant changes and pending approvals.
 
 ### Audit
 
-Confirm tier and tags against the project. Recheck every PASS, then Count. Explain each FAIL and BLOCKED row, list gates below PASS and report release status. Invalid format, missing applicable IDs or any blocking gate without PASS mean **not releasable**. Recommend three next items, blocking gates first, then lower tiers.
+Confirm tier and tags against the project. Recheck every PASS, then Count. Explain each FAIL and BLOCKED row, list gates below PASS and report release status. Invalid format, missing applicable IDs or any blocking gate without PASS mean **not releasable**. Prioritize the blockers that change the release decision.

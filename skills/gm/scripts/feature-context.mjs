@@ -11,9 +11,9 @@ const guide = read("tdd/references/good-tests.md").replace(/^```ts\n\/\/ BAD[^`]
 const sourcePath = new URL("source.mjs", import.meta.url).pathname;
 const source = [
   "# Feature source read command",
-  "Before direct source reads, run this command from the project root. Replace the example symbols and files with real values from the project.",
+  "Optional bounded read from the project root. Replace the example symbols and files with real values from the project.",
   `node ${sourcePath} -s symbol1,symbol2 -C 2 path/to/file.mjs path/to/other.mjs:10-30`,
-  "Use the output as the source context for steps 3-5. A nonzero exit means the context is incomplete. Narrow the request or report the omission before proceeding. Direct cat, head, tail and broad source dumps do not replace this check.",
+  "A nonzero exit means the context is incomplete. Check missing definitions, callers and tests with any suitable source tool.",
 ].join("\n");
 if (process.argv.length === 2) {
   console.log([source, plan, tdd, guide].join("\n\n"));

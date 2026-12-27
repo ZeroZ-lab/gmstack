@@ -1,0 +1,30 @@
+{
+  "stack": "go",
+  "kind": "custom",
+  "tier": "S",
+  "policies": [
+    {
+      "id": "stock-api",
+      "type": "facade",
+      "via": "inventory/api",
+      "internal": "inventory/model",
+      "owner": "inventory",
+      "why": "Other contexts reserve stock through the inventory API."
+    },
+    {
+      "id": "no-order-dependency",
+      "type": "forbid",
+      "from": "inventory/model",
+      "to": "orders",
+      "owner": "inventory",
+      "why": "Inventory decisions must be independent of order orchestration."
+    },
+    {
+      "id": "reserve-atomically",
+      "type": "check",
+      "owner": "inventory",
+      "why": "Reject an overdraw without changing the available quantity.",
+      "command": ["go", "test", "-count=1", "./contracts"]
+    }
+  ]
+}

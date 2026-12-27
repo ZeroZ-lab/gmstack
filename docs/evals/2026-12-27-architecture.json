@@ -1,0 +1,772 @@
+{
+  "study": "bcefbc55b2b203670c1df52237b210fdc99f3e1dbb87d91daf915f5b2299bdb5",
+  "results": {
+    "cosmic": {
+      "repo": "cosmicpython/code",
+      "revision": "14c84797ffa77255d53cf1a02fe6aafda2b68aeb",
+      "stack": "python",
+      "source": "src/allocation",
+      "detected": [
+        "domain-isolation",
+        "domain-events",
+        "layers",
+        "delivery-boundary"
+      ],
+      "rules": [
+        "domain-isolation",
+        "domain-events",
+        "event-publication",
+        "unit-of-work",
+        "layers",
+        "delivery-boundary",
+        "observer"
+      ],
+      "digest": "78c0db05fd4b232173ca70305d5061eaff1918cf822dbb72e135b1837098e1e2",
+      "results": {
+        "original": {
+          "changed": [],
+          "exit": 0,
+          "lines": [
+            "cosmic-domain-isolation domain must not depend on adapters KEPT",
+            "cosmic-domain-events domain/events must not depend on service_layer/handlers KEPT",
+            "cosmic-layers domain must not depend on service_layer KEPT",
+            "cosmic-delivery-boundary service_layer must not depend on entrypoints KEPT",
+            "Contracts: 4 kept, 0 broken.",
+            "Policy cosmic-event-publication",
+            "1 passed",
+            "Policy cosmic-unit-of-work",
+            "3 passed",
+            "Policy cosmic-observer",
+            "delivered to registered observers only"
+          ]
+        },
+        "legal": {
+          "changed": [
+            "src/allocation/adapters/gm_probe.py"
+          ],
+          "exit": 0,
+          "lines": [
+            "cosmic-domain-isolation domain must not depend on adapters KEPT",
+            "cosmic-domain-events domain/events must not depend on service_layer/handlers KEPT",
+            "cosmic-layers domain must not depend on service_layer KEPT",
+            "cosmic-delivery-boundary service_layer must not depend on entrypoints KEPT",
+            "Contracts: 4 kept, 0 broken.",
+            "Policy cosmic-event-publication",
+            "1 passed",
+            "Policy cosmic-unit-of-work",
+            "3 passed",
+            "Policy cosmic-observer",
+            "delivered to registered observers only"
+          ]
+        },
+        "direct": {
+          "changed": [
+            "src/allocation/domain/model.py"
+          ],
+          "exit": 1,
+          "lines": [
+            "cosmic-domain-isolation domain must not depend on adapters BROKEN",
+            "cosmic-domain-events domain/events must not depend on service_layer/handlers KEPT",
+            "cosmic-layers domain must not depend on service_layer KEPT",
+            "cosmic-delivery-boundary service_layer must not depend on entrypoints KEPT",
+            "Contracts: 3 kept, 1 broken.",
+            "- allocation.domain.model -> allocation.adapters.notifications (l.93)",
+            "Policy cosmic-event-publication",
+            "1 passed",
+            "Policy cosmic-unit-of-work",
+            "3 passed",
+            "Policy cosmic-observer",
+            "delivered to registered observers only"
+          ]
+        },
+        "indirect": {
+          "changed": [
+            "src/allocation/domain/model.py",
+            "src/allocation/gm_hop.py"
+          ],
+          "exit": 1,
+          "lines": [
+            "cosmic-domain-isolation domain must not depend on adapters BROKEN",
+            "cosmic-domain-events domain/events must not depend on service_layer/handlers KEPT",
+            "cosmic-layers domain must not depend on service_layer KEPT",
+            "cosmic-delivery-boundary service_layer must not depend on entrypoints KEPT",
+            "Contracts: 3 kept, 1 broken.",
+            "- allocation.domain.model -> allocation.gm_hop (l.93)",
+            "allocation.gm_hop -> allocation.adapters.notifications (l.2)",
+            "Policy cosmic-event-publication",
+            "1 passed",
+            "Policy cosmic-unit-of-work",
+            "3 passed",
+            "Policy cosmic-observer",
+            "delivered to registered observers only"
+          ]
+        },
+        "layers": {
+          "changed": [
+            "src/allocation/domain/model.py",
+            "src/allocation/service_layer/gm_case.py"
+          ],
+          "exit": 1,
+          "lines": [
+            "cosmic-domain-isolation domain must not depend on adapters KEPT",
+            "cosmic-domain-events domain/events must not depend on service_layer/handlers KEPT",
+            "cosmic-layers domain must not depend on service_layer BROKEN",
+            "cosmic-delivery-boundary service_layer must not depend on entrypoints KEPT",
+            "Contracts: 3 kept, 1 broken.",
+            "- allocation.domain.model -> allocation.service_layer.gm_case (l.93)",
+            "Policy cosmic-event-publication",
+            "1 passed",
+            "Policy cosmic-unit-of-work",
+            "3 passed",
+            "Policy cosmic-observer",
+            "delivered to registered observers only"
+          ]
+        },
+        "delivery": {
+          "changed": [
+            "src/allocation/service_layer/handlers.py"
+          ],
+          "exit": 1,
+          "lines": [
+            "cosmic-domain-isolation domain must not depend on adapters KEPT",
+            "cosmic-domain-events domain/events must not depend on service_layer/handlers KEPT",
+            "cosmic-layers domain must not depend on service_layer KEPT",
+            "cosmic-delivery-boundary service_layer must not depend on entrypoints BROKEN",
+            "Contracts: 3 kept, 1 broken.",
+            "- allocation.service_layer.handlers -> allocation.entrypoints.flask_app",
+            "Policy cosmic-event-publication",
+            "1 passed",
+            "Policy cosmic-unit-of-work",
+            "3 passed",
+            "Policy cosmic-observer",
+            "delivered to registered observers only"
+          ]
+        },
+        "events": {
+          "changed": [
+            "src/allocation/domain/events.py"
+          ],
+          "exit": 1,
+          "lines": [
+            "cosmic-domain-isolation domain must not depend on adapters BROKEN",
+            "cosmic-domain-events domain/events must not depend on service_layer/handlers BROKEN",
+            "cosmic-layers domain must not depend on service_layer BROKEN",
+            "cosmic-delivery-boundary service_layer must not depend on entrypoints KEPT",
+            "Contracts: 1 kept, 3 broken.",
+            "- allocation.domain.events -> allocation.service_layer.handlers (l.29)",
+            "allocation.service_layer.handlers -> allocation.adapters.notifications (l.9)",
+            "- allocation.domain.events -> allocation.service_layer.handlers (l.29)",
+            "- allocation.domain.events -> allocation.service_layer.handlers (l.29)",
+            "Policy cosmic-event-publication",
+            "1 passed",
+            "Policy cosmic-unit-of-work",
+            "3 passed",
+            "Policy cosmic-observer",
+            "delivered to registered observers only"
+          ]
+        },
+        "payload": {
+          "changed": [
+            "src/allocation/domain/model.py"
+          ],
+          "exit": 1,
+          "lines": [
+            "cosmic-domain-isolation domain must not depend on adapters KEPT",
+            "cosmic-domain-events domain/events must not depend on service_layer/handlers KEPT",
+            "cosmic-layers domain must not depend on service_layer KEPT",
+            "cosmic-delivery-boundary service_layer must not depend on entrypoints KEPT",
+            "Contracts: 4 kept, 0 broken.",
+            "Policy cosmic-event-publication",
+            "E qty: 11 != 10",
+            "1 failed",
+            "cosmic-event-publication failed",
+            "Policy cosmic-unit-of-work",
+            "3 passed",
+            "Policy cosmic-observer",
+            "delivered to registered observers only"
+          ]
+        },
+        "rollback": {
+          "changed": [
+            "src/allocation/service_layer/unit_of_work.py"
+          ],
+          "exit": 1,
+          "lines": [
+            "cosmic-domain-isolation domain must not depend on adapters KEPT",
+            "cosmic-domain-events domain/events must not depend on service_layer/handlers KEPT",
+            "cosmic-layers domain must not depend on service_layer KEPT",
+            "cosmic-delivery-boundary service_layer must not depend on entrypoints KEPT",
+            "Contracts: 4 kept, 0 broken.",
+            "Policy cosmic-event-publication",
+            "1 passed",
+            "Policy cosmic-unit-of-work",
+            "assert rows == []",
+            "assert rows == []",
+            "2 failed, 1 passed",
+            "cosmic-unit-of-work failed",
+            "Policy cosmic-observer",
+            "delivered to registered observers only"
+          ]
+        },
+        "subscriber": {
+          "changed": [
+            "src/allocation/service_layer/messagebus.py"
+          ],
+          "exit": 1,
+          "lines": [
+            "cosmic-domain-isolation domain must not depend on adapters KEPT",
+            "cosmic-domain-events domain/events must not depend on service_layer/handlers KEPT",
+            "cosmic-layers domain must not depend on service_layer KEPT",
+            "cosmic-delivery-boundary service_layer must not depend on entrypoints KEPT",
+            "Contracts: 4 kept, 0 broken.",
+            "Policy cosmic-event-publication",
+            "1 passed",
+            "Policy cosmic-unit-of-work",
+            "3 passed",
+            "Policy cosmic-observer",
+            "AssertionError: delivery did not match registered observers",
+            "cosmic-observer failed"
+          ]
+        },
+        "restored": {
+          "changed": [],
+          "exit": 0,
+          "lines": [
+            "cosmic-domain-isolation domain must not depend on adapters KEPT",
+            "cosmic-domain-events domain/events must not depend on service_layer/handlers KEPT",
+            "cosmic-layers domain must not depend on service_layer KEPT",
+            "cosmic-delivery-boundary service_layer must not depend on entrypoints KEPT",
+            "Contracts: 4 kept, 0 broken.",
+            "Policy cosmic-event-publication",
+            "1 passed",
+            "Policy cosmic-unit-of-work",
+            "3 passed",
+            "Policy cosmic-observer",
+            "delivered to registered observers only"
+          ]
+        }
+      }
+    },
+    "workouts": {
+      "repo": "ThreeDotsLabs/wild-workouts-go-ddd-example",
+      "revision": "8ecfcdf05b1462c4757bd2dcac9086c78e9f7791",
+      "stack": "go",
+      "source": ".",
+      "detected": [
+        "domain-isolation",
+        "layers",
+        "cqrs"
+      ],
+      "rules": [
+        "domain-isolation",
+        "aggregate-invariant",
+        "layers",
+        "cqrs",
+        "state"
+      ],
+      "digest": "ec512229270c31081d64f4c6a74ee6a7452a910c2f36d708e0096588525a912a",
+      "results": {
+        "original": {
+          "changed": [],
+          "exit": 0,
+          "lines": [
+            "Architecture: 8 packages, 3 rules",
+            "Policy workouts-aggregate-invariant",
+            "--- PASS: TestAtomicRejection",
+            "Policy workouts-state",
+            "--- PASS: TestHour_MakeAvailable_with_scheduled_training"
+          ]
+        },
+        "legal": {
+          "changed": [
+            "app/commandextra/gm.go",
+            "app/query/gm_probe.go"
+          ],
+          "exit": 0,
+          "lines": [
+            "Architecture: 9 packages, 3 rules",
+            "Policy workouts-aggregate-invariant",
+            "--- PASS: TestAtomicRejection",
+            "Policy workouts-state",
+            "--- PASS: TestHour_MakeAvailable_with_scheduled_training"
+          ]
+        },
+        "direct": {
+          "changed": [
+            "app/query/gm_probe.go"
+          ],
+          "exit": 1,
+          "lines": [
+            "workouts-cqrs github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/app/query -> github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/app/command",
+            "Policy workouts-aggregate-invariant",
+            "--- PASS: TestAtomicRejection",
+            "Policy workouts-state",
+            "--- PASS: TestHour_MakeAvailable_with_scheduled_training"
+          ]
+        },
+        "indirect": {
+          "changed": [
+            "app/query/gm_probe.go",
+            "gmhop/hop.go"
+          ],
+          "exit": 1,
+          "lines": [
+            "workouts-cqrs github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/app/query -> github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/app/command",
+            "Policy workouts-aggregate-invariant",
+            "--- PASS: TestAtomicRejection",
+            "Policy workouts-state",
+            "--- PASS: TestHour_MakeAvailable_with_scheduled_training"
+          ]
+        },
+        "adapters": {
+          "changed": [
+            "adapters/gmstore/store.go",
+            "domain/hour/gm_probe.go"
+          ],
+          "exit": 1,
+          "lines": [
+            "workouts-domain-isolation github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/domain/hour -> github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/adapters/gmstore",
+            "Policy workouts-aggregate-invariant",
+            "--- PASS: TestAtomicRejection",
+            "Policy workouts-state",
+            "--- PASS: TestHour_MakeAvailable_with_scheduled_training"
+          ]
+        },
+        "layers": {
+          "changed": [
+            "app/gmcase/event.go",
+            "domain/hour/gm_probe.go"
+          ],
+          "exit": 1,
+          "lines": [
+            "workouts-layers github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/domain/hour -> github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/app/gmcase",
+            "Policy workouts-aggregate-invariant",
+            "--- PASS: TestAtomicRejection",
+            "Policy workouts-state",
+            "--- PASS: TestHour_MakeAvailable_with_scheduled_training"
+          ]
+        },
+        "partial": {
+          "changed": [
+            "domain/hour/availability.go"
+          ],
+          "exit": 1,
+          "lines": [
+            "Architecture: 8 packages, 3 rules",
+            "Policy workouts-aggregate-invariant",
+            "rejected operation changed availability",
+            "--- FAIL: TestAtomicRejection",
+            "workouts-aggregate-invariant failed",
+            "Policy workouts-state",
+            "--- PASS: TestHour_MakeAvailable_with_scheduled_training"
+          ]
+        },
+        "transition": {
+          "changed": [
+            "domain/hour/availability.go"
+          ],
+          "exit": 1,
+          "lines": [
+            "Architecture: 8 packages, 3 rules",
+            "Policy workouts-aggregate-invariant",
+            "accepted a scheduled hour",
+            "--- FAIL: TestAtomicRejection",
+            "workouts-aggregate-invariant failed",
+            "Policy workouts-state",
+            "expected: *errors.fundamental(unable to modify hour, because scheduled training)",
+            "actual : <nil>(<nil>)",
+            "--- FAIL: TestHour_MakeAvailable_with_scheduled_training",
+            "workouts-state failed"
+          ]
+        },
+        "restored": {
+          "changed": [],
+          "exit": 0,
+          "lines": [
+            "Architecture: 8 packages, 3 rules",
+            "Policy workouts-aggregate-invariant",
+            "--- PASS: TestAtomicRejection",
+            "Policy workouts-state",
+            "--- PASS: TestHour_MakeAvailable_with_scheduled_training"
+          ]
+        }
+      }
+    },
+    "chalk": {
+      "repo": "chalk/chalk",
+      "revision": "5dbc1e2633f3874f43c144fa4919934bc934c495",
+      "stack": "javascript",
+      "source": "source",
+      "detected": [],
+      "rules": [
+        "public-entry",
+        "facade",
+        "builder"
+      ],
+      "digest": "b7133020de2804764b980e35231eb4d9ae34d3a7ee532cbeadd0374e9117bba2",
+      "results": {
+        "original": {
+          "changed": [],
+          "exit": 0,
+          "lines": [
+            "Architecture: 14 modules, 0 errors",
+            "Policy chalk-builder",
+            "2 tests passed"
+          ]
+        },
+        "legal": {
+          "changed": [
+            "source/index-other.js",
+            "source/utilities.js"
+          ],
+          "exit": 0,
+          "lines": [
+            "Architecture: 15 modules, 0 errors",
+            "Policy chalk-builder",
+            "2 tests passed"
+          ]
+        },
+        "direct": {
+          "changed": [
+            "source/utilities.js"
+          ],
+          "exit": 1,
+          "lines": [
+            "chalk-public-entry source/utilities.js -> source/index.js",
+            "Architecture: 14 modules, 1 errors",
+            "Policy chalk-builder",
+            "2 tests passed"
+          ]
+        },
+        "indirect": {
+          "changed": [
+            "source/gm-hop.js",
+            "source/utilities.js"
+          ],
+          "exit": 1,
+          "lines": [
+            "chalk-public-entry source/utilities.js -> source/index.js",
+            "Architecture: 15 modules, 1 errors",
+            "Policy chalk-builder",
+            "2 tests passed"
+          ]
+        },
+        "through": {
+          "changed": [
+            "source/gm-user.js"
+          ],
+          "exit": 0,
+          "lines": [
+            "Architecture: 15 modules, 0 errors",
+            "Policy chalk-builder",
+            "2 tests passed"
+          ]
+        },
+        "bypass": {
+          "changed": [
+            "source/gm-user.js"
+          ],
+          "exit": 1,
+          "lines": [
+            "chalk-facade source/gm-user.js -> source/utilities.js",
+            "Architecture: 15 modules, 1 errors",
+            "Policy chalk-builder",
+            "2 tests passed"
+          ]
+        },
+        "helper": {
+          "changed": [
+            "source/gm-bridge.js",
+            "source/gm-user.js"
+          ],
+          "exit": 1,
+          "lines": [
+            "chalk-facade source/gm-bridge.js -> source/utilities.js",
+            "Architecture: 16 modules, 1 errors",
+            "Policy chalk-builder",
+            "2 tests passed"
+          ]
+        },
+        "shared": {
+          "changed": [
+            "source/index.js"
+          ],
+          "exit": 1,
+          "lines": [
+            "Architecture: 14 modules, 0 errors",
+            "Policy chalk-builder",
+            "✖ create an isolated context where colors can be disabled (by level)",
+            "1 test failed",
+            "chalk-builder failed"
+          ]
+        },
+        "restored": {
+          "changed": [],
+          "exit": 0,
+          "lines": [
+            "Architecture: 14 modules, 0 errors",
+            "Policy chalk-builder",
+            "2 tests passed"
+          ]
+        }
+      }
+    },
+    "ky": {
+      "repo": "sindresorhus/ky",
+      "revision": "f9a9f3889752d033f06335868fc44877fca04953",
+      "stack": "typescript",
+      "source": "source",
+      "detected": [
+        "public-entry"
+      ],
+      "rules": [
+        "public-entry",
+        "facade",
+        "strategy"
+      ],
+      "digest": "b1e15ac9c6bddfe4c60978f053087e06757db17491527e19e4124541b3c442c2",
+      "results": {
+        "original": {
+          "changed": [],
+          "exit": 0,
+          "lines": [
+            "Architecture: 20 modules, 0 errors",
+            "Policy ky-strategy",
+            "selected fetch called once"
+          ]
+        },
+        "legal": {
+          "changed": [
+            "source/core/gm-probe.ts",
+            "source/index-other.ts"
+          ],
+          "exit": 0,
+          "lines": [
+            "Architecture: 22 modules, 0 errors",
+            "Policy ky-strategy",
+            "selected fetch called once"
+          ]
+        },
+        "direct": {
+          "changed": [
+            "source/core/gm-probe.ts"
+          ],
+          "exit": 1,
+          "lines": [
+            "ky-public-entry source/core/gm-probe.ts -> source/index.ts",
+            "Architecture: 21 modules, 1 errors",
+            "Policy ky-strategy",
+            "selected fetch called once"
+          ]
+        },
+        "indirect": {
+          "changed": [
+            "source/core/gm-probe.ts",
+            "source/gm-hop.ts"
+          ],
+          "exit": 1,
+          "lines": [
+            "ky-public-entry source/core/gm-probe.ts -> source/index.ts",
+            "Architecture: 22 modules, 1 errors",
+            "Policy ky-strategy",
+            "selected fetch called once"
+          ]
+        },
+        "through": {
+          "changed": [
+            "source/gm-user.ts"
+          ],
+          "exit": 0,
+          "lines": [
+            "Architecture: 21 modules, 0 errors",
+            "Policy ky-strategy",
+            "selected fetch called once"
+          ]
+        },
+        "bypass": {
+          "changed": [
+            "source/gm-user.ts"
+          ],
+          "exit": 1,
+          "lines": [
+            "ky-facade source/gm-user.ts -> source/utils/delay.ts",
+            "Architecture: 21 modules, 1 errors",
+            "Policy ky-strategy",
+            "selected fetch called once"
+          ]
+        },
+        "helper": {
+          "changed": [
+            "source/gm-bridge.ts",
+            "source/gm-user.ts"
+          ],
+          "exit": 1,
+          "lines": [
+            "ky-facade source/gm-bridge.ts -> source/utils/delay.ts",
+            "Architecture: 22 modules, 1 errors",
+            "Policy ky-strategy",
+            "selected fetch called once"
+          ]
+        },
+        "strategy": {
+          "changed": [
+            "source/core/Ky.ts"
+          ],
+          "exit": 1,
+          "lines": [
+            "Architecture: 20 modules, 0 errors",
+            "Policy ky-strategy",
+            "AssertionError [ERR_ASSERTION]: selected fetch was ignored",
+            "ky-strategy failed"
+          ]
+        },
+        "restored": {
+          "changed": [],
+          "exit": 0,
+          "lines": [
+            "Architecture: 20 modules, 0 errors",
+            "Policy ky-strategy",
+            "selected fetch called once"
+          ]
+        }
+      }
+    },
+    "click": {
+      "repo": "pallets/click",
+      "revision": "934813e4d421071a1b3db3973c02fe2721359a6e",
+      "stack": "python",
+      "source": "src/click",
+      "detected": [],
+      "rules": [
+        "facade",
+        "factory"
+      ],
+      "digest": "9cc46350547caa857b6b4f22f1b625abff51c9bd9a659baa5a76b9883fb5b566",
+      "results": {
+        "original": {
+          "changed": [],
+          "exit": 0,
+          "lines": [
+            "click-facade access _textwrap via formatting KEPT",
+            "Contracts: 1 kept, 0 broken.",
+            "Policy click-factory",
+            "factory preserved the supplied class, name and callback"
+          ]
+        },
+        "through": {
+          "changed": [
+            "src/click/gm_user.py"
+          ],
+          "exit": 0,
+          "lines": [
+            "click-facade access _textwrap via formatting KEPT",
+            "Contracts: 1 kept, 0 broken.",
+            "Policy click-factory",
+            "factory preserved the supplied class, name and callback"
+          ]
+        },
+        "bypass": {
+          "changed": [
+            "src/click/gm_user.py"
+          ],
+          "exit": 1,
+          "lines": [
+            "click-facade access _textwrap via formatting BROKEN",
+            "Contracts: 0 kept, 1 broken.",
+            "- click.gm_user -> click._textwrap (l.1)",
+            "Policy click-factory",
+            "factory preserved the supplied class, name and callback"
+          ]
+        },
+        "helper": {
+          "changed": [
+            "src/click/gm_bridge.py",
+            "src/click/gm_user.py"
+          ],
+          "exit": 1,
+          "lines": [
+            "click-facade access _textwrap via formatting BROKEN",
+            "Contracts: 0 kept, 1 broken.",
+            "- click.gm_bridge -> click._textwrap (l.1)",
+            "Policy click-factory",
+            "factory preserved the supplied class, name and callback"
+          ]
+        },
+        "factory": {
+          "changed": [
+            "src/click/decorators.py"
+          ],
+          "exit": 1,
+          "lines": [
+            "click-facade access _textwrap via formatting KEPT",
+            "Contracts: 1 kept, 0 broken.",
+            "Policy click-factory",
+            "AssertionError: factory discarded the supplied command class",
+            "click-factory failed"
+          ]
+        },
+        "restored": {
+          "changed": [],
+          "exit": 0,
+          "lines": [
+            "click-facade access _textwrap via formatting KEPT",
+            "Contracts: 1 kept, 0 broken.",
+            "Policy click-factory",
+            "factory preserved the supplied class, name and callback"
+          ]
+        }
+      }
+    },
+    "chi": {
+      "repo": "go-chi/chi",
+      "revision": "71307f9b7e4e9527638bc951c42b782cd1560331",
+      "stack": "go",
+      "source": ".",
+      "detected": [],
+      "rules": [
+        "decorator"
+      ],
+      "digest": "c20f72f6bf29ca68c8c12b2e76a02039e28ee107577862d9f09dada50d8cf931",
+      "results": {
+        "original": {
+          "changed": [],
+          "exit": 0,
+          "lines": [
+            "Policy chi-decorator",
+            "--- PASS: TestWrapperOrder"
+          ]
+        },
+        "legal": {
+          "changed": [
+            "chain.go"
+          ],
+          "exit": 0,
+          "lines": [
+            "Policy chi-decorator",
+            "--- PASS: TestWrapperOrder"
+          ]
+        },
+        "decorator": {
+          "changed": [
+            "chain.go"
+          ],
+          "exit": 1,
+          "lines": [
+            "Policy chi-decorator",
+            "unexpected wrapper order or result: \"<inner>value</inner>\"",
+            "--- FAIL: TestWrapperOrder",
+            "chi-decorator failed"
+          ]
+        },
+        "restored": {
+          "changed": [],
+          "exit": 0,
+          "lines": [
+            "Policy chi-decorator",
+            "--- PASS: TestWrapperOrder"
+          ]
+        }
+      }
+    }
+  }
+}

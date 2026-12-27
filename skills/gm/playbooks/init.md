@@ -5,11 +5,11 @@
 **Start**: before step 1, create the task list and follow [gm execution](../SKILL.md#execution) for named skills and evidence.
 
 1. Restate the goal: project name, what it is for, new or onboard.
-2. Run the `init` skill's Step 0 (mode) and Step 1 (collect). Ask all questions in one batch.
+2. Run the `init` skill's Step 0 (mode) and Step 1 (collect). Before creating files, define module ownership, allowed and forbidden dependencies and how this project will enforce them. For supported stacks, run [blueprint.mjs --suggest](../../init/references/rule-library.md) on the planned layout or existing package. Select applicable rules and [preview their enforcement](../../init/references/blueprint.md). Group unresolved material design questions for the user.
 3. Run the `init` skill's Step 2 (skeleton). In onboard mode, list existing files that were left untouched.
 4. Run the `init` skill's Step 3 (CHECKLIST.md).
-5. Run the `verify` skill. Record the real result; do not retry by loosening anything.
+5. Run the `verify` skill. Record the real result; do not retry by loosening anything. For each new automated boundary rule, prove an allowed example passes and a forbidden one fails in `arch` for the expected reason in isolation. Verify the clean project and keep both results.
 6. Update CHECKLIST.md from the verify result via the `checklist` skill.
 7. Independent review: spawn a fresh subagent with the goal and the repo path. Ask it to check that (a) no CHECKLIST row is PASS without evidence in the required format, (b) no template file is marked PASS, (c) every enabled item matches the tier and tags, (d) `.gitignore` covers `.env`, `.gmstack/tasks/`, `.gmstack/trail/` and `.gmstack/reports/`, (e) nothing contains a real secret. Fix what it finds.
-8. Run gitleaks. Ask the user before the initial commit. Never push.
+8. Run the approved secret scanner (default gitleaks) or cite its current result. Ask the user before the initial commit. Never push.
 9. Report per the `init` skill's Step 4 list.

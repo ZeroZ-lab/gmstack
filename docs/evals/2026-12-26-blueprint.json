@@ -1,0 +1,788 @@
+{
+  "chalk": {
+    "repo": "chalk/chalk",
+    "revision": "5dbc1e2633f3874f43c144fa4919934bc934c495",
+    "study": "9e91e162f296096bf57747e5a6884b808070bbce39ee7b243f33868836e323b3",
+    "project": {
+      "tier": "S",
+      "stack": "javascript",
+      "kind": "library",
+      "source": "source"
+    },
+    "rules": [
+      {
+        "from": "utilities.js",
+        "to": "index.js"
+      },
+      {
+        "from": "index.js",
+        "to": "utilities.js",
+        "id": "public-entry",
+        "type": "facade"
+      }
+    ],
+    "commands": {
+      "format": [
+        "editorconfig-checker",
+        "source"
+      ],
+      "lint": [
+        "./node_modules/.bin/xo"
+      ],
+      "typecheck": [
+        "./node_modules/.bin/tsd"
+      ],
+      "build": null,
+      "test": [
+        "npm",
+        "run",
+        "test"
+      ],
+      "arch": [
+        "sh",
+        "scripts/architecture.sh"
+      ],
+      "secret-scan": [
+        "gitleaks",
+        "detect",
+        "--no-banner",
+        "--redact"
+      ]
+    },
+    "sameFiles": true,
+    "planDigest": "52266b6d7ac0a966e51f18fce7dc088f7df7f5142439b84a3beceff676b6ca9c",
+    "observations": {
+      "original": {
+        "exit": 0,
+        "violations": [],
+        "incomplete": false,
+        "digest": "bd9fa54069b699aebfbbfee0efdefad4b92d37f5d18db52b5952a458e2719d45"
+      },
+      "legal": {
+        "exit": 0,
+        "violations": [],
+        "incomplete": false,
+        "digest": "b7978f9e4d144de13b935470fc0ee2ce05d7d007f9f6437b5dec6e6713790a68"
+      },
+      "direct": {
+        "exit": 1,
+        "violations": [
+          "boundary-1"
+        ],
+        "incomplete": false,
+        "digest": "eb0146afe859c52ee8153721250376f4d4602fe29f59997d8a7aa4e012012563"
+      },
+      "indirect": {
+        "exit": 1,
+        "violations": [
+          "boundary-1"
+        ],
+        "incomplete": false,
+        "digest": "734077084d0c4aa595c31969439a024c1c566f6a891d4ba2e3951e29372c65cd"
+      },
+      "through": {
+        "exit": 0,
+        "violations": [],
+        "incomplete": false,
+        "digest": "b7978f9e4d144de13b935470fc0ee2ce05d7d007f9f6437b5dec6e6713790a68"
+      },
+      "bypass": {
+        "exit": 1,
+        "violations": [
+          "public-entry"
+        ],
+        "incomplete": false,
+        "digest": "b513cc384f883a5cb5d81d4359eb9fb25830072fdadca2e1e79cbc842705a453"
+      },
+      "helper": {
+        "exit": 1,
+        "violations": [
+          "public-entry"
+        ],
+        "incomplete": false,
+        "digest": "50be8cfb341713d32e32e779d026ca66f7bc045cc81a7dfc83006cc631ba1a59"
+      },
+      "restored": {
+        "exit": 0,
+        "violations": [],
+        "incomplete": false,
+        "digest": "bd9fa54069b699aebfbbfee0efdefad4b92d37f5d18db52b5952a458e2719d45"
+      }
+    },
+    "pipeline": {
+      "exit": 0,
+      "check": 0,
+      "stages": {
+        "format": [
+          "PASS",
+          "0"
+        ],
+        "lint": [
+          "PASS",
+          "0"
+        ],
+        "typecheck": [
+          "PASS",
+          "0"
+        ],
+        "build": [
+          "SKIPPED",
+          "-"
+        ],
+        "test": [
+          "PASS",
+          "0"
+        ],
+        "arch": [
+          "PASS",
+          "0"
+        ],
+        "secret-scan": [
+          "PASS",
+          "0"
+        ]
+      },
+      "logDigest": "a4b0234d6d9be4e761ece13e72698207d141d6e0bc2dd32ef257a6420fedcb8f"
+    }
+  },
+  "ky": {
+    "repo": "sindresorhus/ky",
+    "revision": "f9a9f3889752d033f06335868fc44877fca04953",
+    "study": "9e91e162f296096bf57747e5a6884b808070bbce39ee7b243f33868836e323b3",
+    "project": {
+      "tier": "S",
+      "stack": "typescript",
+      "kind": "library",
+      "source": "source"
+    },
+    "rules": [
+      {
+        "from": "core",
+        "to": "index.ts"
+      },
+      {
+        "from": "core/Ky.ts",
+        "to": "utils/delay.ts",
+        "id": "public-entry",
+        "type": "facade"
+      }
+    ],
+    "commands": {
+      "format": [
+        "editorconfig-checker",
+        "source"
+      ],
+      "lint": [
+        "./node_modules/.bin/xo"
+      ],
+      "typecheck": [
+        "./node_modules/.bin/tsc",
+        "--noEmit"
+      ],
+      "build": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "test": [
+        "npm",
+        "run",
+        "test"
+      ],
+      "arch": [
+        "sh",
+        "scripts/architecture.sh"
+      ],
+      "secret-scan": [
+        "gitleaks",
+        "detect",
+        "--no-banner",
+        "--redact"
+      ]
+    },
+    "sameFiles": true,
+    "planDigest": "0917f1e5018682d4f6913ebd3e723d59d8aca0971ba7ead57babcc0439431a9a",
+    "observations": {
+      "original": {
+        "exit": 0,
+        "violations": [],
+        "incomplete": false,
+        "digest": "ec93a8aa8d2bffa4641ddcca10a317e1295708d6b996794ba52d05220b9ffb00"
+      },
+      "legal": {
+        "exit": 0,
+        "violations": [],
+        "incomplete": false,
+        "digest": "afda1ed31f1951a1d33b4883620155daff7361818de53042dbdb2b68c407f783"
+      },
+      "direct": {
+        "exit": 1,
+        "violations": [
+          "boundary-1"
+        ],
+        "incomplete": false,
+        "digest": "3ca27c8c91f1f4c2df48a7d5b54af4a9435a0f11c73dcf1f93531fccb7f6a96b"
+      },
+      "indirect": {
+        "exit": 1,
+        "violations": [
+          "boundary-1"
+        ],
+        "incomplete": false,
+        "digest": "e6349d74ec4d7f5cc4010e9d3ba4513118f3096ec398af7132d986cd25899d36"
+      },
+      "through": {
+        "exit": 0,
+        "violations": [],
+        "incomplete": false,
+        "digest": "c8e53b687d51220e1b039add183f328f2284380e994e39e559e8aac6b07ba02f"
+      },
+      "bypass": {
+        "exit": 1,
+        "violations": [
+          "public-entry"
+        ],
+        "incomplete": false,
+        "digest": "6f164a26af2e34a097f445f38336fa25b2081f3a3ba219209d3c376afbbe488e"
+      },
+      "helper": {
+        "exit": 1,
+        "violations": [
+          "public-entry"
+        ],
+        "incomplete": false,
+        "digest": "7c782262726c6109d565ed1426e47ff763aed8553eef983616e8fd2623931f1d"
+      },
+      "restored": {
+        "exit": 0,
+        "violations": [],
+        "incomplete": false,
+        "digest": "ec93a8aa8d2bffa4641ddcca10a317e1295708d6b996794ba52d05220b9ffb00"
+      }
+    },
+    "pipeline": {
+      "exit": 1,
+      "check": 1,
+      "stages": {
+        "format": [
+          "FAIL",
+          "1"
+        ],
+        "lint": [
+          "PASS",
+          "0"
+        ],
+        "typecheck": [
+          "PASS",
+          "0"
+        ],
+        "build": [
+          "PASS",
+          "0"
+        ],
+        "test": [
+          "PASS",
+          "0"
+        ],
+        "arch": [
+          "PASS",
+          "0"
+        ],
+        "secret-scan": [
+          "PASS",
+          "0"
+        ]
+      },
+      "logDigest": "b63ab3f2f9009e319b9d9a2af8fc657dc765d3aa6e9bf54b793ac6845d0b229d"
+    }
+  },
+  "click": {
+    "repo": "pallets/click",
+    "revision": "934813e4d421071a1b3db3973c02fe2721359a6e",
+    "study": "9e91e162f296096bf57747e5a6884b808070bbce39ee7b243f33868836e323b3",
+    "project": {
+      "tier": "S",
+      "stack": "python",
+      "kind": "library",
+      "source": "src/click"
+    },
+    "rules": [
+      {
+        "from": "core",
+        "to": "testing"
+      },
+      {
+        "from": "formatting",
+        "to": "_textwrap",
+        "id": "public-entry",
+        "type": "facade"
+      }
+    ],
+    "commands": {
+      "arch": [
+        "sh",
+        "scripts/architecture.sh"
+      ],
+      "secret-scan": [
+        "gitleaks",
+        "detect",
+        "--no-banner",
+        "--redact"
+      ],
+      "format": [
+        "ruff",
+        "format",
+        "--check",
+        "src/click"
+      ],
+      "lint": [
+        "ruff",
+        "check",
+        "--no-fix",
+        "src/click"
+      ],
+      "typecheck": [
+        "mypy"
+      ],
+      "build": [
+        "python",
+        "-m",
+        "build",
+        "--no-isolation"
+      ],
+      "test": [
+        "env",
+        "PYTHONPATH=src",
+        "python",
+        "-m",
+        "pytest"
+      ]
+    },
+    "sameFiles": true,
+    "planDigest": "e77c9be0bcad621b8ac20915a133607c02f8e2236c88b862a6edddac43107303",
+    "observations": {
+      "original": {
+        "exit": 0,
+        "violations": [],
+        "factory": "pass",
+        "incomplete": false,
+        "digest": "b067b5af84df029529db0d6b28007eccc6efe2e097a988dcd87e7f5105025b68"
+      },
+      "legal": {
+        "exit": 0,
+        "violations": [],
+        "factory": "pass",
+        "incomplete": false,
+        "digest": "1c832dfea64b3ee6cd3db993596ddb59dfb973d37bb0dc29dba6cff3dcdd715f"
+      },
+      "direct": {
+        "exit": 1,
+        "violations": [
+          "boundary-1"
+        ],
+        "factory": "pass",
+        "incomplete": false,
+        "digest": "67ec29a559fd27cb231da69dd292f2b6861dd152a350bd92ff86745b5a839261"
+      },
+      "indirect": {
+        "exit": 1,
+        "violations": [
+          "boundary-1"
+        ],
+        "factory": "pass",
+        "incomplete": false,
+        "digest": "fae5dabc079a7ba3522bb240fc0522fdb0602d856a227621b94105ff1e869a5d"
+      },
+      "through": {
+        "exit": 0,
+        "violations": [],
+        "factory": "pass",
+        "incomplete": false,
+        "digest": "1c832dfea64b3ee6cd3db993596ddb59dfb973d37bb0dc29dba6cff3dcdd715f"
+      },
+      "bypass": {
+        "exit": 1,
+        "violations": [
+          "public-entry"
+        ],
+        "factory": "pass",
+        "incomplete": false,
+        "digest": "764c55bff8ecc2078b582cb793142c3bf1eef220c47d7906628e7e4b6680faac"
+      },
+      "helper": {
+        "exit": 1,
+        "violations": [
+          "public-entry"
+        ],
+        "factory": "pass",
+        "incomplete": false,
+        "digest": "a72662b044227eeff3569503d04aaab68b99a9f139ea0151c26ba1e4a6161a24"
+      },
+      "factory": {
+        "exit": 1,
+        "violations": [],
+        "factory": "failed",
+        "incomplete": false,
+        "digest": "b3d66dc3bebea1b95e30b107e25c927a46ad87c7aff55ea30babdd7f66cc74a0"
+      },
+      "restored": {
+        "exit": 0,
+        "violations": [],
+        "factory": "pass",
+        "incomplete": false,
+        "digest": "b067b5af84df029529db0d6b28007eccc6efe2e097a988dcd87e7f5105025b68"
+      }
+    },
+    "pipeline": {
+      "exit": 0,
+      "check": 0,
+      "stages": {
+        "format": [
+          "PASS",
+          "0"
+        ],
+        "lint": [
+          "PASS",
+          "0"
+        ],
+        "typecheck": [
+          "PASS",
+          "0"
+        ],
+        "build": [
+          "PASS",
+          "0"
+        ],
+        "test": [
+          "PASS",
+          "0"
+        ],
+        "arch": [
+          "PASS",
+          "0"
+        ],
+        "secret-scan": [
+          "PASS",
+          "0"
+        ]
+      },
+      "logDigest": "bc0b9d8d5132282898d1107026b8e61831d364ea665b6e145ad4618be610ade3"
+    }
+  },
+  "chi": {
+    "repo": "go-chi/chi",
+    "revision": "71307f9b7e4e9527638bc951c42b782cd1560331",
+    "study": "9e91e162f296096bf57747e5a6884b808070bbce39ee7b243f33868836e323b3",
+    "project": {
+      "tier": "S",
+      "stack": "go",
+      "kind": "library",
+      "source": "."
+    },
+    "rules": [
+      {
+        "from": ".",
+        "to": "middleware"
+      },
+      {
+        "from": "middleware",
+        "to": ".",
+        "id": "public-entry",
+        "type": "facade"
+      }
+    ],
+    "commands": {
+      "arch": [
+        "sh",
+        "scripts/architecture.sh"
+      ],
+      "secret-scan": [
+        "gitleaks",
+        "detect",
+        "--no-banner",
+        "--redact"
+      ],
+      "format": [
+        "sh",
+        "-ec",
+        "files=$(gofmt -l .); if [ -n \"$files\" ]; then echo \"$files\"; exit 1; fi"
+      ],
+      "lint": [
+        "go",
+        "vet",
+        "./..."
+      ],
+      "typecheck": [
+        "go",
+        "test",
+        "-run=^$",
+        "./..."
+      ],
+      "build": [
+        "go",
+        "build",
+        "-o",
+        "/dev/null",
+        "./..."
+      ],
+      "test": [
+        "go",
+        "test",
+        "./..."
+      ]
+    },
+    "sameFiles": true,
+    "planDigest": "42941385a6445fcf1b6127072ae8be43e12628de209edeedbaae1ae061e00622",
+    "observations": {
+      "original": {
+        "exit": 0,
+        "violations": [],
+        "incomplete": false,
+        "digest": "274bc5a48b019cfdcc49005bf14ff28ca64387fd041dfd12b73a4023d89aa6f2"
+      },
+      "legal": {
+        "exit": 0,
+        "violations": [],
+        "incomplete": false,
+        "digest": "1e3206f821c63ed2714028605629e97f1cf26a95048fc97d72ffc91d002a025e"
+      },
+      "direct": {
+        "exit": 1,
+        "violations": [
+          "boundary-1"
+        ],
+        "incomplete": true,
+        "digest": "bdd916f84626a0bc3a66df4519de1f341b594192aca4a78fc9ec85ed3ef7bcc7"
+      },
+      "indirect": {
+        "exit": 1,
+        "violations": [
+          "boundary-1"
+        ],
+        "incomplete": true,
+        "digest": "49f5d4f91036970cf469205bf0846c66c4d554da9a46a9458d78be08a143b8b4"
+      },
+      "through": {
+        "exit": 0,
+        "violations": [],
+        "incomplete": false,
+        "digest": "1e3206f821c63ed2714028605629e97f1cf26a95048fc97d72ffc91d002a025e"
+      },
+      "bypass": {
+        "exit": 1,
+        "violations": [
+          "public-entry"
+        ],
+        "incomplete": false,
+        "digest": "55f04cb3e6ba09acb7097b48c1ee926e1a6f069dd9fb69f7e87d843268567ba9"
+      },
+      "helper": {
+        "exit": 1,
+        "violations": [
+          "public-entry"
+        ],
+        "incomplete": false,
+        "digest": "48f8e668637175938140da1dc987d200e96bb6e7bdbf2ef520422bb1e9ded891"
+      },
+      "restored": {
+        "exit": 0,
+        "violations": [],
+        "incomplete": false,
+        "digest": "274bc5a48b019cfdcc49005bf14ff28ca64387fd041dfd12b73a4023d89aa6f2"
+      }
+    },
+    "pipeline": {
+      "exit": 1,
+      "check": 1,
+      "stages": {
+        "format": [
+          "FAIL",
+          "1"
+        ],
+        "lint": [
+          "PASS",
+          "0"
+        ],
+        "typecheck": [
+          "PASS",
+          "0"
+        ],
+        "build": [
+          "PASS",
+          "0"
+        ],
+        "test": [
+          "PASS",
+          "0"
+        ],
+        "arch": [
+          "PASS",
+          "0"
+        ],
+        "secret-scan": [
+          "FAIL",
+          "1"
+        ]
+      },
+      "logDigest": "6eab3247355e08a4eca07005bb66e3d66bcc268e0b5835fc28ecc6e43e722cd4"
+    }
+  },
+  "sync": {
+    "repo": "golang/sync",
+    "revision": "b637f27e40ad6e222f3d301cc113e635f0fa08be",
+    "study": "9e91e162f296096bf57747e5a6884b808070bbce39ee7b243f33868836e323b3",
+    "project": {
+      "tier": "S",
+      "stack": "go",
+      "kind": "custom",
+      "source": "."
+    },
+    "rules": [
+      {
+        "from": "semaphore",
+        "to": "errgroup"
+      },
+      {
+        "from": "singleflight",
+        "to": "syncmap",
+        "id": "public-entry",
+        "type": "facade"
+      }
+    ],
+    "commands": {
+      "arch": [
+        "sh",
+        "scripts/architecture.sh"
+      ],
+      "secret-scan": [
+        "gitleaks",
+        "detect",
+        "--no-banner",
+        "--redact"
+      ],
+      "format": [
+        "sh",
+        "-ec",
+        "files=$(gofmt -l .); if [ -n \"$files\" ]; then echo \"$files\"; exit 1; fi"
+      ],
+      "lint": [
+        "go",
+        "vet",
+        "./..."
+      ],
+      "typecheck": [
+        "go",
+        "test",
+        "-run=^$",
+        "./..."
+      ],
+      "build": [
+        "go",
+        "build",
+        "-o",
+        "/dev/null",
+        "./..."
+      ],
+      "test": [
+        "go",
+        "test",
+        "./..."
+      ]
+    },
+    "sameFiles": true,
+    "planDigest": "485bd93af574217b7b503f4c16c9acd66de0504c0d6c759f6210f3d125bb18bc",
+    "observations": {
+      "original": {
+        "exit": 0,
+        "violations": [],
+        "incomplete": false,
+        "digest": "9c035407e448ddf98725ff94616ffa0dbd96379593d93b43b2b011b38e7292cb"
+      },
+      "legal": {
+        "exit": 0,
+        "violations": [],
+        "incomplete": false,
+        "digest": "f40b99d2ed54bb094e34b2e6598214be04b45cd4dd3f09714c2de52283aafa69"
+      },
+      "direct": {
+        "exit": 1,
+        "violations": [
+          "boundary-1"
+        ],
+        "incomplete": false,
+        "digest": "2d47e30bfa0c5a09b7066f19ff02675756bc88f4728a2479dcbfaa0fc9b5e64e"
+      },
+      "indirect": {
+        "exit": 1,
+        "violations": [
+          "boundary-1"
+        ],
+        "incomplete": false,
+        "digest": "2d47e30bfa0c5a09b7066f19ff02675756bc88f4728a2479dcbfaa0fc9b5e64e"
+      },
+      "through": {
+        "exit": 0,
+        "violations": [],
+        "incomplete": false,
+        "digest": "f40b99d2ed54bb094e34b2e6598214be04b45cd4dd3f09714c2de52283aafa69"
+      },
+      "bypass": {
+        "exit": 1,
+        "violations": [
+          "public-entry"
+        ],
+        "incomplete": false,
+        "digest": "021e178dd8f47c80b1d099e53e981e97f8bc68bd2dca0f17014ec7f3a94d0472"
+      },
+      "helper": {
+        "exit": 1,
+        "violations": [
+          "public-entry"
+        ],
+        "incomplete": false,
+        "digest": "989c6051e205d5877112bf0c629eb60654a67c570f825402ac4e5a4da8489a10"
+      },
+      "restored": {
+        "exit": 0,
+        "violations": [],
+        "incomplete": false,
+        "digest": "9c035407e448ddf98725ff94616ffa0dbd96379593d93b43b2b011b38e7292cb"
+      }
+    },
+    "pipeline": {
+      "exit": 0,
+      "check": 0,
+      "stages": {
+        "format": [
+          "PASS",
+          "0"
+        ],
+        "lint": [
+          "PASS",
+          "0"
+        ],
+        "typecheck": [
+          "PASS",
+          "0"
+        ],
+        "build": [
+          "PASS",
+          "0"
+        ],
+        "test": [
+          "PASS",
+          "0"
+        ],
+        "arch": [
+          "PASS",
+          "0"
+        ],
+        "secret-scan": [
+          "PASS",
+          "0"
+        ]
+      },
+      "logDigest": "5118c9cd8ac57aff7912e2ccdbeb660b86d644d161fd2d896120d98e6bdc4a80"
+    }
+  }
+}

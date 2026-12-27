@@ -1,5 +1,7 @@
 # Principles
 
+Use these as optional questions when evidence is unclear. The project defines its constraints and required checks.
+
 - Design · [Data shape first](#data-shape-first) · [Model the domain](#model-the-domain) · [Guard the boundaries](#guard-the-boundaries) · [Idempotent operations](#idempotent-operations)
 - Changes · [Smallest change](#smallest-change) · [Subtract before adding](#subtract-before-adding) · [Verifiable units](#verifiable-units)
 - Investigation · [Fix root causes](#fix-root-causes) · [Attack the premise](#attack-the-premise) · [Guard the context window](#guard-the-context-window)
@@ -7,11 +9,11 @@
 
 ## Attack the premise
 
-After two failed fixes, name their shared assumption. Try the cheapest way to disprove it. Follow the result. Avoid speculative retries and sleeps.
+Which assumption would explain the failed attempts? What observation could rule it out?
 
 ## Data shape first
 
-Define stored, exchanged and concurrently shared data before logic. Exclude illegal states with required fields and tagged variants.
+Which data crosses a boundary? What invariants must survive storage or concurrent updates?
 
 ## Fix root causes
 
@@ -19,11 +21,11 @@ Trace symptoms to the first fault. Fix it there, guard only legitimate inputs an
 
 ## Guard the boundaries
 
-Validate and parse external input once. Translate errors into one path at the edge. Keep domain logic pure and trust internal types.
+Where does the project validate outside input, translate errors and protect internal invariants?
 
 ## Guard the context window
 
-Delegate bulk searches for summaries. Read only needed sections once. Save long output and cite paths.
+Which evidence is relevant to the decision, and what can be cited rather than repeated?
 
 ## Idempotent operations
 
@@ -31,7 +33,7 @@ Check target state first. Reruns must converge after partial failure.
 
 ## Model the domain
 
-Centralize states and transitions in a model, registry or reducer. Prevent illegal transitions or fail loudly.
+Which transitions are valid? How does the project prevent or report invalid ones?
 
 ## Prove it works
 
@@ -39,11 +41,11 @@ Exercise the real artifact. Record command, exit and log or output. Show the sam
 
 ## Smallest change
 
-Prefer deletion or local edits. Abstract only for a second real caller. Avoid speculative options and unrelated cleanup.
+Which changes are necessary for the goal? Can unrelated cleanup stay out of scope?
 
 ## Subtract before adding
 
-First remove dead code, unused flags and obsolete paths in scope. Verify separately. Ship API replacement, caller migration and old API removal together.
+Which old paths still have callers? When is it safe to retire them?
 
 ## Test behavior, not implementation
 
@@ -51,4 +53,4 @@ Assert public results and side effects on core, failure and edge paths. Avoid pr
 
 ## Verifiable units
 
-Split into testable units. Check each before the next. Keep each commit or PR green.
+What observable result would establish each part of the change?

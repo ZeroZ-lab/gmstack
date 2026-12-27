@@ -1,16 +1,14 @@
 ---
 name: deslop
-description: Clean up a code diff before commit without changing behavior, then verify it. Use for requested cleanup or a playbook cleanup step.
+description: Clean up an in-scope diff without changing behavior. Use for requested cleanup or remaining issues after project checks.
 ---
 
 # Deslop
 
-Inspect every hunk in `git diff <base>...HEAD` (PR base, parent or default branch), `git diff --cached` and `git diff`. Read in-scope files from `git ls-files --others --exclude-standard`. Preserve staging. Report unrelated issues without editing them.
+Inspect the applicable changes with `git diff <base>...HEAD`, `git diff --cached`, `git diff` and `git ls-files --others --exclude-standard`. Preserve staging, user edits and unrelated files.
 
-- Match local names and comments. Keep reasons and constraints. Delete narration, debug prints, commented-out code and ownerless TODOs. Use `TODO(<owner>): <task>`.
-- Validate boundaries. Drop impossible guards and redundant catches. Route swallowed errors through project handling. Fix unsafe casts and type suppressions or flag out-of-scope cases.
-- Remove unused options and wrappers. Inline single-use abstractions, return early and extract duplicates for two actual callers in the diff.
+Use project formatters, linters and type checks for mechanical rules. Review the remaining diff for accidental scope, obsolete code introduced by this task, lost error information or undocumented exceptions. Keep valid project idioms. Leave a clean diff alone.
 
-Preserve behavior. Report fixes separately unless tests prove a bug. Avoid rewrites and formatting beyond formatter output. Never edit ignores or [protected files](../verify/SKILL.md).
+Preserve behavior. Treat a change in semantics as a separate fix. Keep [protected files](../verify/SKILL.md) intact. Never silence a diagnostic to clear a check.
 
-Always invoke `verify`, even without edits. Run it alone in foreground for its own exit code. For delivery pass snapshot, inputs, command, exit and log to the [reuse decision](../gm/references/delivery.md#reusing-the-cleanup-run). Revert cleanup regressions. In one or two sentences report edit kinds and count, remaining issues and reasons, verify result, command, exit and log.
+In a delivery, leave full verification to the next `verify` step. For standalone cleanup, verify the final snapshot and report changes, remaining risks and the command, exit and log. Follow [reuse requirements](../gm/references/delivery.md#reusing-the-cleanup-run) for any earlier run.

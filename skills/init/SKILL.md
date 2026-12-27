@@ -9,20 +9,30 @@ If gm hasn't run, invoke `gmstack:gm`. Follow its init playbook including indepe
 
 ## Step 0 — Mode
 
-For single scripts or demos confirm checklist intent once. Missing or empty directory → new. Otherwise onboard. Inventory tools, docs, CI and satisfied items. Add only missing files. Preserve and report existing tools over defaults.
+For single scripts or demos, follow the requested scope. Clarify only if onboarding intent is unclear. Missing or empty directory → new. Otherwise onboard. Inventory tools, docs, CI and satisfied items. Add only missing files. Preserve and report existing tools over defaults.
 
-## Step 1 — Collect
+## Step 1 — Collect project decisions before scaffolding
 
-Ask once for missing name, goal, users, owner, stack, host, monorepo, tier (M prototype, S real users, C money/privacy/HA/compliance) and [tags](../checklist/references/checklist-v1.3.md). For gaps use recommended defaults and lead with assumptions. If the owner is unknown, use TBD and mark owner-dependent rows and open risks BLOCKED.
+Use the request and existing project decisions to identify the name, goal, users, owner, stack, host, packages, tier (M prototype, S real users, C money/privacy/HA/compliance) and [tags](../checklist/references/checklist-v1.3.md). If the owner is unknown, use TBD and mark owner-dependent rows and open risks BLOCKED.
+
+Before creating files, outline what belongs in this project. Identify module responsibilities, public entry points, dependency direction and any isolation or compatibility requirements. For each material rule, name the affected paths, an allowed and a forbidden example, the enforcing tool or review, and the verification step. Include existing exceptions and who can approve changes. Distinguish observed dependencies from approved boundaries.
+
+Reuse existing conventions. Explain tradeoffs and ask once about unresolved choices that would change the design. Leave implementation details open. Record reversible defaults as assumptions. Hold only the work that depends on an unresolved decision.
+
+For JavaScript, TypeScript, Python or Go, use the [rule library](references/rule-library.md) and [generate a preview](references/blueprint.md) before creating files. Derive the brief yourself. Run `--suggest` with planned paths or `--root` for an existing package. Compare candidates with project decisions, resolve missing roles and pin applicable rules per context. Present assumptions, commands, conflicts and the effect of each proposed rule. Keep unsupported stacks on their native project tools.
+
+Translate agreed domain boundaries and patterns into named dependency rules or executable behavior checks. For a custom invariant, write the project-specific check and a distinguishing counterexample. Include the check's command, owner and rationale. Do not impose a pattern based on a language or directory name alone.
 
 ## Step 2 — Skeleton
 
-For new projects run `git init`. Limit code to a sample module and test. Follow [templates](references/templates.md) and the [verify contract](../verify/references/verify-contract.md).
+For new projects run `git init`. Limit code to a sample module and test. Record the decisions in the [project templates](references/templates.md). Translate approved rules into stack-native checks before feature development. Prefer the project's existing tools. Keep general lint separate from architecture enforcement, even if both use the same tool.
+
+Use the [verify contract](../verify/references/verify-contract.md) for local and CI runs. Adopt reviewed files from the preview. When all commands are already known, [render-verify.mjs](scripts/render-verify.mjs) can render just the shell entry. Onboarding preserves the project's existing entry point and stricter rules. Propose only missing checks. Obtain approval before installing dependencies or applying protected changes.
 
 - M — README.md, AGENTS.md, CHECKLIST.md with Open risks, CHANGELOG.md, placeholder-only .env.example, .gitignore, verify and host CI (BLOCKED without host).
 - S/C add CONTRIBUTING.md, CODEOWNERS for verify and CI, PR/MR template, `docs/product/PRD.md`, `docs/architecture/{overview.md,adr/0001-<decision>.md}`, `docs/risks.md` replacing inline risks, `docs/api/openapi.yaml` [API] and `docs/operations/runbook.md` [SVC].
 
-Configure gitleaks pre-commit and CI, dependency scanning, Dependabot or Renovate and Conventional Commits. Monorepos use one root checklist and aggregate package checks in root verify.
+Map secret scanning, dependency checks, upgrades and commit conventions to approved project tools. Use the [stack defaults](../verify/references/verify-contract.md#default-tools-by-stack) only for gaps. In a monorepo, aggregate package checks in the root pipeline and keep package evidence distinct.
 
 ## Step 3 — CHECKLIST.md
 
@@ -30,6 +40,6 @@ Follow [checklist](../checklist/SKILL.md) v1.3 for catalog selection, upgrades, 
 
 ## Step 4 — Verify and deliver
 
-Install project dependencies only. Run [verify](../verify/SKILL.md) and update evidence. Run gitleaks and confirm .env ignored before the [initial commit](references/templates.md#initial-commit-message). Require consent. Never push.
+Test each new automated boundary in a disposable copy using the same paths, config and command. An allowed example must pass. A forbidden dependency must fail for the named rule and fail the overall pipeline. Missing tools, unrelated errors and ignored fixtures prove nothing. Keep the diagnostics, then run [verify](../verify/SKILL.md) on the clean project and update evidence. Identify any remaining manual reviews. Run the approved secret scanner (default gitleaks) and confirm .env ignored before the [initial commit](references/templates.md#initial-commit-message). Require consent. Never push.
 
-Report assumptions, mode/tier/tags, added and preserved files, verify table (step/result/exit/log), unrun reasons, scripted Count, pending N/A, manual actions and top three next items.
+Report project decisions, preserved tooling, generated files, positive and negative check results, Count and gaps needing approval. Link the verification log.

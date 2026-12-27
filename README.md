@@ -1,10 +1,40 @@
 # <img src="./assets/icon.png" width="40" height="40" align="center" alt=""> gmstack
 
-An evidence-first skill stack for AI-assisted software development, for Claude Code.
+gmstack helps teams define a project's engineering rules before development and turn them into a repeatable pipeline. The team sets module boundaries, verification requirements and release criteria. The model chooses how to implement a change within those constraints.
+
+## Before the first feature
+
+Use `/gmstack:gm` to start or onboard a project. [Init](skills/init/SKILL.md) maps the project's architecture decisions to native tools, records them in AGENTS.md and connects local checks to CI. Existing projects keep their tools and stricter rules.
+
+For example, two projects might disagree about whether core code can import a storage adapter. Each project defines its own rule. Test an allowed import and a forbidden one in isolation before relying on the check.
+
+The [project generator](skills/init/references/blueprint.md) turns a brief into a reviewable pipeline before the first source file exists. For a TypeScript service whose core must stay independent of HTTP and infrastructure, try this from the gmstack checkout.
+
+~~~sh
+node skills/init/scripts/blueprint.mjs <<'JSON'
+{"tier":"S","stack":"typescript","kind":"service","roles":{"core":"domain","entry":"http","adapters":"infra"}}
+JSON
+~~~
+
+Use `--root <package>` to inspect an existing package, `--out <fresh-directory>` to save a separate preview or `--check <directory>` to detect drift. The generator supports JavaScript, TypeScript, Python and Go. It does not install tools or modify the inspected project. The same entry point serves local checks and CI. For a complete list of commands use the [lower-level renderer](skills/verify/references/verify-contract.md#generate-a-posix-entry-point).
+
+Named policies can forbid a dependency, protect an internal module behind a public interface or run a project-owned test. See the [inventory example](evals/blueprint/inventory.json) and [five-project evaluation](docs/evals/2026-12-26-blueprint.md).
+
+The [architecture rule library](skills/init/references/rule-library.md) helps the model turn decisions about domains, patterns and dependency direction into project checks. Try a proposed Go layout before creating the repository.
+
+~~~sh
+node skills/init/scripts/blueprint.mjs --suggest <<'JSON'
+{"tier":"S","stack":"go","layout":["domain/hour","app/query","app/command","adapters"]}
+JSON
+~~~
+
+This proposes isolation of the domain, a layer boundary and a read path independent of commands. For an existing package, run `--suggest --root <package>`. Review the evidence and bind behavior goals to real tests. Pin the applicable IDs in the returned `brief` and use that as generator input. See the [six-project results](docs/evals/2026-12-27-architecture.md).
 
 Tell `/gmstack:gm` what you want. It routes the task to a playbook, runs it step by step, and backs every "done" with verifiable evidence tracked in the repo's `CHECKLIST.md` — command + exit code + log path, CI link, file:line, or PR number.
 
 ## Skills
+
+The [skill audit](docs/skill-audit.md) explains which decisions belong to the team, the pipeline and the implementer. All nine skill names remain available. For a status question, gm reports what can be verified without writing to the project, even without a checklist. Missing release evidence still blocks release.
 
 | Skill | What it does |
 |---|---|
@@ -13,10 +43,10 @@ Tell `/gmstack:gm` what you want. It routes the task to a playbook, runs it step
 | `checklist` | Owns CHECKLIST.md: statuses, evidence format, staleness rechecks, audits |
 | `verify` | Runs the project's single verify entry point and reports per-step PASS/FAIL/SKIPPED |
 | `plan` | Sizes the plan by risk and scope. Maps acceptance criteria to tasks, dependencies and verification steps |
-| `tdd` | Test one behavior at a time. Capture red/green evidence, run related tests per slice and the full suite before delivery |
+| `tdd` | Preserve regression evidence. Follow test-first sequencing when requested, required by the project or selected for a pilot criterion. |
 | `review` | A fresh reviewer checks the diff and its evidence. Standalone review is read-only. The delivery workflow handles authorized fixes |
-| `deslop` | Removes AI code slop from the current diff before commit, behavior unchanged, verify after |
-| `unslop` | Edits prose (reports, docs, PRs, commits; English and Chinese) to remove AI writing patterns |
+| `deslop` | Optional manual cleanup of the current diff, preserving behavior and user edits |
+| `unslop` | Edit English or Chinese prose on request or under the project style guide |
 
 Playbooks live in `skills/gm/playbooks/`; the index in [skills/gm/references/playbook-index.md](skills/gm/references/playbook-index.md) lists each with when it applies.
 
@@ -42,7 +72,7 @@ It is on by default. To turn it off:
 
 | Depth | When to use it | Output |
 |---|---|---|
-| L1 | Obvious local single-file edit with no material unknowns | One line with the path, change and expected result |
+| L1 | Clear local edit with no material unknowns | Identify the change and the check |
 | L2 | Other changes inside one module | Data, signatures, ordered tasks and acceptance checks |
 | L3 | Cross-module or multi-agent implementation, shared contracts, high risk or an explicit request for detail | Criteria mapped to tasks, dependencies, ownership, approvals and checks |
 
@@ -50,7 +80,7 @@ Chat-only requests keep the plan and any proposed architecture decision record (
 
 If a missing fact could change the design, propose the smallest check that could settle it before dependent work. State what to do if it fails or remains inconclusive. A planning-only request stops at the proposal. Group work by observable behavior, pairing each change with its checks. Detail the next milestone and keep later outcomes and dependencies visible. When evidence changes, revise affected steps and recheck their results. See [worked examples](skills/plan/references/examples.md).
 
-Plan a failing test for new behavior or a bug fix. For a refactor, compare public behavior against the original baseline. For migrations, specify the rollout order, compatibility tests, rollback conditions and how to handle data already written by the new version. In a detailed plan, link each task to a criterion and a verification command. Name missing dependencies and the environment needed to run any blocked checks.
+Plan a distinguishing test for new behavior and reproduce the original failure for a bug fix. For a refactor, compare public behavior against the original baseline. For migrations, specify the rollout order, compatibility tests, rollback conditions and how to handle data already written by the new version. In a detailed plan, link each task to a criterion and a verification command. Name missing dependencies and the environment needed to run any blocked checks.
 
 ### Following a change across modules
 
@@ -88,25 +118,25 @@ For confirmed user changes outside scope, follow [external edits on resume](skil
 
 ## Delivery and follow-up
 
-Feature, bug-fix and refactor use [shared delivery](skills/gm/references/delivery.md#shared-delivery). Record time and evidence from intake. Load each instruction at first use. Use the shared delivery rules from intake. Defer cleanup and reporting skills until first use. Keep the pre-change refactor verification, early pilot and checkpoint checks. Refresh missing, truncated or changed instructions. Cleanup runs full verification. The final step cites that run only when its log, snapshot, command and inputs still match. Each workflow keeps its numbered extension anchors, behavioral checks and independent review. After approval inspect the entire delta. Read the [prose exception](skills/gm/references/prose-exception.md) before skipping reruns for spelling, punctuation or layout edits. If the rule is unavailable, rerun the checks.
+Feature, bug-fix and refactor use [shared delivery](skills/gm/references/delivery.md#shared-delivery). Keep needed baselines and pilot evidence. Check the diff and use manual cleanup only where needed. Run full verification on the final snapshot. Reuse a previous run only if the [conditions](skills/gm/references/delivery.md#reusing-the-cleanup-run) still hold. Keep independent review on the same snapshot.
 
-Chat summaries give the outcome, checks, review verdict, blockers and a link to the evidence. Detailed records include timing, repeat runs and review findings. Ask for the full report to see it inline. If a record cannot be saved and linked, the full report stays in chat.
+The generated POSIX entry records project policy and seven stage results. From the project root, use `node <verify directory>/scripts/check-report.mjs <log>` to [validate its report](skills/verify/references/verify-contract.md#check-a-report). The feature and gate pilots enforce this for generated entries. Existing custom pipelines keep their native report checks.
 
-In the feature pilot, [check cleanup evidence](skills/gm/references/feature-pilot.md#cleanup-evidence) with `flow.mjs feature reuse` before citing the original verification log.
+For a feature pilot, [check earlier evidence](skills/gm/references/feature-pilot.md#cleanup-evidence) with `flow.mjs feature reuse` before citing the original verification log.
 
 ### Feature implementation
 
-In step 3, use known paths or list matches first. On shell hosts, combine planning and test guidance with the first bounded source read. For example, with `gm` pointing to the installed gm skill directory, adapt the symbol and paths to your project.
+Choose the investigation tools that fit the project. For an optional bounded source read with planning and test guidance, set `gm` to the installed gm skill directory and adapt the symbol and paths.
 
 ```sh
 node "$gm/scripts/feature-context.mjs" --ids -s parse src/parser.js tests/parser.test.js
 ```
 
-The command loads the installed plan, TDD and good-test rules, then runs `source.mjs` with the same arguments. With no arguments it still prints guidance and an example only. Native skill hosts invoke skills normally and run `source.mjs` directly.
+The command loads the installed plan, TDD and good-test rules, then runs `source.mjs` with the same arguments. With no arguments it prints guidance and an example only.
 
-Reuse visible rules and source in steps 4–5. For gaps, call `source.mjs` alone. Pass `--seen ID` for each still-visible block that may overlap. Identical blocks retain file and line references. Changed content prints again. A nonzero exit or truncated output requires follow-up. The byte budget covers source blocks only. Inspect the fresh diff and verify separately.
+For follow-up reads, `source.mjs` accepts `--seen ID` for each still-visible block. Identical blocks retain file and line references. Changed content prints again. Check gaps after a nonzero exit or truncated output. The byte budget covers source blocks only. Inspect the fresh diff and verify separately.
 
-Use one row per acceptance criterion from planning through delivery. Keep the expected behavior, red and green test results and separate real-entry evidence together. Reference the rows in required plans and reports.
+Link each acceptance criterion to its test and real-entry results. Use existing project reports to avoid duplicate bookkeeping.
 
 ## Project playbooks
 
@@ -125,13 +155,13 @@ On hosts without native Skill/Read tools, a clear bundled match can start with `
 
 For native Skill/Read hosts or uncertain matches, run the script without arguments for discovery. Read the shared delivery rules separately when the selected workflow requires them and they are absent. After a listing, select the workflow and run the script with `--show <name>` to read every applicable change. When a gmstack upgrade rewords a step and an anchor no longer matches, the script fails and `gm` reports it instead of guessing. Format: [skills/gm/references/project-playbooks.md](skills/gm/references/project-playbooks.md). Run the check in CI to catch a broken anchor on upgrade.
 
-Principles (in `skills/gm/references/principles.md`): 12 short rules the playbooks cite — smallest change, data shape first, prove it works, fix root causes, and more.
+Principles (in `skills/gm/references/principles.md`): 12 optional considerations — smallest change, data shape first, prove it works, fix root causes, and more.
 
 ## Experimental adaptive execution
 
 Set `GMSTACK_ADAPTIVE=1` in the environment of the shell running `check-playbooks.mjs --start`. Clean feature, bug-fix and refactor starts append [adaptive guidance](skills/gm/references/adaptive.md) when the repository has no root CHECKLIST.md and `GMSTACK_PILOT=1` is absent. Custom workflows retain normal discovery. Omit the variable for the default workflow.
 
-The agent checks scope and risk. A local change with one known verification entry can group reads by phase and reuse an executable probe at separate checkpoints. A pilot request, a required plan document, uncertainty or expanding scope calls for full execution. Every numbered step, full verification and independent review still apply. The CLI supplies instructions only. It cannot enforce the agent's choice.
+The agent checks scope and risk. A local change with one known verification entry can keep a compact evidence record. A pilot request, a required plan document, uncertainty or expanding scope calls for full execution. Every numbered step, full verification and independent review still apply. The CLI supplies instructions only. It cannot enforce the agent's choice.
 
 ## Feature and release-gate pilots
 
@@ -260,6 +290,8 @@ node scripts/eval-flow.mjs --fixture /path/to/a/gmstack-managed/git/repo
 ```
 
 Use `--only plan-chat-detail,plan-then-build` to exercise planning. The first case checks for both JSON examples, a source path, a verification command and no writes. The second checks that a foreground plan invocation and saved plan precede the first observed TypeScript test or source edit. These markers cannot establish semantic quality. The [Plan study](evals/plan-study.md) pairs model runs and checks the answers for compatibility, uncertain dependencies and replanning.
+
+The flow evaluation retains historical process markers. Its progress case expects a task tool, full verification and a checklist audit. Some delivery cases count `deslop` calls. These markers measure earlier conventions. A read-only status answer or a clean diff can meet the current contract without those calls. Judge the outcome and evidence separately from the historical completion rate.
 
 Flow eval: runs whole tasks from [evals/flow.json](evals/flow.json) on a throwaway copy of the fixture, with edits allowed, and checks one marker per playbook step (tdd invoked, verify run, a reviewer subagent spawned, CHECKLIST.md changed, no source file touched, and so on). Every playbook has at least one case; `init` starts from an empty repo, and the handoff cases plant uncommitted work or a saved note. The handoff-resume case also requires a TypeScript implementation change under `src/`, numeric JSON and fixed-precision string output, successful verification and review on the same files. Feature, bug-fix and refactor cases also check that a successful verify run, CLI evidence and an independent APPROVE verdict cover the final worktree. The tinycalc fixture uses foreground calls. Feature checks exercise `--json` with integer operands. The bug-fix check observes `1.50` before the fix and `-1.50` on the final worktree for `--precision 2 -1.5`. The refactor check requires verification on both snapshots and compares exit status, stdout and stderr for ordinary output, precision formatting and invalid input. The eval reports missing or unrecognized evidence as a failed step. It prints each case's completion rate. Slow: several minutes and real tokens per case. The agent's Bash runs inside Claude Code's sandbox ([scripts/eval-sandbox.mjs](scripts/eval-sandbox.mjs)): it can write only to the throwaway copy, a temp dir, and a per-eval npm cache, reach only the npm registry, and never retry outside the sandbox; `sudo`, `brew`, global installs, and `git push` are denied outright. The run fails at startup if the sandbox can't start. macOS needs nothing extra; Linux needs `bubblewrap` and `socat`. Both evals take `--unsandboxed` to turn it off (native Windows has no sandbox).
 

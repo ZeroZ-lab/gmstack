@@ -335,6 +335,12 @@ test("an incomplete plugin cannot return partial feature instructions", () => {
   assert.match(result.stderr, /tdd/);
 });
 
+test("init defines project boundaries before scaffolding and checks enforcement before handoff", () => {
+  const flow = resolvePlaybook(run(), "init");
+  assert.match(flow, /2\. .*allowed and forbidden dependencies[\s\S]*3\. .*skeleton/i);
+  assert.match(flow, /4\. .*CHECKLIST[\s\S]*5\. .*forbidden.*arch[\s\S]*6\. Update CHECKLIST/);
+});
+
 test("feature investigation preserves project steps and fresh verification", () => {
   const project = run({ "audit.md": pb("extends: feature\nwhen: always",
     '- **Before** "Investigate: read the code": Read the project contract.') });
@@ -348,6 +354,8 @@ test("feature investigation preserves project steps and fresh verification", () 
 
 test("feature uses bounded symbol and range source reads with a safe fallback", () => {
   const flow = resolvePlaybook(run(), "feature");
+  assert.match(flow, /optional[\s\S]*source\.mjs/i);
+  assert.doesNotMatch(flow, /before direct reads/i);
   assert.match(flow, /source\.mjs/);
   assert.match(flow, /missing|truncated/);
   assert.match(flow, /Run final verification alone/);

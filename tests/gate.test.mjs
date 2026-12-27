@@ -2,7 +2,7 @@ import { checklistBody } from "./checklist-fixture.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -53,12 +53,16 @@ function git(root, ...args) {
   return result.stdout.trim();
 }
 
-function withEvidence(t, { content = checklist(), commit = true } = {}) {
+function withEvidence(t, { content = checklist(), commit = true, entry } = {}) {
   const host = fixture(t);
   const root = join(host, "worktree");
   mkdirSync(root);
   writeFileSync(join(root, "CHECKLIST.md"), content);
   writeFileSync(join(root, "README.md"), "Fixture evidence\n");
+  if (entry) {
+    mkdirSync(join(root, "scripts"));
+    writeFileSync(join(root, "scripts/verify.sh"), entry);
+  }
   git(root, "init", "-q");
   if (commit) {
     git(root, "add", ".");
@@ -383,4 +387,33 @@ test("even matching verify and review records cannot hide a detached blocker or 
     assert.match(counted.stdout, /Release verdict: NOT RELEASABLE/);
     assert.doesNotMatch(counted.stdout, /blocking gate items all PASS/);
   }
+});
+
+test("a trusted zero exit and matching digest cannot mask missing or failed generated stages", t => {
+  const renderer = fileURLToPath(new URL("../skills/init/scripts/render-verify.mjs", import.meta.url));
+  const ok = ["true"];
+  const config = {
+    tier: "S", format: ok, lint: ok, typecheck: ok, build: null, test: ok,
+    arch: ["sh", "-c", 'exit "$STATUS"'], "secret-scan": ok,
+  };
+  const preview = spawnSync(process.execPath, [renderer], { input: JSON.stringify(config), encoding: "utf8" });
+  assert.equal(preview.status, 0, preview.stderr);
+  const content = checklist().replace(checklistBody(), checklistBody("S")) +
+    ["07", "09", "11"].map(id => `| GATE-${id} | Optional | No | NOT STARTED | pending | @owner |\n`).join("");
+  const fixture = withEvidence(t, { content, entry: preview.stdout });
+  blockedBy(fixture.judge(), "GATE-03", /missing verification report/i);
+  function observe({ root, evidence, logPath, judge }, status) {
+    const command = ["sh", "-c", "STATUS=" + status + " sh scripts/verify.sh; exit 0"];
+    const result = spawnSync(command[0], command.slice(1), { cwd: root, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    const log = readFileSync(join(root, result.stdout.match(/^Log: (.+)$/m)[1]));
+    writeFileSync(logPath, log);
+    evidence.verify.command = command;
+    evidence.verify.log.digest = evidence.review.verifyLogDigest =
+      "sha256:" + createHash("sha256").update(log).digest("hex");
+    return judge();
+  }
+  blockedBy(observe(fixture, 7), "GATE-03", /arch/);
+  assert.equal(observe(fixture, 0).verdict, "releasable");
+  blockedBy(observe(withEvidence(t, { entry: preview.stdout }), 0), "GATE-03", /tier/);
 });

@@ -2,6 +2,8 @@
 
 Update `CHECKLIST.md` before collecting evidence for the final candidate. The `Release gate — GATE` section uses the [v1.3 checklist format](../../checklist/SKILL.md#file-format). Its `Blocking` cells use `Yes` or `No`. GATE-01 through GATE-06 require `Yes`. Every row marked `Yes` requires PASS with a dated evidence reference and a separate confirmation from the reviewer.
 
+For [generated entries](../../verify/references/verify-contract.md#check-a-report), the gate checks the digest-bound log against the declared stages and checklist tier. Missing or failed required stages block GATE-03. For custom entries the trusted exporter and reviewer must check the native report.
+
 Check protected verification files from the release baseline through the candidate, including staged, unstaged, and new files. The reviewer checks this audit and the verify result for GATE-03. When a required project gate extension could not be applied, resolve it before accepting a review. Keep release evidence outside the checkout or in untracked, excluded report directories. Changes to the checklist after collection require evidence for the new candidate.
 
 The trusted launcher should capture the candidate before and after verify. Set `gmstack_dir` to the trusted gmstack installation and `release_artifacts` to a host-controlled artifact directory. Run from the candidate worktree root. Replace `./scripts/verify.sh` with the project's approved verify entry point when it differs.

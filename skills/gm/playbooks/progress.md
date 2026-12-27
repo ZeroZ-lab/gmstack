@@ -4,15 +4,12 @@
 
 **Start**: before step 1, create the task list and follow [gm execution](../SKILL.md#execution) for named skills and evidence.
 
-1. Restate the goal: report where `<project>` stands against its checklist.
-2. Read CHECKLIST.md. Missing → offer the init playbook and stop.
-3. Run the `verify` skill, so test, lint, and secret-scan evidence is current.
-4. Run the `checklist` skill's *Audit* operation: recheck stale PASS rows, count statuses, list FAIL and BLOCKED rows, list gate items not PASS.
-5. Check the open risks (CHECKLIST.md at tier M, `docs/risks.md` from tier S): each needs an owner and a plan. List any that lack one.
-6. Update CHECKLIST.md with every row whose status changed.
-7. Report:
-   - Status counts from the *Count* script, and the change since the last update if the header shows one
-   - Rows that changed in this run (ID, old → new, why)
-   - FAIL and BLOCKED rows with reasons
-   - Release readiness in one line (blocking gate items not PASS)
-   - The next three items, favoring blocking gates, then lower-tier items
+Status requests are read-only by default. Separate a progress update from an explicit audit, checklist update or release decision.
+
+1. Restate the goal: identify the milestone and its acceptance criteria.
+2. Read CHECKLIST.md when present. Also inspect relevant task records, changes, commits, releases and available test or CI results. Without a checklist, report what the evidence supports and mark gate status unavailable.
+3. Run the `verify` skill for requested verification. For status alone cite dated results, flag stale evidence and avoid writes or expensive reruns.
+4. Run the `checklist` skill's *Audit* operation for an explicit audit. For a snapshot use Count when applicable. Never infer a passed release gate from counts or a version bump.
+5. Check the open risks and owners against project records. Note decisions that block the next milestone.
+6. Update CHECKLIST.md only when requested or required by a separate delivery. Preserve failures and cite changes.
+7. Report the current stage first, then completed work, evidence, blockers, unknowns and next actions. Include relevant counts when available.
