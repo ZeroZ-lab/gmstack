@@ -15,6 +15,8 @@ When a project boundary changes, check the approved brief and existing rules. Us
 
 When taking a design into an existing package, [check its bindings](../init/references/adaptation.md). Separate a public API or tooling mismatch from a change to the promised behavior. Plan the baseline, violation and recovery against the same project revision.
 
+For a reviewed design, [compare the proposal](../init/references/evolution.md) with `--evolve`. Keep unchanged IDs, trace changed paths on both sides and plan a discriminating test for each coverage gap. Resolve conflicting or retired obligations with the owner.
+
 ## Planning depth
 
 - **L3**. Check first at any tier, even for one file. Cross-module or multi-agent implementation, shared signatures, schemas or contracts, explicit detail requests or high risk (data loss, access changes, concurrency).

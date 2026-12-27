@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- [Compare a proposal with the approved design](skills/init/references/evolution.md) using `--design --evolve`. Trace paths and coverage gaps, identify conflicting boundaries and local edits, and map detailed verification failures to requirement IDs. See the [paired trials](docs/evals/2026-12-27-evolution.md).
 - [Connect a requirements design to an existing package](skills/init/references/adaptation.md) with `--design --root`. Inspect candidate bindings with `--suggest` and supply project paths, API helpers and native commands with `--bind`. Keep the original behavioral tests and check adopted files for drift.
 - Add [onboarding trials](docs/evals/2026-12-27-adapt.md) with separate design and binding submissions, real package baselines, faults and recovery. The init playbook adds guidance to step 2 and keeps its existing text.
 

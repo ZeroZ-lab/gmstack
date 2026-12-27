@@ -177,7 +177,18 @@ export function design(input, extra, gofmt = false, root) {
   // sees source on stdin. Never evaluate project code during this step.
   if (gofmt) {
     for (const path of [...paths.values(), ...(testApi ? [api] : [])]) {
-      files[path] = execFileSync("gofmt", [], { input: files[path], encoding: "utf8", timeout: 15000 });
+      const settings = { input: files[path], encoding: "utf8", timeout: 15000 };
+      // Formatter errors can quote literals. Comparisons must capture stderr
+      // before execFileSync forwards it, as well as avoid echoing the exception.
+      if (gofmt.redact) settings.stdio = "pipe";
+      try {
+        files[path] = execFileSync("gofmt", [], settings);
+      } catch (error) {
+        if (!gofmt.redact) throw error;
+        const location = error.stderr?.match(/^<standard input>(:\d+:\d+):/m)?.[1] ?? "";
+        const cause = error.code === "ENOENT" ? " not found" : error.code === "ETIMEDOUT" ? " timed out" : " failed";
+        throw new Error("gofmt" + cause + " for " + path + location);
+      }
     }
   }
   Object.assign(plan.files, files);

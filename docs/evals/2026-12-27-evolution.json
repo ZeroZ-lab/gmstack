@@ -1,0 +1,70 @@
+{
+  "js": {
+    "id": "js",
+    "pin": "b07eac099753833b29d06c614149904445739776",
+    "inputs": "fb1b4c31ac4dd232edd5434e8a95739d9cfff2372ca2971e63afcd2ae0357977",
+    "approved": "902a4954863acc5d3b554a49fe6d459c9cacdaf02eb615ce0fe76475fddd69d9",
+    "proposed": "713da712a4713c5458f57a2e575bc53158528da4b6ad6e86f78bc526661b0f5d",
+    "runs": {
+      "approved-clean": {"exit":1,"report":1,"failedStages":["lint"],"detected":[]},
+      "approved-new": {"exit":1,"report":1,"failedStages":["lint"],"detected":[]},
+      "approved-old": {"exit":1,"report":1,"failedStages":["lint","test","arch"],"detected":[["read-front","assertion","retained"]]},
+      "proposed-clean": {"exit":1,"report":1,"failedStages":["lint"],"detected":[]},
+      "proposed-legal": {"exit":1,"report":1,"failedStages":["lint"],"detected":[]},
+      "proposed-new": {"exit":1,"report":1,"failedStages":["lint","arch"],"detected":[["falsey-values","assertion","added"]]},
+      "proposed-old": {"exit":1,"report":1,"failedStages":["lint","test","arch"],"detected":[["read-front","assertion","retained"]]},
+      "proposed-restored": {"exit":1,"report":1,"failedStages":["lint"],"detected":[]}
+    }
+  },
+  "ts": {
+    "id": "ts",
+    "pin": "0cd7a9ae0f2eb6b0dbb569061d58f30eb520e7b2",
+    "inputs": "12afc886135086555632db9e308c12d6d84f0d8a75f75f82ec62666735afa062",
+    "approved": "361062f77e0a7748324715af15476c12e2bd412728809aaadee4e2966a0c03f7",
+    "proposed": "9374bc3be38f15cba94864d8057878d04206105f338d1305f9e1b0a5a1a04d20",
+    "runs": {
+      "approved-clean": {"exit":0,"report":0,"failedStages":[],"detected":[]},
+      "approved-new": {"exit":0,"report":0,"failedStages":[],"detected":[]},
+      "approved-old": {"exit":1,"report":1,"failedStages":["arch"],"detected":[["value-presence","assertion","retained"]]},
+      "proposed-clean": {"exit":0,"report":0,"failedStages":[],"detected":[]},
+      "proposed-legal": {"exit":0,"report":0,"failedStages":[],"detected":[]},
+      "proposed-new": {"exit":1,"report":1,"failedStages":["arch"],"detected":[["own-property","assertion","changed"]]},
+      "proposed-old": {"exit":1,"report":1,"failedStages":["arch"],"detected":[["value-presence","assertion","retained"]]},
+      "proposed-restored": {"exit":0,"report":0,"failedStages":[],"detected":[]}
+    }
+  },
+  "py": {
+    "id": "py",
+    "pin": "3ec6775b118f2ae030d5b12c90939c7f65668e7e",
+    "inputs": "6285bb5f8a3686953673e7f188959a7a2b094f6554e6a1e5c6bd2aaac0c8ba15",
+    "approved": "2aba0098f6fe8e98bdaa9c06ecf6a95e70bc33ab0851b12a76e25e04b4fc0e4d",
+    "proposed": "b39ae3695e6d933cd6fef9edbafc6a212653c04f65f2673a711cfa4cf47a780f",
+    "runs": {
+      "approved-clean": {"exit":0,"report":0,"failedStages":[],"detected":[]},
+      "approved-new": {"exit":0,"report":0,"failedStages":[],"detected":[]},
+      "approved-old": {"exit":1,"report":1,"failedStages":["test","arch"],"detected":[["duplicate-keys","assertion","retained"]]},
+      "proposed-clean": {"exit":0,"report":0,"failedStages":[],"detected":[]},
+      "proposed-legal": {"exit":0,"report":0,"failedStages":[],"detected":[]},
+      "proposed-new": {"exit":1,"report":1,"failedStages":["arch"],"detected":[["array-conversion","assertion","added"]]},
+      "proposed-old": {"exit":1,"report":1,"failedStages":["test","arch"],"detected":[["duplicate-keys","assertion","retained"]]},
+      "proposed-restored": {"exit":0,"report":0,"failedStages":[],"detected":[]}
+    }
+  },
+  "go": {
+    "id": "go",
+    "pin": "dbdbadc158ae6b453820b3cfb8c6cb48be4d7ddf",
+    "inputs": "c828fb2422b0e65ce7e555a248b8629fc0353498dc75ddac73b6831e2c443be3",
+    "approved": "31c043f05d634a3b516e5126d0ffcdfc84953a8e7d6f834199ed040d0b31c50c",
+    "proposed": "713bea86af2d2e0c8f448e7ccd3a075503e2258db67caa53515a8bc08ec6e2c3",
+    "runs": {
+      "approved-clean": {"exit":0,"report":0,"failedStages":[],"detected":[]},
+      "approved-new": {"exit":0,"report":0,"failedStages":[],"detected":[]},
+      "approved-old": {"exit":1,"report":1,"failedStages":["arch"],"detected":[["linked-independence","dependency","retained"]]},
+      "proposed-clean": {"exit":0,"report":0,"failedStages":[],"detected":[]},
+      "proposed-legal": {"exit":0,"report":0,"failedStages":[],"detected":[]},
+      "proposed-new": {"exit":1,"report":1,"failedStages":["arch"],"detected":[["ring-free","dependency","added"]]},
+      "proposed-old": {"exit":1,"report":1,"failedStages":["arch"],"detected":[["linked-independence","dependency","retained"]]},
+      "proposed-restored": {"exit":0,"report":0,"failedStages":[],"detected":[]}
+    }
+  }
+}

@@ -64,6 +64,17 @@ The first command returns package facts, entry and runtime hints, proposed bindi
 
 Neither command runs project code. Inspect the helper and commands before running them. Compare the original checks, a legal alternative, an isolated violation and recovery. Keep pre-existing failures visible. The [four-project study](docs/evals/2026-12-27-adapt.md) separates rule detections from complete pipeline results.
 
+## When a requirement changes
+
+Suppose a queue must now preserve `false`, `0` and empty text. Attaching that requirement to the existing object-order test leaves a gap. [Compare the proposed design](skills/init/references/evolution.md) against the complete JSON preview saved at approval. Keep the original test and add a case that would catch a missing falsey value.
+
+~~~sh
+node skills/init/scripts/blueprint.mjs --design --root "$package" --bind binding.json \
+  --evolve approved-plan.json --changed index.js --check "$package" < proposed.json
+~~~
+
+The read-only comparison shows affected requirements, checks to replay, retired files and local edits. After verification, add `--log "$log"` to trace failures in the detailed log to the responsible rules. Keep the actual verification exit and confirm the tested revision. See the [paired trials](docs/evals/2026-12-27-evolution.md) for four changes missed by the old checks and caught by the new ones.
+
 ## Skills
 
 The [skill audit](docs/skill-audit.md) explains which decisions belong to the team, the pipeline and the implementer. All nine skill names remain available. For a status question, gm reports what can be verified without writing to the project, even without a checklist. Missing release evidence still blocks release.

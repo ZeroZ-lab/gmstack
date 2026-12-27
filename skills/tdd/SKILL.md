@@ -7,6 +7,8 @@ description: Establish regression evidence for behavior changes. Use test-first 
 
 Use project tests, public contracts and accepted compatibility requirements. For a test-first request, project rule or pilot `tdd` criterion, observe red before implementing. Otherwise choose the testing sequence that fits the change and preserve equivalent evidence.
 
+For a [design change](../init/references/evolution.md), keep previous checks runnable. Exercise an old promise and a case that distinguishes the new one. Confirm which assertion or edge failed and keep a legal alternative and recovery in the evidence.
+
 ## Seams
 
 Pick a test or executable probe that crosses the real boundary at risk. Derive expectations independently of the implementation. Separate intended changes from behavior that must stay compatible. See [good tests](references/good-tests.md) for examples.

@@ -20,6 +20,8 @@ Compare the change with requirements, project boundaries and actual usage. Use t
 
 Check that approval exists for [protected changes](../verify/SKILL.md). Block unapproved changes, weakened checks, contradicted claims and material unmet requirements. Check the final snapshot against evidence. Separate verified facts from assumptions. Leave implementation choices open when they meet the contract.
 
+For a [design comparison](../init/references/evolution.md), verify the reviewed baseline independently. Trace retired checks, shared diagnostics and manual work to their original promises. Inspect the actual assertions, helper and both runs even when the comparison reports no gaps.
+
 ## Report
 
 Under `## Verdict` put one plain line containing `APPROVE`, `APPROVE WITH FIXES` or `REQUEST CHANGES`. For each finding give severity, path and line, impact and supporting evidence. Distinguish blocking issues, recommendations and optional polish. State what was checked, what was not rerun and why.
