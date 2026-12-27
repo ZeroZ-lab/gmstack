@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1
+
+- Use the bundled gmstack icon for the Codex plugin listing and composer. Validate both icon paths and keep the Codex and Claude Code manifests in sync with the package version.
+
 ## 1.4.0
 
 - Opt into the complete selected workflow and [local delivery guidance](skills/gm/references/local.md) together on shell hosts with `check-playbooks.mjs --local`. Preserve full discovery for managed projects, custom workflows and active tasks. Resolve the command through linked installations.

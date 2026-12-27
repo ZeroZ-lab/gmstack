@@ -9,7 +9,7 @@
 //   4. skills/gm links the playbook index and principles; the index links every bundled playbook,
 //      and principles.md has an index entry for every principle heading (no orphans)
 //   5. every checklist item ID in the catalog is unique and every GATE ID is present
-//   6. package.json version matches plugin.json version
+//   6. package and plugin versions agree, and Codex references the bundled icon
 //   7. hooks/hooks.json parses, every hook script it names exists and is executable, and
 //      every `gmstack:<skill>` named in hooks/routing.md is a real skill
 //   8. every bundled playbook has numbered steps (project playbooks anchor on them) and the
@@ -36,10 +36,21 @@ try {
   fail(`plugin.json: ${e.message}`);
 }
 
-// 6. package.json version
+// 6. package and plugin metadata
 if (existsSync(join(root, "package.json")) && manifest) {
   const pkg = JSON.parse(read("package.json"));
   if (pkg.version !== manifest.version) fail(`package.json version ${pkg.version} != plugin.json version ${manifest.version}`);
+  const codexPath = ".codex-plugin/plugin.json";
+  try {
+    const codex = JSON.parse(read(codexPath));
+    if (codex.name !== manifest.name || codex.version !== manifest.version)
+      fail(`${codexPath}: expected ${manifest.name}@${manifest.version}`);
+    for (const field of ["logo", "composerIcon"]) {
+      if (codex.interface?.[field] !== pkg.icon) fail(`${codexPath}: interface.${field} must reference ${pkg.icon}`);
+    }
+  } catch (e) {
+    fail(`${codexPath}: ${e.message}`);
+  }
 
   // 10. DSH bundle
   if (pkg.dsh?.bundle?.patch) {
