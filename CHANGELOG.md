@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
 
 - [Design a pipeline from project requirements](skills/init/references/design.md) before creating files. Trace scoped rules, project-specific checks and open reviews to the needs they address. Existing briefs and layout suggestions keep their command-line interface.
 - Generate project-owned behavior checks and [separate public API helpers](skills/init/references/bindings.md). Include them in drift checks. Detect empty or interrupted generated tests and missing local Python packages. Support explicit Go formatting. Default Go and Node test discovery in design mode now requires a passing case.
