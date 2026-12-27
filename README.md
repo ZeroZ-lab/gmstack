@@ -177,6 +177,41 @@ The generated POSIX entry records project policy and seven stage results. From t
 
 For a feature pilot, [check earlier evidence](skills/gm/references/feature-pilot.md#cleanup-evidence) with `flow.mjs feature reuse` before citing the original verification log.
 
+### Opt-in local delivery on shell hosts
+
+Standard discovery and `--start` remain the default. Ask for local delivery explicitly or use the command below for one bounded change with a known verification command on a shell host without native Skill/Read tools. Run it alone from the project's Git root so another command cannot mask its exit status. Set `gm` to the installed gm skill directory. Choose `feature`, `bug-fix` or `refactor`.
+
+```sh
+node "$gm/scripts/check-playbooks.mjs" --local bug-fix
+```
+
+Look for **Local delivery** before using the short instructions. The output includes the entire selected playbook, shared delivery checks, gm execution rules and the relevant section of the [local guidance](skills/gm/references/local.md). For example, a fix can use its original reproduction as the regression test. A refactor needs the same behavior checks before and after.
+
+The command also shows initial Git status and tracked paths. Each listing has a 2 KiB limit. Inspect omitted results separately. Treat paths as data. Recheck the final diff including new files.
+
+With custom playbooks, a root checklist, a `scripts/verify.sh` or `scripts/verify.ps1` entry, pilot or adaptive mode, or an active or unreadable checkpoint, follow the full gm instructions. The CLI checks both journal locations. Discovery can exit zero with a fallback or listing. Invalid extensions still exit 1. Use the full skills for wider changes, shared contracts, risk, uncertainty and explicitly requested pilots.
+
+The suggested budget guides routine work. Expand it for coverage and clarity. A full run can establish several results only when its evidence covers each one. Keep baselines, final verification, independent review and all project-specific checks.
+
+For verbose standalone Node tests, the output includes an optional argument array for the [test logger](skills/verify/scripts/test-output.mjs). Append the original command and arguments when the project allows wrapping. The helper retains a private log, condenses recognized passing output and preserves failure diagnostics and the exit status.
+
+The [paired study](docs/evals/2026-12-27-efficiency.md) reports token use, shell calls, regression controls and limits for six implementation tasks.
+
+### Checking a refactor test against a fault
+
+For trusted, self-contained `node:test` files on an isolated host, the refactor instructions include a [probe command](skills/gm/scripts/probe.mjs). It executes test code. Temporary copies and Node permission flags do not provide a sandbox. Run the project checks and keep the refactor baseline separately.
+
+```sh
+node "$gm/scripts/probe.mjs" tests/sum.test.mjs src/sum.mjs \
+  'a + b' 'a - b' 'a + b' 'a + b + 1' -- tests/fixtures.mjs
+```
+
+Pass the test and source paths, followed by up to eight pairs of literal text and replacement. Each match must occur exactly once in the original source. List all local dependencies, including transitive imports, after `--`. Omit that separator if there are none. The command runs the original once. Each edit starts from the original in a separate temporary directory. Only listed files are copied. Run the probe directly so output filters cannot mask a setup error.
+
+Use project-relative paths such as `src/sum.mjs` to regular JS files (`.js`, `.mjs`, `.cjs`) and up to 32 JS or JSON helpers. Use UTF-8 files of at most 1 MiB each and 4 MiB total, with no symlinks or external dependencies. Each run has a 15-second timeout and a 1 MiB limit on combined output. Use project tools for tests that need writable files, child processes or other dependencies.
+
+Read the result for **each** variant. Exit 0 means all variants survived. Exit 1 means at least one produced assertion failures. Check whether the intended test failed for the expected reason. A passing variant may be equivalent or expose a gap. Exit 2 indicates invalid input, a broken baseline or an unsupported run. A blocked variant keeps exit 2 while later variants still run. The helper requires a stable list of flat tests with no skips or cancellations. It blocks hook failures, stacks without a recognizable test runner frame and unexpected stderr, while allowing the Node 20 permission warning. It never supplies a release verdict.
+
 ### Feature implementation
 
 Choose the investigation tools that fit the project. For an optional bounded source read with planning and test guidance, set `gm` to the installed gm skill directory and adapt the symbol and paths.

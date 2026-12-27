@@ -1,0 +1,359 @@
+{
+  "settings": {
+    "cli": "codex-cli 0.180.0-alpha.5.1\n",
+    "code": {
+      "cases.py": "f9a1e74a8ee96aa5cb72fe076d16e804c73494583d79ab874c89013261aad97f",
+      "probes.mjs": "7f0e2aca70bc7b7d9b6f0fb8e55bcd9ba34f23d6b11e18b0e51b922219f4a720",
+      "protocol.md": "28a4b133377c58953687b676b66b3d655cc5b33da7d8c1388ce24739d710d425",
+      "run.py": "abc1d7d58bf4e60e8c55d56de2d280d1f0620e304bc790b3cc0ae34378db1e87"
+    },
+    "model": "gpt-6.3-astra",
+    "pluginRev": "48c45c52a12513540ebcbb4095c95b1d9d470b5b",
+    "pluginVersion": "1.3.0",
+    "rev": "44065ea677c6cfc18e78619a4329e73e2c573b8d",
+    "rules": "235d01f5307065df30a00ab77369512528bb19facd81dc480c15a98d97062dd3"
+  },
+  "plugins": [
+    "5c445052276977441671ad3c515a20a21cf71176e6ed1ebe683477f165a1bdae",
+    "f3dc5f514464c0fa30dc8f5ca28759158bb357ef380b672b209ca5f6b970c567"
+  ],
+  "groups": [
+    {
+      "F1": {
+        "trace": "fe0615c993d61146d22e3c209e4000ea5dec4cb16f339ef65bfcf7872f2dc7f4",
+        "passed": true,
+        "routed": true,
+        "probes": 3,
+        "input": 190582,
+        "cached": 173546,
+        "uncached": 17036,
+        "output": 1387,
+        "commands": 8,
+        "chars": 48967
+      },
+      "F3": {
+        "trace": "e933a9ef1aaebe6fd317f7145bd732a8492754c6ef2765f0b3248ad40297a5c1",
+        "passed": true,
+        "routed": true,
+        "probes": 4,
+        "input": 194882,
+        "cached": 177304,
+        "uncached": 17578,
+        "output": 2075,
+        "commands": 8,
+        "chars": 47949
+      },
+      "B1": {
+        "trace": "4330309ff0b6b4de42faf1716c0ba2216ee3f9103c34a00561b5bf73dad256a9",
+        "passed": true,
+        "routed": true,
+        "probes": 4,
+        "input": 167920,
+        "cached": 150248,
+        "uncached": 17672,
+        "output": 2091,
+        "commands": 7,
+        "chars": 50267
+      },
+      "B3": {
+        "trace": "ba6a61689e76c60b7065206de2eb621051020311a378b3f7a25c77101495a2eb",
+        "passed": true,
+        "routed": true,
+        "probes": 6,
+        "input": 226835,
+        "cached": 210345,
+        "uncached": 16490,
+        "output": 1849,
+        "commands": 10,
+        "chars": 52304
+      },
+      "R1": {
+        "trace": "06d80056c713ceef33f7807e723e4f4367cbe73cab1636746c7a6f64d26646a3",
+        "passed": true,
+        "routed": true,
+        "probes": 6,
+        "input": 261402,
+        "cached": 239858,
+        "uncached": 21544,
+        "output": 2290,
+        "commands": 10,
+        "chars": 59523
+      },
+      "R2": {
+        "trace": "3384d36a60d1696c3db2ab4788a4ea79cca2a575c92aea6b3bf419536689d642",
+        "passed": true,
+        "routed": true,
+        "probes": 3,
+        "input": 252356,
+        "cached": 232909,
+        "uncached": 19447,
+        "output": 2027,
+        "commands": 12,
+        "chars": 63112
+      }
+    },
+    {
+      "F1": {
+        "trace": "e172901ccad2922b34ae8b90dde939cb5414d1eeff7b8415499524af38d7d305",
+        "passed": true,
+        "routed": true,
+        "probes": 3,
+        "input": 191759,
+        "cached": 179316,
+        "uncached": 12443,
+        "output": 1602,
+        "commands": 7,
+        "chars": 26179
+      },
+      "F3": {
+        "trace": "7d231d1af3f9cd87955e975d96975a5979111f0d41f96c3e5d513b41544c52ae",
+        "passed": true,
+        "routed": true,
+        "probes": 4,
+        "input": 183844,
+        "cached": 168952,
+        "uncached": 14892,
+        "output": 1763,
+        "commands": 7,
+        "chars": 32575
+      },
+      "B1": {
+        "trace": "cb8f9db970c26ff7eee231d29e7cc204ba3fb71a6ab6606f4b94e6bbb803f5b1",
+        "passed": true,
+        "routed": true,
+        "probes": 4,
+        "input": 138254,
+        "cached": 124228,
+        "uncached": 14026,
+        "output": 1465,
+        "commands": 6,
+        "chars": 36100
+      },
+      "B3": {
+        "trace": "20bda0e29563d749d2b9f8a7071df3bee0204fe0f42ee422fd98732461c62f32",
+        "passed": true,
+        "routed": true,
+        "probes": 6,
+        "input": 155824,
+        "cached": 142693,
+        "uncached": 13131,
+        "output": 1323,
+        "commands": 7,
+        "chars": 29531
+      },
+      "R1": {
+        "trace": "bd26edc7341c2e578791b7422a32a901bab8eaa6adb96e97d82303ea9282e5fa",
+        "passed": true,
+        "routed": true,
+        "probes": 6,
+        "input": 188236,
+        "cached": 172258,
+        "uncached": 15978,
+        "output": 1597,
+        "commands": 8,
+        "chars": 34110
+      },
+      "R2": {
+        "trace": "3e8923f448281eaac45b1460450f4b5a506f6c3ad1b9d6e1b862863b12fa4607",
+        "passed": true,
+        "routed": true,
+        "probes": 3,
+        "input": 310881,
+        "cached": 294562,
+        "uncached": 16319,
+        "output": 1806,
+        "commands": 10,
+        "chars": 34887
+      }
+    },
+    {
+      "F1": {
+        "trace": "62371355b16c399d753d2b5a76fa4cf7857d876737ca837ded04c337a7f03aa2",
+        "passed": true,
+        "routed": true,
+        "probes": 3,
+        "input": 193207,
+        "cached": 176219,
+        "uncached": 16988,
+        "output": 1427,
+        "commands": 7,
+        "chars": 48677
+      },
+      "F3": {
+        "trace": "83eb837cb655761308f9c401df805b850dbcdc44741b13b17a97f706f156a176",
+        "passed": true,
+        "routed": true,
+        "probes": 4,
+        "input": 217231,
+        "cached": 199376,
+        "uncached": 17855,
+        "output": 2016,
+        "commands": 8,
+        "chars": 47590
+      },
+      "B1": {
+        "trace": "188172a10600f793a6486cd3f8f0fac1817668a9f195635d0fc73686fa2dfd23",
+        "passed": true,
+        "routed": true,
+        "probes": 4,
+        "input": 191215,
+        "cached": 172433,
+        "uncached": 18782,
+        "output": 2047,
+        "commands": 8,
+        "chars": 49706
+      },
+      "B3": {
+        "trace": "c3e154e13abac563ecea920f6e09aaa9719c3eae3135941b5c897af9d08c2ff7",
+        "passed": true,
+        "routed": true,
+        "probes": 6,
+        "input": 304769,
+        "cached": 287176,
+        "uncached": 17593,
+        "output": 2010,
+        "commands": 10,
+        "chars": 48386
+      },
+      "R1": {
+        "trace": "05963e29a962a4dfa3f4304b81f861269196c7719e14a4847be42c3c540965f8",
+        "passed": true,
+        "routed": true,
+        "probes": 6,
+        "input": 245541,
+        "cached": 227132,
+        "uncached": 18409,
+        "output": 2097,
+        "commands": 10,
+        "chars": 47296
+      },
+      "R2": {
+        "trace": "b5a3de6304a615aaed07791b4edc11fee499c2c7b2ce47bc091f219cd7af43d9",
+        "passed": true,
+        "routed": true,
+        "probes": 3,
+        "input": 429370,
+        "cached": 408036,
+        "uncached": 21334,
+        "output": 2391,
+        "commands": 13,
+        "chars": 63848
+      }
+    },
+    {
+      "F1": {
+        "trace": "679eca9c6591af0d4521d2c0c01cd71a399ef49c0f8b6eb7921bd58c2f5ab090",
+        "passed": true,
+        "routed": true,
+        "probes": 3,
+        "input": 132325,
+        "cached": 119712,
+        "uncached": 12613,
+        "output": 1170,
+        "commands": 6,
+        "chars": 29259
+      },
+      "F3": {
+        "trace": "f3f3c51d2e580a0158148fa61064a5fa8b0dc4a8d7a80e276da2904948deea5e",
+        "passed": true,
+        "routed": true,
+        "probes": 4,
+        "input": 159133,
+        "cached": 145775,
+        "uncached": 13358,
+        "output": 1581,
+        "commands": 5,
+        "chars": 29007
+      },
+      "B1": {
+        "trace": "4bfcfab6d349050e26299971b73754a9c9672d22d989ad14c72f34705a898e87",
+        "passed": true,
+        "routed": true,
+        "probes": 4,
+        "input": 182039,
+        "cached": 166901,
+        "uncached": 15138,
+        "output": 1643,
+        "commands": 7,
+        "chars": 40865
+      },
+      "B3": {
+        "trace": "306814c7541979a8340e435dba2dbba95b84d9cc35b0466ad3481f54313fc230",
+        "passed": true,
+        "routed": true,
+        "probes": 6,
+        "input": 333221,
+        "cached": 318260,
+        "uncached": 14961,
+        "output": 1636,
+        "commands": 9,
+        "chars": 37930
+      },
+      "R1": {
+        "trace": "ce14aa2dda428497a91eb165451738f3b279df1ea7a6d7fd3c116b237ec51b33",
+        "passed": true,
+        "routed": true,
+        "probes": 6,
+        "input": 183821,
+        "cached": 168171,
+        "uncached": 15650,
+        "output": 1730,
+        "commands": 7,
+        "chars": 35962
+      },
+      "R2": {
+        "trace": "e3a9d3e3b77e8dad7777dd7fa90cb0a04c5140283305683cb8784ae6b9ad417e",
+        "passed": true,
+        "routed": true,
+        "probes": 3,
+        "input": 256968,
+        "cached": 241521,
+        "uncached": 15447,
+        "output": 1595,
+        "commands": 8,
+        "chars": 32235
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "before": {
+        "uncached": 109767,
+        "output": 11719,
+        "commands": 55
+      },
+      "after": {
+        "uncached": 86789,
+        "output": 9556,
+        "commands": 45
+      },
+      "quality": true,
+      "limits": {
+        "uncached": true,
+        "output": false,
+        "commands": false
+      },
+      "accepted": false
+    },
+    {
+      "before": {
+        "uncached": 110961,
+        "output": 11988,
+        "commands": 56
+      },
+      "after": {
+        "uncached": 87167,
+        "output": 9355,
+        "commands": 42
+      },
+      "quality": true,
+      "limits": {
+        "uncached": true,
+        "output": true,
+        "commands": true
+      },
+      "accepted": true
+    }
+  ],
+  "accepted": false
+}

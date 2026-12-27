@@ -59,7 +59,67 @@ exact repeated nonempty outputs within a trial. These diagnostics cannot assign
 token costs to stages or establish whether a repeated check was necessary.
 Run offline tests with `python3 -B -m unittest discover -s evals/grid`.
 
+## P3 paired confirmation
+
+Use the six automatic-routing B tasks above and four private directories.
+Each session consumes quota. Prepare a baseline with the unmodified 1.3.0
+plugin and a candidate with the same release plus the exact changes under
+test. Keep the fixture and executable hooks pinned. Run the following from
+the checkout containing the candidate skills and hooks. Copy the original
+plugin descriptor from the baseline so that a later version bump leaves the
+pilot's installation path unchanged. This starts a new study. The archived
+experiment selected local delivery automatically, while the current hook
+requires an explicit request. Use the archived measurements for offline
+recalculation.
+
+```sh
+set -eu
+umask 077
+study=$(mktemp -d)
+export GRID_PLUGIN_REV=48c45c52a12513540ebcbb4095c95b1d9d470b5b
+collect_gmstack_grid_group() {
+  python3 -B evals/grid/run.py "$1" F1B1 B1B1 R1B1
+  python3 -B evals/grid/run.py "$1" F3B1 B3B1 R2B1
+  python3 -B evals/grid/score.py "$1"
+}
+collect_gmstack_grid_group "$study/base"
+mkdir -p "$study/change/plugin"
+cp -Rp skills hooks "$study/base/plugin/.claude-plugin" "$study/change/plugin/"
+collect_gmstack_grid_group "$study/change"
+python3 -B evals/grid/compare.py "$study/base" "$study/change" F1B1 F3B1 B1B1 B3B1 R1B1 R2B1
+```
+
+Use `p3.collect` and `p3.compare_round` to check all three targets before
+spending quota on confirmation. The frozen comparator checks output only.
+
+```sh
+PYTHONPATH=evals/grid python3 -B - "$study" <<'PY'
+from pathlib import Path
+from p3 import collect, compare_round
+import sys
+root = Path(sys.argv[1])
+result = compare_round(collect(root / 'base'), collect(root / 'change'))
+print(result)
+sys.exit(0 if result['accepted'] else 1)
+PY
+mkdir "$study/repeat-change"
+cp -Rp "$study/change/plugin" "$study/repeat-change/"
+collect_gmstack_grid_group "$study/repeat-change"
+collect_gmstack_grid_group "$study/repeat-base"
+python3 -B evals/grid/p3.py "$study/base" "$study/change" "$study/repeat-base" "$study/repeat-change"
+```
+
+Both rounds must pass every strict replay, hidden probe and route and reduce
+uncached input, output and completed shell calls by at least 20% each.
+The report checks trace digests, paired prompts, fixtures, settings and
+snapshot continuity. Run the scorer on the original private data first.
+Inspect the patch and behavior controls separately. These repeated tasks
+measure in-sample performance. They forbid delegation and cannot establish
+whether an independent review happened in a different project.
+
 For arm B, `matched_chars` sums exact occurrences of the trimmed gm entry,
 task playbook and shared delivery text in completed command outputs. Match
 counts are separate from command classification. Partial reads and modified
 renderings can be missed. Keep the plugin snapshot unchanged during analysis.
+
+The [P3 report](../../docs/evals/2026-12-27-efficiency.md) separates two stored comparisons. The historical reference (iteration 28) passed the efficiency gate. Iteration 32 missed it. Preserve both results. Run `python3 -B -m unittest discover -s evals/grid` to recheck the two archived decisions offline. The examples above collect fresh measurements. The shipped hook now requires an explicit request for local delivery. To test that mode directly use the documented `--local` entry. Changing prompts or plugin contents is a new study.

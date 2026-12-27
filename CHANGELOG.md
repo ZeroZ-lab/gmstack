@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Opt into the complete selected workflow and [local delivery guidance](skills/gm/references/local.md) together on shell hosts with `check-playbooks.mjs --local`. Preserve full discovery for managed projects, custom workflows and active tasks. Resolve the command through linked installations.
+- Reuse a single baseline across isolated literal edits for [trusted Node refactor tests](README.md#checking-a-refactor-test-against-a-fault). Check failed assertions and surviving edits separately.
+
 ## 1.3.0
 
 - [Challenge generated rules](skills/verify/references/challenge.md) against legal alternatives and isolated faults. Detect surviving faults, empty tests, duplicate checks and assumptions that reject valid implementations. See the [controlled trials](docs/evals/2026-12-27-challenge.md).

@@ -13,6 +13,7 @@ Define project boundaries and acceptance checks before implementation. Use the p
 - Design alone → [plan](../plan/SKILL.md) and stop. With implementation, plan inside the delivery playbook even if the user names `plan`.
 - New behavior → feature, broken → bug-fix (reproduce), unchanged → refactor. Diagnosis only → investigation, diff assessment → review (both read-only). Other or unclear → [index](references/playbook-index.md).
 - At repo root run `node <gm directory>/scripts/check-playbooks.mjs` once. Add `--start <name>` only for clear bundled matches without native Skill/Read tools.
+- Only when the user explicitly requests local delivery on a shell host without native Skill/Read tools, use `--local NAME` in place of `--start <name>` for a bounded feature, bug-fix or refactor. For broader work, pilots, a fallback or uncertainty use the full workflow.
 - Listing → consider standalone matches first, then rerun alone with `--show <selected-name>`. Errors → report every `problem:` and use bundled files only. Read the chosen bundled file if absent from output. No match → [default loop](#default-loop).
 - Read the entire workflow and appended rules once before investigation.
 - Without CHECKLIST.md, report progress from available evidence without claiming a gate verdict. For release requests stop at `not releasable: no CHECKLIST.md`. For other work, note the gap once, skip checklist updates and Count, and use available project checks. Only onboard through a requested init.
@@ -21,7 +22,7 @@ Define project boundaries and acceptance checks before implementation. Use the p
 
 - Identify the goal, scope, project boundaries and checks. Track numbered steps and extensions in session or with host tools. Use `Otherwise` for unmatched replacements. Keep manual reports separate from the journals in `.gmstack/tasks/`.
 - Invoke `plan` for explicit plans, high risk, cross-module work, multiple implementers or shared contracts. Follow [checkpoints](references/checkpoints.md) before cross-module, delegated, multi-session or resumed edits.
-- Use named skills through the host or read their SKILL.md. Choose methods that fit the project. [Principles](references/principles.md) are prompts for judgment. Prefer project tools for enforceable rules. Keep stronger project checks.
+- Use named skills through the host, the local delivery rules where applicable or their SKILL.md. Choose methods that fit the project. [Principles](references/principles.md) are prompts for judgment. Prefer project tools for enforceable rules. Keep stronger project checks.
 - Preserve evidence for each requirement, including failures, skips, uncertainty and any missing review. Cite existing reports once. Use `unslop` only for requested prose editing or a project requirement.
 - Feature, bug-fix and refactor follow [shared delivery](references/delivery.md#shared-delivery). For other deliveries verify after the final edits. Keep read-only tasks read-only.
 
