@@ -6,6 +6,8 @@ Use the [architecture rule library](rule-library.md) to choose, combine and expl
 
 ## Start from intent
 
+With only a request and a stack, [design the rules and project checks](design.md) using `--design`. The regular brief below also works for known commands and boundaries. Keep the two inputs separate.
+
 Derive the brief from the request, agreed architecture decisions, stack and host constraints. Ask only about unresolved choices with material impact. Distinguish requirements, facts and proposals. Show the proposed dependency directions, tools, expected failures and outstanding decisions before adoption. Prefer existing project checks. Never derive approval from directory names.
 
 For a proposed TypeScript service, a model can translate “business rules stay independent of HTTP and persistence” into this preview before a project directory exists.

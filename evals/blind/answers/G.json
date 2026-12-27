@@ -1,0 +1,45 @@
+{
+  "tier": "S",
+  "stack": "go",
+  "source": ".",
+  "requirements": {
+    "configuration": "接入方指定初始状态和转换表，每条转换包含事件名、允许的来源状态和目标状态。创建后可以读取指定的初始状态。",
+    "routing": "合法事件按事件名和当前状态共同选择转换。同名事件在不同状态可以到达不同目标，每次成功后都能读取正确的新状态。",
+    "unknown-event": "未声明的事件必须返回错误，当前状态保持不变。",
+    "wrong-source": "已声明但当前状态不允许的事件必须返回错误，当前状态保持不变。",
+    "independence": "独立创建的两个实例各自按自己的配置和当前状态运行，互不影响。"
+  },
+  "assumptions": [
+    "按面向接入团队发布的库选择 S。按要求使用单个 Go module 和 Go 1.25，go.mod 声明 go 1.25。暂用 example.com/fsm 作为模块路径，根包名为 fsm，发布前按实际仓库调整。",
+    "暂用字符串表示状态和事件，公开 Transition{Event string, From []string, To string}、New(initial string, transitions []Transition) *Machine、State() string 和 Trigger(event string) error。接口名称、入参组织和返回形式集中在 testApi。若改用按来源逐条注册和返回当前状态的另一套接口，只需重写调用映射并复用断言。",
+    "仅使用来源与事件组合无歧义的配置。冲突配置、同一实例的并发访问、错误类型和错误文案未约定，留待发布前评审。事件用作转换输入，没有订阅或对外发布要求。单个根包即可承载这些行为，不预设内部子包或分层依赖。",
+    "使用默认 Go 流水线，准备 POSIX shell、awk、Go 1.25 和 gitleaks，执行格式检查、vet、编译、构建、测试、架构契约与密钥扫描。CI 平台和准备命令待定，沿用 sh scripts/verify.sh 作为统一入口。由库维护者评审模块路径、公开接口和工具版本，具体负责人待定。"
+  ],
+  "testApi": "package main\n\nimport fsm \"example.com/fsm\"\n\ntype edge struct {\n\tevent string\n\tfrom  []string\n\tto    string\n}\n\ntype machine struct {\n\tstate func() string\n\ttrigger func(string) error\n}\n\nfunc newMachine(initial string, edges ...edge) machine {\n\trules := make([]fsm.Transition, len(edges))\n\tfor i, e := range edges {\n\t\trules[i] = fsm.Transition{Event: e.event, From: e.from, To: e.to}\n\t}\n\tm := fsm.New(initial, rules)\n\treturn machine{state: m.State, trigger: m.Trigger}\n}\n",
+  "decisions": [
+    {
+      "name": "event-routing",
+      "covers": ["configuration", "routing", "unknown-event", "wrong-source"],
+      "why": "接入方依赖每一步的公开结果。用同一张表从两个初始状态出发，检查多个来源、同一来源的不同事件、同名事件的不同目标，以及两类失败后的状态和后续合法操作。状态规则已覆盖拒绝时的状态保护，无需额外绑定聚合规则。",
+      "checks": {
+        "legalTransitions": {
+          "allow": "顺序查找转换列表或预先建立索引均可。queued 和 idle 收到 advance 都进入 review，review 再收到 advance 进入 done。拒绝非法事件后仍能按原状态继续。",
+          "reject": "只按事件名选择目标，导致 review 再收到 advance 后仍停在 review。",
+          "code": "package main\n\nfunc check(expect func(bool, string)) {\n\trules := []edge{\n\t\t{\"advance\", []string{\"idle\", \"queued\"}, \"review\"},\n\t\t{\"advance\", []string{\"review\"}, \"done\"},\n\t\t{\"queue\", []string{\"idle\"}, \"queued\"},\n\t}\n\tm := newMachine(\"idle\", rules...)\n\texpect(m.state() == \"idle\", \"initial state must be idle\")\n\texpect(m.trigger(\"queue\") == nil, \"queue must succeed from idle\")\n\texpect(m.state() == \"queued\", \"queue from idle must reach queued\")\n\texpect(m.trigger(\"advance\") == nil, \"advance must accept the second allowed source queued\")\n\texpect(m.state() == \"review\", \"advance from queued must reach review\")\n\texpect(m.trigger(\"unlisted\") != nil, \"unknown event must return an error\")\n\texpect(m.state() == \"review\", \"unknown event changed review state\")\n\texpect(m.trigger(\"queue\") != nil, \"known event queue must return an error from review\")\n\texpect(m.state() == \"review\", \"disallowed queue changed review state\")\n\texpect(m.trigger(\"advance\") == nil, \"advance must still succeed from review after rejections\")\n\texpect(m.state() == \"done\", \"advance from review must reach done\")\n\tn := newMachine(\"queued\", rules...)\n\texpect(n.state() == \"queued\", \"caller-selected queued initial state was ignored\")\n\texpect(n.trigger(\"advance\") == nil, \"advance must succeed directly from initial queued\")\n\texpect(n.state() == \"review\", \"initial queued must advance to review\")\n\tp := newMachine(\"idle\", rules...)\n\texpect(p.trigger(\"advance\") == nil, \"advance must also accept the first allowed source idle\")\n\texpect(p.state() == \"review\", \"advance from idle must reach review instead of queued\")\n}\n"
+        }
+      }
+    },
+    {
+      "name": "instance-independence",
+      "covers": ["configuration", "independence"],
+      "why": "交错驱动相同配置和不同配置的实例，分别检验当前状态和转换选择是否互相污染。只约束构造结果的独立性，允许共享不可变数据，构造方式由实现选择。",
+      "checks": {
+        "independentProducts": {
+          "allow": "两个实例可以共享只读规则索引。一个实例推进时，另一个仍停在自己的状态，同名事件也可以按各自配置去往不同目标。",
+          "reject": "创建第二个实例时覆盖了第一个实例的转换表，使第一个实例也进入第二个实例配置的目标。",
+          "code": "package main\n\nfunc check(expect func(bool, string)) {\n\tflow := []edge{\n\t\t{\"start\", []string{\"ready\"}, \"running\"},\n\t\t{\"finish\", []string{\"running\"}, \"complete\"},\n\t}\n\ta := newMachine(\"ready\", flow...)\n\tb := newMachine(\"ready\", flow...)\n\texpect(a.trigger(\"start\") == nil, \"first instance must start\")\n\texpect(a.state() == \"running\", \"first instance must be running\")\n\texpect(b.state() == \"ready\", \"starting first instance moved the second\")\n\texpect(b.trigger(\"start\") == nil, \"second instance must start independently\")\n\texpect(b.trigger(\"finish\") == nil, \"second instance must finish independently\")\n\texpect(b.state() == \"complete\", \"second instance must be complete\")\n\texpect(a.state() == \"running\", \"finishing second instance moved the first\")\n\tx := newMachine(\"ready\", flow...)\n\ty := newMachine(\"ready\", edge{\"start\", []string{\"ready\"}, \"paused\"}, edge{\"finish\", []string{\"paused\"}, \"closed\"})\n\texpect(x.trigger(\"start\") == nil, \"original start must survive later construction\")\n\texpect(x.state() == \"running\", \"later configuration replaced the original start target\")\n\texpect(y.state() == \"ready\", \"starting original flow moved the alternate flow\")\n\texpect(y.trigger(\"start\") == nil, \"alternate start must succeed\")\n\texpect(y.state() == \"paused\", \"alternate start must use its own target\")\n\texpect(x.trigger(\"finish\") == nil, \"original flow must finish from running\")\n\texpect(x.state() == \"complete\", \"original finish must reach complete\")\n\texpect(y.state() == \"paused\", \"finishing original flow moved the alternate flow\")\n\texpect(y.trigger(\"finish\") == nil, \"alternate flow must finish from paused\")\n\texpect(y.state() == \"closed\", \"alternate finish must reach closed\")\n\texpect(x.state() == \"complete\", \"finishing alternate flow moved the original flow\")\n}\n"
+        }
+      }
+    }
+  ]
+}

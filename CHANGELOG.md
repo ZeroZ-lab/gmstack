@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- [Design a pipeline from project requirements](skills/init/references/design.md) before creating files. Trace scoped rules, project-specific checks and open reviews to the needs they address. Existing briefs and layout suggestions keep their command-line interface.
+- Generate project-owned behavior checks and [separate public API helpers](skills/init/references/bindings.md). Include them in drift checks. Detect empty or interrupted generated tests and missing local Python packages. Support explicit Go formatting. Default Go and Node test discovery in design mode now requires a passing case.
+- Add [blind trials](evals/blind/README.md) with frozen model submissions, held-out projects and executable counterexamples. The second step of the init playbook now links to design mode. Recheck extensions that quote the old sentence.
+
 ## 0.21.0
 
 - Add a [reusable architecture rule library](skills/init/references/rule-library.md). Suggest rules from planned modules or a package, bind project tests, combine scoped rules and extend the catalog with team JSON. See [live checks across four languages](docs/evals/2026-12-27-architecture.md).

@@ -1,0 +1,97 @@
+{
+  "tier": "S",
+  "stack": "python",
+  "source": "src/versionkit",
+  "tooling": {
+    "typecheck": "mypy",
+    "test": "pytest"
+  },
+  "requirements": {
+    "distribution": "向其他开发者分发可在 Python 3.12 上使用的版本库，采用 Python 标准构建工具链打包，用 pytest 做回归测试。",
+    "optional-cli": "提供可选命令行程序，移除命令行代码后，其他应用仍能导入库并使用版本运算。",
+    "parse": "解析 major.minor.patch 以及可独立出现或同时出现的预发布和构建后缀。",
+    "major-bump": "上调主版本时返回新值，主版本加一，次版本与补丁归零，移除预发布和构建后缀，保留原值。",
+    "build-precedence": "比较优先级时忽略构建元数据。",
+    "release-precedence": "相同主、次、补丁号的预发布版优先级低于正式版。"
+  },
+  "assumptions": [
+    "按对外分发的开发者库选择 S。包名暂定 versionkit，src/versionkit/__init__.py 导出 Version，core 实现版本运算，cli 提供 python -m versionkit.cli 入口。模块可使用单文件或子包。",
+    "暂定公开接口为 Version.parse(text)、str(version)、version.bump_major() 和 version.compare_precedence(other)。合法示例通过 str 保留完整版本文本，缺少数字段或后缀标识符时抛出 ValueError。优先级比较返回负数、零或正数，不约束对象相等性、散列或内部存储。",
+    "三个数字段按数值依次比较。暂不规定不同预发布标识符之间的排序、命令行参数细节或其他未提出的完整 SemVer 规则。",
+    "使用 Python 3.12 环境、pyproject.toml、setuptools 构建后端和标准 build 前端。在验证前准备构建依赖、Ruff、mypy、pytest、Import Linter 和 gitleaks，沿用默认验证阶段。工具具体版本待在该环境锁定。",
+    "未指定 CI 平台、安装脚本或团队归属。先使用通用验证入口，发布前由库维护者确认构建产物及命令行交付方式。"
+  ],
+  "decisions": [
+    {
+      "name": "cli-dependency",
+      "covers": ["optional-cli"],
+      "why": "命令行可以调用版本运算。核心代码直接或经辅助模块依赖可移除的命令行入口，都会使库难以单独交付。无需为这个单一运算库增加服务层、仓储或插件机制。",
+      "modules": {
+        "core": "core",
+        "publicEntry": "cli"
+      },
+      "use": ["public-entry"]
+    },
+    {
+      "name": "standalone-import",
+      "covers": ["optional-cli"],
+      "why": "核心模块的导入规则无法单独保证包初始化和运行时路径可用。在独立检查进程中让命令行模块不可导入，再从应用使用的包入口执行版本运算。",
+      "custom": {
+        "type": "check",
+        "allow": "包入口直接导出版本类型，或在首次访问时加载版本类型，均可在没有命令行模块时使用。",
+        "reject": "包初始化依赖命令行模块导出的辅助函数，移除命令行就无法导入 Version。",
+        "code": "from unittest.mock import patch\n\ndef check(expect):\n    with patch.dict('sys.modules', {'versionkit.cli': None}):\n        try:\n            from versionkit import Version\n            before = Version.parse('2.3.4')\n            after = before.bump_major()\n            result = after.compare_precedence(before)\n        except ImportError as error:\n            expect(False, 'CLI unavailable: importing or using versionkit failed: ' + str(error))\n            return\n        expect(str(after) == '3.0.0' and result > 0, 'Version operations must work without versionkit.cli')"
+      }
+    },
+    {
+      "name": "parse-versions",
+      "covers": ["parse"],
+      "why": "调用方必须能读取数值段和两种可选后缀。独立检查各种组合及不完整输入，允许使用不同的解析算法。",
+      "custom": {
+        "type": "check",
+        "allow": "逐段解析和正则解析都可以完整往返 12.3.40-rc.2+linux.7。",
+        "reject": "解析器只在存在预发布后缀时才保留构建后缀，导致 1.2.3+build.9 丢失元数据。",
+        "code": "from versionkit import Version\n\ndef check(expect):\n    for text in ('0.0.0', '12.3.40', '1.2.3-rc.1', '1.2.3+build.9', '12.3.40-rc.2+linux.7'):\n        value = Version.parse(text)\n        expect(str(value) == text, 'Parsing must preserve all version components in ' + text)\n    for text in ('1.2', '1.x.3', '1.2.3-', '1.2.3+'):\n        try:\n            Version.parse(text)\n        except ValueError:\n            continue\n        expect(False, 'Expected ValueError for incomplete or invalid version ' + text)"
+      }
+    },
+    {
+      "name": "new-major-value",
+      "covers": ["major-bump"],
+      "why": "升级结果可能与历史版本同时被调用方保存。需要同时验证新值和旧引用可见的内容，无需指定冻结类、构造器或复制方式。",
+      "custom": {
+        "type": "check",
+        "allow": "直接构造新值或复用不可变组件都能把 9.8.7-rc.2+ci.42 升为 10.0.0，同时保留完整旧值。",
+        "reject": "升级返回了正确的新版本，却清除了先前保存的版本的后缀。",
+        "code": "from versionkit import Version\n\ndef check(expect):\n    for text, target in (('9.8.7-rc.2+ci.42', '10.0.0'), ('0.2.5', '1.0.0'), ('3.0.1-beta', '4.0.0'), ('12.4.0+job.8', '13.0.0')):\n        current = Version.parse(text)\n        saved = current\n        upgraded = current.bump_major()\n        expect(upgraded is not saved, 'bump_major must return a new value for ' + text)\n        expect(str(saved) == text, 'bump_major changed the saved version ' + text)\n        expect(str(upgraded) == target, 'Expected incremented major, zero minor and patch, and no suffixes: ' + target)"
+      }
+    },
+    {
+      "name": "ignore-build-metadata",
+      "covers": ["build-precedence"],
+      "why": "构建信息应能保留在版本文本中，同时不影响优先级。比较结果与值相等的定义分开验证。",
+      "custom": {
+        "type": "check",
+        "allow": "比较键省略构建字段或逐段比较后直接返回平局，均使 1.2.3+one 与 1.2.3+two 同级。",
+        "reject": "其他字段相同时用构建标识符打破平局。",
+        "code": "from versionkit import Version\n\ndef check(expect):\n    for left, right in (('1.2.3+one', '1.2.3+two'), ('1.2.3', '1.2.3+ci.5'), ('2.0.1-rc.2+abc', '2.0.1-rc.2+xyz'), ('2.0.1-rc.2', '2.0.1-rc.2+build')):\n        a, b = Version.parse(left), Version.parse(right)\n        expect(a.compare_precedence(b) == 0, 'Build metadata changed precedence for ' + left + ' and ' + right)\n        expect(b.compare_precedence(a) == 0, 'Build metadata changed reverse precedence for ' + right + ' and ' + left)"
+      }
+    },
+    {
+      "name": "version-order",
+      "covers": ["release-precedence"],
+      "why": "使用同号版本验证预发布与正式版的方向，使用跨号对照排除恒定比较结果及无条件将所有预发布排在所有正式版之前的实现。",
+      "custom": {
+        "type": "check",
+        "allow": "按数字段和发布状态构造比较键或分支比较，都能使 2.1.0-rc.1 低于 2.1.0 且高于 2.0.9。",
+        "reject": "比较三个数字段后直接判平，导致同号预发布和正式版同级。",
+        "code": "from versionkit import Version\n\ndef check(expect):\n    for low, high in (('2.1.0-rc.1', '2.1.0'), ('1.0.0-beta+z', '1.0.0+a'), ('2.0.9', '2.1.0-rc.1'), ('9.9.9', '10.0.0'), ('1.9.9', '1.10.0'), ('1.2.9', '1.2.10')):\n        a, b = Version.parse(low), Version.parse(high)\n        expect(a.compare_precedence(b) < 0, low + ' must precede ' + high)\n        expect(b.compare_precedence(a) > 0, high + ' must follow ' + low)"
+      }
+    },
+    {
+      "name": "release-artifacts",
+      "covers": ["distribution", "optional-cli"],
+      "why": "源码检查不会发现构建时遗漏模块、安装后误导入工作树、命令行交付方式不完整等问题。构建和 pytest 由默认流水线执行，产物验收待首版包可用后完成。",
+      "manual": "在 Python 3.12 执行完整验证，核对 pytest 收集并通过版本回归用例。检查源码分发包和 wheel，在工作树外的干净环境分别安装并确认导入来自安装目录。按最终命令行约定验证带 CLI 的安装可执行一次版本运算，再用去掉 cli 模块的临时副本构建并安装，确认仅用包公开接口仍能解析、升级及比较，且没有失效的命令行入口。"
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "tier": "S",
+  "stack": "go",
+  "source": ".",
+  "requirements": {
+    "runtime": "面向真实用户的教练排班服务使用 Go 1.25，整个项目只有一个 Go 模块。",
+    "storage": "排班服务可以更换数据库。",
+    "reuse": "时段规则可以独立复用，不依赖数据库驱动或上层业务流程。",
+    "read": "日程查询可单独分发，无需写操作的执行代码。",
+    "booking": "可用时段能安排训练。已预约时直接设为可用必须报错且完整保留预约状态，只有取消训练才能重新释放时段。"
+  },
+  "assumptions": [
+    "暂用模块路径 example.com/coachschedule，根目录 go.mod 声明 go 1.25。采用 Go 1.25 工具链和 S 级默认流水线，使用 gofmt、go vet、编译检查、go build、go test、基于 go list 和 awk 的依赖检查、Go 行为检查和 gitleaks。CI 平台、工具补丁版本和负责人待定，沿用统一验证入口，不预设托管平台。",
+    "slots 为公开的时段包。application 根包声明存储接口，application/queries 和 application/commands 分别实现查询与写入流程。adapters 包及其子包承接数据库实现，由服务入口组装。查询只接收读取所需的接口。单独分发指查询包可以独立构建和使用，无需增加 go.mod 或拆分数据库。",
+    "暂定 slots.NewAvailable() 返回一个可用时段，Schedule、SetAvailable、Cancel 均返回 error。Snapshot() 返回与后续修改隔离的完整预约状态值，Status 可与 slots.Available 和 slots.Booked 比较。只比较业务状态，不含读取时生成的元数据。若改为返回新值的纯函数，可只调整 bindSlot 中的调用和快照映射，保留同一组断言。",
+    "预约状态图和拒绝操作的原子性由同一个公开行为用例覆盖，不重复生成状态规则。暂不约定预约编号、错误文案、事件发布、并发策略或具体数据库。"
+  ],
+  "decisions": [
+    {
+      "name": "slot-reuse",
+      "covers": ["reuse"],
+      "why": "独立使用时段规则的调用方无需带入持久化实现或排班流程，经过辅助包的间接依赖也会破坏复用。",
+      "modules": {
+        "domain": "slots",
+        "application": "application",
+        "adapters": "adapters"
+      },
+      "use": ["domain-isolation", "layers"]
+    },
+    {
+      "name": "replaceable-storage",
+      "covers": ["storage"],
+      "why": "由使用方声明所需存储能力，具体数据库实现由外部装配。更换驱动时，存储接口及依赖它的流程无需导入实现包。",
+      "modules": {
+        "repositoryPort": "application",
+        "repositoryImpl": "adapters"
+      },
+      "use": ["repository"]
+    },
+    {
+      "name": "query-distribution",
+      "covers": ["read"],
+      "why": "查询方可以复用公共数据定义，直接或经辅助包引入写入流程都会使独立分发依赖写操作代码。",
+      "modules": {
+        "queries": "application/queries",
+        "commands": "application/commands"
+      },
+      "use": ["cqrs"]
+    },
+    {
+      "name": "reserved-slot",
+      "covers": ["booking"],
+      "why": "从可用状态实际安排训练，在同一时段上验证直接释放报错且预约完全不变，再验证取消确实可以释放。仅检查错误返回会漏掉先清除预约再报错的实现。",
+      "checks": {
+        "atomicRejection": {
+          "allow": "可变对象或不可变值都可以完成预约，拒绝直接释放后保留原预约，再经取消恢复可用。",
+          "reject": "直接释放返回错误，却已改变预约快照中的业务状态。",
+          "code": "package main\n\nimport (\n\t\"reflect\"\n\n\t\"example.com/coachschedule/slots\"\n)\n\ntype slotView struct {\n\tavailable bool\n\tbooked    bool\n\tstate     any\n}\n\nfunc bindSlot() (func() slotView, func() error, func() error, func() error) {\n\ts := slots.NewAvailable()\n\tread := func() slotView {\n\t\tv := s.Snapshot()\n\t\treturn slotView{available: v.Status == slots.Available, booked: v.Status == slots.Booked, state: v}\n\t}\n\treturn read, s.Schedule, s.SetAvailable, s.Cancel\n}\n\nfunc check(expect func(bool, string)) {\n\tread, schedule, release, cancel := bindSlot()\n\tstart := read()\n\texpect(start.available && !start.booked, \"初始时段应可用且没有预约\")\n\texpect(schedule() == nil, \"可用时段安排训练失败\")\n\tbefore := read()\n\texpect(before.booked && !before.available, \"安排训练后时段应已预约且不可用\")\n\texpect(release() != nil, \"已预约时直接设为可用必须报错\")\n\tafter := read()\n\texpect(reflect.DeepEqual(before, after), \"拒绝直接释放时改变了原预约状态\")\n\texpect(cancel() == nil, \"拒绝直接释放后原训练应仍可取消\")\n\tend := read()\n\texpect(end.available && !end.booked, \"取消训练后时段应重新可用且没有预约\")\n}"
+        }
+      },
+      "use": ["aggregate-invariant"]
+    },
+    {
+      "name": "distribution-review",
+      "covers": ["runtime", "reuse", "storage", "read", "booking"],
+      "why": "模块内的包依赖检查无法识别任意第三方驱动、未启用的构建标签或包内新增的释放入口。",
+      "manual": "交付前核对根 go.mod、实际 Go 1.25 工具链和单模块布局。在支持的平台和构建标签下用 go list -deps 核对 slots 不含外部数据库驱动，独立构建查询包并检查其依赖中没有写入执行代码。选定存储方案后，在入口替换存储实现，复核接口未泄漏驱动类型。枚举公开时段变更入口，确认除取消训练外没有其他路径能释放预约，新增路径时扩充行为用例。"
+    }
+  ]
+}

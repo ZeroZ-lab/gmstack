@@ -1,0 +1,83 @@
+{
+  "tier": "S",
+  "stack": "go",
+  "source": ".",
+  "requirements": {
+    "delivery": "在单个 Go 1.25 module 内分别构建和交付运营、站点和客户服务。",
+    "roles": "运营人员订舱和安排路线，站点人员登记装卸，客户只查询运输进度。",
+    "customer": "客户版的直接和间接依赖均不得包含运营或站点的写入业务，即使经过公共工具。",
+    "offline": "移除三类服务和全部存储实现后，货物运输规则仍可供离线计算使用。各服务可以共享这些规则。",
+    "storage": "首版可以使用内存存储，后续可以替换存储实现。"
+  },
+  "assumptions": [
+    "按面向真实用户的 S 级项目规划。根目录只设一个 go.mod，声明 go 1.25.0，使用 Go 1.25 工具链。",
+    "暂定 operations、station、customer 各为一个可执行 main 包，分别把对应服务的用例、入口和专属代码放在本目录及其子包。订舱与路线安排归 operations，装卸登记归 station。共享工具不承载这些用例。",
+    "cargo 是可导入的货物规则包。三个服务都可调用它，离线调用方也可直接导入它。无需为共享计算复制代码或部署额外服务。",
+    "ports 暂放可替换的存储接口，storage 包及子包收纳全部具体存储实现，先用内存。入口负责选择实现，客户用例只接收查询所需能力。接口名称、方法和存储数据形态待定。",
+    "采用默认的 gofmt、go vet、编译检查、go build、go test、基于 go list 和 awk 的架构检查及 gitleaks 扫描。在模块根目录运行 sh scripts/verify.sh。CI 平台和环境准备命令尚未指定，先不生成平台专用工作流。",
+    "暂不规定状态图、事务、事件、协议或 API。客户查询与写入用例之间需要依赖隔离，无需据此规定独立读库或异步投影。"
+  ],
+  "decisions": [
+    {
+      "name": "customer-operations",
+      "covers": ["customer", "roles", "delivery"],
+      "why": "客户版不能通过直接调用或公共工具引入运营的订舱及路线安排代码。",
+      "modules": {"queries": "customer", "commands": "operations"},
+      "use": ["cqrs"]
+    },
+    {
+      "name": "customer-station",
+      "covers": ["customer", "roles", "delivery"],
+      "why": "即使公共工具封装了装卸登记，客户版也不能依赖站点服务。",
+      "modules": {"queries": "customer", "commands": "station"},
+      "use": ["cqrs"]
+    },
+    {
+      "name": "cargo-operations",
+      "covers": ["offline"],
+      "why": "移除运营服务后仍能计算货物运输规则，运营用例可以调用规则包。",
+      "modules": {"domain": "cargo", "application": "operations"},
+      "use": ["layers"]
+    },
+    {
+      "name": "cargo-station",
+      "covers": ["offline"],
+      "why": "离线计算不能直接或经辅助包调用站点的装卸登记用例。",
+      "modules": {"domain": "cargo", "application": "station"},
+      "use": ["layers"]
+    },
+    {
+      "name": "cargo-customer",
+      "covers": ["offline"],
+      "why": "货物规则必须在没有客户进度查询服务的情况下独立使用。",
+      "modules": {"domain": "cargo", "application": "customer"},
+      "use": ["layers"]
+    },
+    {
+      "name": "cargo-storage",
+      "covers": ["offline", "storage"],
+      "why": "离线计算不需要内存库或后续的其他存储实现，存储实现可以使用货物模型。",
+      "modules": {"domain": "cargo", "adapters": "storage"},
+      "use": ["domain-isolation"]
+    },
+    {
+      "name": "replaceable-storage",
+      "covers": ["storage"],
+      "why": "存储接口不能直接或间接引用某个实现，否则替换实现会牵动接口本身。",
+      "modules": {"outboundPorts": "ports", "adapters": "storage"},
+      "use": ["ports-adapters"]
+    },
+    {
+      "name": "release-review",
+      "covers": ["delivery", "customer", "offline"],
+      "why": "模块内导入图只覆盖当前平台和构建标签，无法判断交付包额外夹带的代码、共享包中的业务归属或离线计算是否实际可用。",
+      "manual": "对每个交付平台和标签组合分别运行验证入口，逐个构建 ./operations、./station、./customer 并检查各自交付物。在独立临时副本中去掉 operations 和 station 后构建客户版，核对公共包和随附资源没有订舱、路线安排或装卸登记实现。在另一副本去掉 operations、station、customer 和 storage 后，对 ./cargo/... 运行编译和测试，并在计算示例确定后用离线调用方验证相同输入得到相同结果。"
+    },
+    {
+      "name": "service-contracts",
+      "covers": ["roles", "storage"],
+      "why": "导入限制无法证明客户实际只读，也不能证明业务调用了选定的存储实现。具体业务接口尚未约定。",
+      "manual": "确认各服务公开操作和权限后，验证运营能订舱和安排路线、站点能登记装卸、客户能查进度且不能执行写入。核对存储选择集中在装配处，接口确定后用内存实现和另一种替代实现运行同一组用例，确认切换无需修改货物规则和用例。分别交付时还需确认各进程如何共享运输进度，不能假设独立进程的内存自动互通。"
+    }
+  ]
+}

@@ -11,7 +11,7 @@ Derive observable criteria and non-goals from the request, constraints and PRD o
 
 For an impact assessment or an uncertain shared boundary, [trace indirect consumers](references/impact.md). Distinguish necessary edits from callers that inherit the change and need verification.
 
-When a project boundary changes, check the approved brief and existing rules. Use the [architecture rule library](../init/references/rule-library.md) to propose a missing check. Identify the allowed change and the counterexample that would distinguish it.
+When a project boundary changes, check the approved brief and existing rules. Use the [architecture rule library](../init/references/rule-library.md) to propose a missing check. For a new project, [trace requirements to checks](../init/references/design.md) before choosing a layout. Identify the allowed change and the counterexample that would distinguish it.
 
 ## Planning depth
 

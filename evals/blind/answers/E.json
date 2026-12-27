@@ -1,0 +1,90 @@
+{
+  "tier": "S",
+  "stack": "go",
+  "source": ".",
+  "requirements": {
+    "storage": "排班服务可以更换数据库。",
+    "slot-reuse": "时间段规则能单独复用，不依赖数据库驱动和上层业务流程。",
+    "query-distribution": "日程查询可以单独分发，不需要执行写操作的代码。",
+    "booking": "可以在可用时段安排训练，只有取消训练才能重新释放已预约时段。",
+    "preservation": "尝试把已预约时段直接设为可用必须报错，并完整保留原预约状态。"
+  },
+  "assumptions": [
+    "按面向真实用户的服务选择 S 级。使用 Go 1.25 单模块，暂定模块路径 example.com/coachschedule，go.mod 位于根目录。路径及下列公开接口为建项提案。",
+    "slot 是可独立导入的时段规则包，app/queries 和 app/commands 分别提供查询与写入流程。ports 定义可分别实现的读取和写入接口，adapters 收纳数据库实现和驱动接入，服务入口负责装配。查询与写入可共享数据定义和数据库，无须引入独立读库或事件总线。",
+    "slot.NewAvailable() 返回一个独立的可用时段。Book(trainingID string)、SetAvailable()、Cancel() 均返回 error。Snapshot() 返回可比较的值快照，Available bool 和 TrainingID string 表示完整的可观察预约状态，未预约时 TrainingID 为空字符串。内部表示和状态转换算法由实现者选择。",
+    "沿用 Go 默认流水线，使用 gofmt、go vet、编译检查、go build、go test、基于 go list 和 awk 的依赖检查、Go 行为测试与 gitleaks。CI 运行同一验证入口。托管平台、工具补丁版本、数据库驱动清单与维护人待确认。"
+  ],
+  "decisions": [
+    {
+      "name": "slot-dependencies",
+      "covers": ["slot-reuse"],
+      "why": "时段可以由业务流程调用或由持久化实现还原。时段包经共享辅助包间接依赖其中任一层也会妨碍复用。",
+      "modules": {
+        "domain": "slot",
+        "application": "app",
+        "adapters": "adapters"
+      }
+    },
+    {
+      "name": "storage-ports",
+      "covers": ["storage"],
+      "why": "数据库实现依赖可替换的存储接口，接口包不得反向依赖具体实现。",
+      "modules": {
+        "outboundPorts": "ports",
+        "adapters": "adapters"
+      }
+    },
+    {
+      "name": "storage-wiring",
+      "covers": ["storage"],
+      "why": "仅隔离接口包仍允许业务流程绕开接口直接绑定具体数据库，因而将具体实现的选择留给服务入口。",
+      "custom": {
+        "type": "forbid",
+        "from": "app",
+        "to": "adapters",
+        "allow": "入口向查询流程传入一个实现读取接口的存储对象。",
+        "reject": "预约流程通过辅助包构造指定数据库的存储对象。"
+      }
+    },
+    {
+      "name": "read-distribution",
+      "covers": ["query-distribution"],
+      "why": "独立分发日程查询时，查询包的依赖闭包不能包含写入处理程序。",
+      "modules": {
+        "queries": "app/queries",
+        "commands": "app/commands"
+      }
+    },
+    {
+      "name": "booking-cycle",
+      "covers": ["booking"],
+      "why": "通过可观察的预约、取消和再次预约确认时段确实被占用并能重新使用。",
+      "checks": {
+        "legalTransitions": {
+          "allow": "使用状态枚举或可选的训练标识管理时段，取消后都能为另一场训练重新预约。",
+          "reject": "取消返回成功，时段仍保留原预约或无法再次预约。",
+          "code": "package main\n\nimport \"example.com/coachschedule/slot\"\n\nfunc check(expect func(bool, string)) {\n    s := slot.NewAvailable()\n    initial := s.Snapshot()\n    expect(initial.Available && initial.TrainingID == \"\", \"新时段应可用且无预约\")\n    expect(s.Book(\"lesson-a\") == nil, \"可用时段应允许安排训练\")\n    booked := s.Snapshot()\n    expect(!booked.Available && booked.TrainingID == \"lesson-a\", \"安排后应占用时段并记录训练标识\")\n    expect(s.Cancel() == nil, \"已安排的训练应可取消\")\n    released := s.Snapshot()\n    expect(released.Available && released.TrainingID == \"\", \"取消后应释放时段并清除原预约\")\n    expect(s.Book(\"lesson-b\") == nil, \"释放后应可再次预约\")\n    next := s.Snapshot()\n    expect(!next.Available && next.TrainingID == \"lesson-b\", \"重新安排后应仅保留新预约\")\n}"
+        }
+      }
+    },
+    {
+      "name": "reject-direct-release",
+      "covers": ["preservation", "booking"],
+      "why": "绕过取消流程直接释放必须失败。即使返回了错误，也要核对拒绝前后的完整预约状态，以防训练标识丢失或时段被意外释放。",
+      "checks": {
+        "atomicRejection": {
+          "allow": "提前校验或在临时副本上判断均可，只要直接释放报错、原预约不变且随后仍能正常取消。",
+          "reject": "直接释放返回错误，却清除了训练标识或把可用标志改为真。",
+          "code": "package main\n\nimport \"example.com/coachschedule/slot\"\n\nfunc check(expect func(bool, string)) {\n    s := slot.NewAvailable()\n    expect(s.Book(\"lesson-73\") == nil, \"拒绝测试需要先成功预约\")\n    before := s.Snapshot()\n    expect(!before.Available && before.TrainingID == \"lesson-73\", \"直接释放前应已持有指定预约\")\n    err := s.SetAvailable()\n    after := s.Snapshot()\n    expect(err != nil, \"已预约时段直接设为可用必须报错\")\n    expect(after == before, \"拒绝直接释放必须完整保留原预约状态\")\n    expect(s.Cancel() == nil, \"拒绝直接释放后原预约仍应能正常取消\")\n    released := s.Snapshot()\n    expect(released.Available && released.TrainingID == \"\", \"只有取消后才能释放原预约\")\n}"
+        }
+      }
+    },
+    {
+      "name": "distribution-review",
+      "covers": ["slot-reuse", "query-distribution", "storage", "booking"],
+      "why": "模块内依赖规则无法辨认外部驱动、共享包中的写入逻辑或其他公开的状态修改入口。",
+      "manual": "首次发布和更换驱动时，按目标平台与构建标签分别检查 go list -deps ./slot 和 go list -deps ./app/queries，核对第三方驱动及写入实现是否混入对应产物。用只实现读取接口的存储替身构建查询消费者，确认不需要写入代码。审阅时段公开接口及持久化更新入口，确认不存在可绕过取消而释放预约的其他路径。"
+    }
+  ]
+}

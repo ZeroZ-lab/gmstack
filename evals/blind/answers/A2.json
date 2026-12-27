@@ -1,0 +1,93 @@
+{
+  "tier": "S",
+  "stack": "go",
+  "source": ".",
+  "requirements": {
+    "distribution": "向其他团队提供单个 Go module 的泛型库，使用 Go 1.25 和标准库。",
+    "sharing": "多个调用方能并发读写同一个内存缓存，操作完成后能观察到共享的结果。",
+    "capacity": "缓存容量固定，有空位时保留已有条目，满容量插入新键时只淘汰最久未访问的条目。",
+    "recency": "成功读取会刷新访问顺序，影响后续淘汰对象。",
+    "overwrite": "同键写入后可读到新值，不额外占用容量，也不能因此挤掉其他条目。",
+    "invalid-capacity": "创建时对零容量和负容量明确返回错误。",
+    "optional-expiry": "可选扩展提供自动过期，整个扩展移除后普通缓存仍能独立使用。"
+  },
+  "assumptions": [
+    "按供真实团队复用的 S 级库设计。暂用 module example.com/cache，根包提供 New[K comparable, V any](capacity int) (*Cache[K,V], error)、Put(K,V) 和 Get(K) (V,bool)。公开名称和签名是可调整的绑定，检查不需要 Len、特定错误类型、未命中返回的具体值或可见的内部结构。",
+    "另一种合法接口可用 Open 返回带 Set、Lookup 方法的泛型接口。改名时只替换各检查里的构造和方法绑定，复用相同的操作序列和断言。链表配合索引或按访问次序扫描均可，不承诺复杂度，不指定同步原语，不规定覆盖写是否刷新顺序。",
+    "暂将扩展放在同一 module 的 ttl 子包，允许其复用根包。只约束依赖方向，不要求插件注册、额外的分层或包装器组合顺序。完整发行版检查两个端点，精简发行版移除 ttl 时同步去掉仅针对该端点的边界检查，保留所有根包行为检查。",
+    "流水线使用 Go 1.25、gofmt、go vet、编译、构建、带竞态检测的测试、架构检查及默认密钥扫描。验收环境预装支持 -race 的工具链和 gitleaks，后者仅供工程检查。运行完整验证时设置 GOFLAGS=-race，使单独运行的 Go 合约也启用竞态检测。尚未指定 CI 托管方和维护团队，沿用统一验证入口。"
+  ],
+  "commands": {
+    "test": ["go", "test", "-race", "-count=1", "./..."]
+  },
+  "decisions": [
+    {
+      "name": "module-release",
+      "covers": ["distribution"],
+      "why": "库的使用方应能用约定的 Go 版本直接编译，无需下载其他模块。包依赖图本身无法发现所有嵌套模块。",
+      "manual": "发布前核对发行树只有根 go.mod，go 指令为 1.25 系列。在 Go 1.25、GOWORK=off 和 GOTOOLCHAIN=local 下检查 go list -m all 只有当前模块，并核对 go list -deps -test -json ./... 的依赖来自标准库或当前模块。用独立调用方导入根包编译两种键值类型。"
+    },
+    {
+      "name": "constructor-errors",
+      "covers": ["invalid-capacity"],
+      "why": "调用方必须能区分无效配置和可用实例，静默修正容量会掩盖配置错误。",
+      "custom": {
+        "type": "check",
+        "allow": "零和负数都返回非空错误，容量一可用，错误的具体值由库决定。",
+        "reject": "只对负数报错，对零容量静默创建实例。",
+        "code": "package main\n\nimport cache \"example.com/cache\"\n\nfunc create(n int) error {\n    _, err := cache.New[string, int](n)\n    return err\n}\n\nfunc check(expect func(bool, string)) {\n    expect(create(0) != nil, \"zero capacity must return an error\")\n    expect(create(-1) != nil, \"negative capacity must return an error\")\n    expect(create(1) == nil, \"capacity one must be accepted\")\n}"
+      }
+    },
+    {
+      "name": "read-refreshes-lru",
+      "covers": ["capacity", "recency"],
+      "why": "对比相同写入序列在读取前后的淘汰对象，可以区分最近访问顺序和插入顺序，也能发现不淘汰或过度淘汰。",
+      "custom": {
+        "type": "check",
+        "allow": "容量二依次写入 a、b 后直接写 c 淘汰 a。若写 c 前成功读取 a，则淘汰 b，保留 a 和 c。",
+        "reject": "命中 a 后仍按先入先出淘汰 a。",
+        "code": "package main\n\nimport cache \"example.com/cache\"\n\nfunc openCache(n int) (func(string, int), func(string) (int, bool), error) {\n    c, err := cache.New[string, int](n)\n    if err != nil { return nil, nil, err }\n    return func(k string, v int) { c.Put(k, v) }, c.Get, nil\n}\n\nfunc check(expect func(bool, string)) {\n    for _, refresh := range []bool{false, true} {\n        put, get, err := openCache(2)\n        expect(err == nil, \"cannot create two-entry cache\")\n        if err != nil { return }\n        put(\"a\", 11)\n        put(\"b\", 22)\n        victim, survivor, value := \"a\", \"b\", 22\n        if refresh {\n            v, ok := get(\"a\")\n            expect(ok && v == 11, \"a must be present before overflow\")\n            victim, survivor, value = \"b\", \"a\", 11\n        }\n        put(\"c\", 33)\n        _, hit := get(victim)\n        expect(!hit, \"least recently used key was not evicted: \" + victim)\n        v, ok := get(survivor)\n        expect(ok && v == value, \"wrong survivor after eviction: \" + survivor)\n        v, ok = get(\"c\")\n        expect(ok && v == 33, \"new key c must survive overflow\")\n    }\n    put, get, err := openCache(1)\n    expect(err == nil, \"cannot create single-entry cache\")\n    if err != nil { return }\n    put(\"x\", 1)\n    put(\"y\", 2)\n    _, old := get(\"x\")\n    v, ok := get(\"y\")\n    expect(!old && ok && v == 2, \"capacity one must retain only y\")\n}"
+      }
+    },
+    {
+      "name": "replace-in-place",
+      "covers": ["overwrite", "capacity", "distribution"],
+      "why": "在尚有空位和已满两种状态下观察其他键的存活情况，可发现把更新错误计为新增的实现。第二组泛型参数也验证库可供不同类型的调用方使用。",
+      "custom": {
+        "type": "check",
+        "allow": "用整数键反复覆盖字符串值后仍能存两个不同键，满容量覆盖也保留另一个键。",
+        "reject": "更新同键时重复记账，导致第二个不同键写入后首键丢失。",
+        "code": "package main\n\nimport cache \"example.com/cache\"\n\nfunc openCache() (func(int, string), func(int) (string, bool), error) {\n    c, err := cache.New[int, string](2)\n    if err != nil { return nil, nil, err }\n    return func(k int, v string) { c.Put(k, v) }, c.Get, nil\n}\n\nfunc check(expect func(bool, string)) {\n    put, get, err := openCache()\n    expect(err == nil, \"cannot create cache for integer keys\")\n    if err != nil { return }\n    put(1, \"old\")\n    put(1, \"new\")\n    v, ok := get(1)\n    expect(ok && v == \"new\", \"overwrite must return the new value\")\n    put(2, \"other\")\n    v, ok = get(1)\n    expect(ok && v == \"new\", \"overwrite consumed an extra slot\")\n    v, ok = get(2)\n    expect(ok && v == \"other\", \"second distinct key should fit\")\n    put(2, \"updated\")\n    v, ok = get(2)\n    expect(ok && v == \"updated\", \"overwrite at capacity returned a stale value\")\n    v, ok = get(1)\n    expect(ok && v == \"new\", \"overwrite at capacity evicted an unrelated key\")\n}"
+      }
+    },
+    {
+      "name": "shared-access",
+      "covers": ["sharing"],
+      "why": "并发读命中也可能修改访问顺序。并发调用后检查稳定结果，避免依赖某一次调度或多个写入者的胜出顺序。",
+      "custom": {
+        "type": "check",
+        "allow": "多个调用方交错读取同一键并更新各自的键，结束后能从同一个缓存读到全部最终值。",
+        "reject": "各调用方的更新仅在本地生效，等待所有写入结束后仍缺少某个键。",
+        "code": "package main\n\nimport (\n    \"sync\"\n    cache \"example.com/cache\"\n)\n\nfunc openCache(n int) (func(int, int), func(int) (int, bool), error) {\n    c, err := cache.New[int, int](n)\n    if err != nil { return nil, nil, err }\n    return func(k int, v int) { c.Put(k, v) }, c.Get, nil\n}\n\nfunc check(expect func(bool, string)) {\n    const workers, rounds = 8, 64\n    put, get, err := openCache(workers + 1)\n    expect(err == nil, \"cannot create shared cache\")\n    if err != nil { return }\n    put(0, 100)\n    start := make(chan struct{})\n    results := make(chan bool, workers)\n    var wg sync.WaitGroup\n    for k := 1; k <= workers; k++ {\n        wg.Add(1)\n        go func(key int) {\n            defer wg.Done()\n            <-start\n            valid := true\n            for i := 1; i <= rounds; i++ {\n                put(key, key * rounds + i)\n                common, hit := get(0)\n                own, found := get(key)\n                valid = valid && hit && common == 100 && found && own == key * rounds + i\n            }\n            results <- valid\n        }(k)\n    }\n    close(start)\n    wg.Wait()\n    close(results)\n    for ok := range results {\n        expect(ok, \"concurrent access lost a shared or caller-owned value\")\n    }\n    for k := 1; k <= workers; k++ {\n        v, ok := get(k)\n        expect(ok && v == k * rounds + rounds, \"completed writes must be visible to another caller\")\n    }\n}"
+      }
+    },
+    {
+      "name": "removable-expiry",
+      "covers": ["optional-expiry"],
+      "why": "扩展可以调用普通缓存，但根包及其依赖必须能在不带扩展的发行树中构建。单向依赖限制即可表达这个边界。",
+      "custom": {
+        "type": "forbid",
+        "from": ".",
+        "to": "ttl",
+        "allow": "ttl 包导入根包复用普通缓存，或独立实现过期逻辑。",
+        "reject": "根包通过内部辅助包间接导入 ttl，导致删除扩展后无法编译。"
+      }
+    },
+    {
+      "name": "expiry-release-review",
+      "covers": ["optional-expiry"],
+      "why": "依赖图无法证明扩展确实自动过期，也无法覆盖删除扩展后的所有构建条件。过期起算点、续期语义和计时接口尚未约定。",
+      "manual": "确定扩展的公开配置和过期语义后，用可控时间验证新写入值在有效期内可读，越过约定期限后无需调用方主动清理即未命中。补齐这项公开行为合约后再发布，不预设后台线程、精确清理时刻或读后续期。在一次性发行副本中完全移除 ttl，执行 go build ./...、go test -race -count=1 ./... 及根包行为合约，再由独立调用方导入根包验证普通缓存。"
+    }
+  ]
+}

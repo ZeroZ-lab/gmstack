@@ -1,0 +1,1392 @@
+{
+  "study": "8e8fc9c1a576999f3f9d286add51c96030901f0c11f9a0ac7b278dafa5cae02a",
+  "cases": {
+    "A": {
+      "repo": "hashicorp/golang-lru",
+      "revision": "d8515860cebc7b25ff2d29fada3f10a43611c28b",
+      "stack": "go",
+      "inputPlan": "615497cf2c3a31ccabe45690789787fa4ea9c63974700345348bb3db871e2394",
+      "boundPlan": "b10d21fda21f8c2d3320ac93e2a33b6dca7e4ae623d465a60353b23746380280",
+      "templates": [
+        "plugin-boundary"
+      ],
+      "custom": [
+        "capacity-validation",
+        "read-refreshes-recency",
+        "overwrite-in-place",
+        "shared-cache",
+        "expiry-visibility"
+      ],
+      "manual": [
+        "distribution-review",
+        "standalone-release"
+      ],
+      "result": {
+        "raw": {
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "bound": {
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "fault": {
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "recovery": {
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "trials": {
+          "baseline": {
+            "changed": [],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "capacity": {
+            "changed": [
+              "simplelru/lru.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "capacity-validation": "non-positive capacity must return an error"
+            }
+          },
+          "expiry": {
+            "changed": [
+              "gm_expiry.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "optional-expiry-plugin-boundary": "github.com/hashicorp/golang-lru/v2 -> github.com/hashicorp/golang-lru/v2/expirable"
+            }
+          },
+          "legal": {
+            "changed": [
+              "simplelru/lru.go"
+            ],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "overwrite": {
+            "changed": [
+              "simplelru/lru.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "overwrite-in-place": "overwrite at capacity must expose latest a",
+              "shared-cache": "final write must be visible"
+            }
+          },
+          "recency": {
+            "changed": [
+              "simplelru/lru.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "read-refreshes-recency": "reading a must make b the eviction victim"
+            }
+          },
+          "restored": {
+            "changed": [],
+            "exit": 0,
+            "diagnostics": {}
+          }
+        }
+      }
+    },
+    "B": {
+      "repo": "python-semver/python-semver",
+      "revision": "6adf8765f6e21910f1f0c13151ce84f32f8d431d",
+      "stack": "python",
+      "inputPlan": "0c1510b99ba3a72d421c7fdd8a446b50a3ba391af6116d73ef5e0de4e56a392a",
+      "boundPlan": "9b027eaf5dd3647eea367c47ea295361d290ed9a48dfdfc0b99f13c79c2d9550",
+      "templates": [
+        "public-entry"
+      ],
+      "custom": [
+        "standalone-import",
+        "parse-versions",
+        "new-major-value",
+        "ignore-build-metadata",
+        "version-order"
+      ],
+      "manual": [
+        "release-artifacts"
+      ],
+      "result": {
+        "raw": {
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 2,
+            "lint": 1,
+            "typecheck": 2,
+            "build": 0,
+            "test": 0,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "bound": {
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 1,
+            "lint": 1,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "variant": {
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 1,
+            "lint": 1,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "trials": {
+          "baseline": {
+            "changed": [],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "build": {
+            "changed": [
+              "src/semver/version.py"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "ignore-build-metadata": "Build metadata changed precedence"
+            }
+          },
+          "bump": {
+            "changed": [
+              "src/semver/version.py"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "standalone-import": "Version operations must work without semver.cli",
+              "new-major-value": "Expected incremented major"
+            }
+          },
+          "cli": {
+            "changed": [
+              "src/semver/version.py"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "cli-dependency-public-entry": "semver.version -> semver.cli"
+            }
+          },
+          "eager": {
+            "changed": [],
+            "exit": 1,
+            "diagnostics": {
+              "standalone-import": "CLI unavailable: importing or using semver failed"
+            }
+          },
+          "eager-again": {
+            "changed": [],
+            "exit": 1,
+            "diagnostics": {
+              "standalone-import": "CLI unavailable: importing or using semver failed"
+            }
+          },
+          "legal": {
+            "changed": [
+              "src/semver/version.py"
+            ],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "mutate": {
+            "changed": [
+              "src/semver/version.py"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "standalone-import": "Version operations must work without semver.cli",
+              "new-major-value": "bump_major changed the saved version"
+            }
+          },
+          "precedence": {
+            "changed": [
+              "src/semver/version.py"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "version-order": "2.1.0-rc.1 must precede 2.1.0"
+            }
+          },
+          "restored": {
+            "changed": [],
+            "exit": 0,
+            "diagnostics": {}
+          }
+        }
+      }
+    },
+    "C": {
+      "repo": "developit/mitt",
+      "revision": "b240473b5707857ba2c6a8e6d707c28d1e39da49",
+      "stack": "typescript",
+      "inputPlan": "3a42fc888908f7d60685a61a754c9e705365c5d7a982f227cfef8424a869d746",
+      "boundPlan": "ba1e68a09ae709cc4732dbddf54d8a1fe9eea4b29a02ce0c044efa19da8696f2",
+      "templates": [
+        "observer"
+      ],
+      "custom": [
+        "component-isolation",
+        "runtime-packages"
+      ],
+      "manual": [
+        "browser-release"
+      ],
+      "result": {
+        "raw": {
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 2,
+            "build": 2,
+            "test": 1,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "bound": {
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 1,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "fault": {
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 1,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "recovery": {
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 1,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "trials": {
+          "baseline": {
+            "changed": [],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "detach": {
+            "changed": [
+              "src/index.ts"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "delivery-observer": "notice #2 unexpected delivery count"
+            }
+          },
+          "legal": {
+            "changed": [
+              "src/index.ts"
+            ],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "order": {
+            "changed": [
+              "src/index.ts"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "delivery-observer": "for first before wildcard delivery"
+            }
+          },
+          "payload": {
+            "changed": [
+              "src/index.ts"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "component-isolation": "A lost its own subscriptions",
+              "delivery-observer": "expected topic and original payload once for allA"
+            }
+          },
+          "restored": {
+            "changed": [],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "shared": {
+            "changed": [
+              "src/index.ts"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "component-isolation": "A leaked to a direct or wildcard subscription on B"
+            }
+          }
+        }
+      },
+      "legacyTestRuntime": {
+        "raw": {
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 2,
+            "build": 2,
+            "test": 1,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "bound": {
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "fault": {
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "recovery": {
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "trials": {
+          "baseline": {
+            "changed": [],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "detach": {
+            "changed": [
+              "src/index.ts"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "delivery-observer": "notice #2 unexpected delivery count"
+            }
+          },
+          "legal": {
+            "changed": [
+              "src/index.ts"
+            ],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "order": {
+            "changed": [
+              "src/index.ts"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "delivery-observer": "for first before wildcard delivery"
+            }
+          },
+          "payload": {
+            "changed": [
+              "src/index.ts"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "component-isolation": "A lost its own subscriptions",
+              "delivery-observer": "expected topic and original payload once for allA"
+            }
+          },
+          "restored": {
+            "changed": [],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "shared": {
+            "changed": [
+              "src/index.ts"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "component-isolation": "A leaked to a direct or wildcard subscription on B"
+            }
+          }
+        }
+      }
+    },
+    "D": {
+      "repo": "sindresorhus/p-map",
+      "revision": "2ba3a002acac080c60c47ca1dfa2fad3e17f5b7c",
+      "stack": "javascript",
+      "inputPlan": "6a67c94c31a1f68aa56f5098599931363de53abf8e3fe4ee8f12cd83d8512034",
+      "boundPlan": "e85c7ceb828cb475a78e0c1dd78fdf03236a9ed22af456bc6b834c49bdf7e03b",
+      "templates": [
+        "strategy"
+      ],
+      "custom": [
+        "bounded-parallelism",
+        "ordered-results",
+        "propagate-error"
+      ],
+      "manual": [
+        "npm-package"
+      ],
+      "result": {
+        "raw": {
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 2,
+            "lint": 2,
+            "typecheck": 2,
+            "build": null,
+            "test": 1,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "bound": {
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": null,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "fault": {
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": null,
+            "test": 0,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "recovery": {
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": null,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "trials": {
+          "baseline": {
+            "changed": [],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "failure": {
+            "changed": [
+              "index.js"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "propagate-error": "默认调用必须以转换函数抛出的同一错误对象拒绝"
+            }
+          },
+          "index": {
+            "changed": [
+              "index.js"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "caller-mapper-strategy": "每个输入位置应恰好转换一次并收到原值和零基序号"
+            }
+          },
+          "legal": {
+            "changed": [
+              "index.js"
+            ],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "limit": {
+            "changed": [
+              "index.js"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "bounded-parallelism": "在途转换数超过上限 2"
+            }
+          },
+          "order": {
+            "changed": [
+              "index.js"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "ordered-results": "逆序完成后应按输入位置返回转换值"
+            }
+          },
+          "restored": {
+            "changed": [],
+            "exit": 0,
+            "diagnostics": {}
+          }
+        }
+      }
+    },
+    "E": {
+      "repo": "ThreeDotsLabs/wild-workouts-go-ddd-example",
+      "revision": "8ecfcdf05b1462c4757bd2dcac9086c78e9f7791",
+      "stack": "go",
+      "inputPlan": "db9f5b319e58e640f8f75b66f58bc488e31fd62815ddc12968376414a81281f1",
+      "boundPlan": "cdce9578ddd5ca216f70ea40e0f853eb38dc7d7fa2e499f142d9a38a66f828e4",
+      "templates": [
+        "state",
+        "cqrs",
+        "aggregate-invariant",
+        "domain-isolation",
+        "layers",
+        "ports-adapters"
+      ],
+      "custom": [
+        "storage-wiring"
+      ],
+      "manual": [
+        "distribution-review"
+      ],
+      "result": {
+        "raw": {
+          "arch": 1
+        },
+        "bound": {
+          "domain": 0
+        },
+        "trials": {
+          "accepted": {
+            "changed": [
+              "domain/hour/availability.go"
+            ],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "baseline": {
+            "changed": [],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "cancel": {
+            "changed": [
+              "domain/hour/availability.go"
+            ],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "database": {
+            "changed": [
+              "adapters/gmstore/store.go",
+              "domain/hour/gm_probe.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "slot-dependencies-domain-isolation": "github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/domain/hour -> github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/adapters/gmstore",
+              "storage-wiring": "github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/app -> github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/adapters/gmstore"
+            }
+          },
+          "legal": {
+            "changed": [
+              "app/commandextra/gm.go",
+              "app/query/gm_read.go"
+            ],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "partial": {
+            "changed": [
+              "domain/hour/availability.go"
+            ],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "restored": {
+            "changed": [],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "workflow": {
+            "changed": [
+              "app/gmflow/flow.go",
+              "domain/hour/gm_probe.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "slot-dependencies-layers": "github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/domain/hour -> github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/app/gmflow"
+            }
+          },
+          "write": {
+            "changed": [
+              "app/query/gm_read.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "read-distribution-cqrs": "github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/app/query -> github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/app/command"
+            }
+          }
+        }
+      }
+    },
+    "A2": {
+      "repo": "hashicorp/golang-lru",
+      "revision": "d8515860cebc7b25ff2d29fada3f10a43611c28b",
+      "stack": "go",
+      "inputPlan": "67ab1c63a768f7909bce4bd2bb91d9648fbffe5524008f5a0742a0aef1ca4cdc",
+      "boundPlan": "c50a3218f859d333345303584e56dddfbe59c65d9e2d8b601d83280a21cc1365",
+      "templates": [],
+      "custom": [
+        "constructor-errors",
+        "read-refreshes-lru",
+        "replace-in-place",
+        "shared-access",
+        "removable-expiry"
+      ],
+      "manual": [
+        "module-release",
+        "expiry-release-review"
+      ],
+      "result": {
+        "raw": {
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 1,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "bound": {
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "fault": {
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "recovery": {
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "trials": {
+          "baseline": {
+            "changed": [],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "capacity": {
+            "changed": [
+              "simplelru/lru.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "constructor-errors": "zero capacity must return an error"
+            }
+          },
+          "expiry": {
+            "changed": [
+              "gm_expiry.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "removable-expiry": "github.com/hashicorp/golang-lru/v2 -> github.com/hashicorp/golang-lru/v2/expirable"
+            }
+          },
+          "legal": {
+            "changed": [
+              "simplelru/lru.go"
+            ],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "overwrite": {
+            "changed": [
+              "simplelru/lru.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "replace-in-place": "overwrite must return the new value",
+              "shared-access": "completed writes must be visible"
+            }
+          },
+          "recency": {
+            "changed": [
+              "simplelru/lru.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "read-refreshes-lru": "least recently used key was not evicted: b"
+            }
+          },
+          "restored": {
+            "changed": [],
+            "exit": 0,
+            "diagnostics": {}
+          }
+        }
+      }
+    },
+    "E2": {
+      "repo": "ThreeDotsLabs/wild-workouts-go-ddd-example",
+      "revision": "8ecfcdf05b1462c4757bd2dcac9086c78e9f7791",
+      "stack": "go",
+      "inputPlan": "308dd42e40d4cb191e92caf58c9c2a9c1d90435ab77ceefd0d33dcf9de360dd7",
+      "boundPlan": "7397922d3a4e6b08a43623ce45caab17f4d5c0c927c6a4480f6efaa0547798e2",
+      "templates": [
+        "cqrs",
+        "repository",
+        "aggregate-invariant",
+        "domain-isolation",
+        "layers"
+      ],
+      "custom": [],
+      "manual": [
+        "distribution-review"
+      ],
+      "result": {
+        "raw": {
+          "arch": 1
+        },
+        "bound": {
+          "domain": 0
+        },
+        "trials": {
+          "accepted": {
+            "changed": [
+              "domain/hour/availability.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "reserved-slot-aggregate-invariant": "已预约时直接设为可用必须报错"
+            }
+          },
+          "baseline": {
+            "changed": [],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "cancel": {
+            "changed": [
+              "domain/hour/availability.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "reserved-slot-aggregate-invariant": "取消训练后时段应重新可用且没有预约"
+            }
+          },
+          "database": {
+            "changed": [
+              "adapters/gmstore/store.go",
+              "domain/hour/gm_probe.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "slot-reuse-domain-isolation": "github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/domain/hour -> github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/adapters/gmstore",
+              "replaceable-storage-repository": "github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/app -> github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/adapters/gmstore"
+            }
+          },
+          "legal": {
+            "changed": [
+              "app/commandextra/gm.go",
+              "app/query/gm_read.go"
+            ],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "partial": {
+            "changed": [
+              "domain/hour/availability.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "reserved-slot-aggregate-invariant": "拒绝直接释放时改变了原预约状态"
+            }
+          },
+          "restored": {
+            "changed": [],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "workflow": {
+            "changed": [
+              "app/gmflow/flow.go",
+              "domain/hour/gm_probe.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "slot-reuse-layers": "github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/domain/hour -> github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/app/gmflow"
+            }
+          },
+          "write": {
+            "changed": [
+              "app/query/gm_read.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "query-distribution-cqrs": "github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/app/query -> github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/internal/trainer/app/command"
+            }
+          }
+        }
+      }
+    },
+    "F": {
+      "repo": "pallets-eco/blinker",
+      "revision": "669f3a027828d19786e708b511277fabcd6b9532",
+      "stack": "python",
+      "inputPlan": "fa5df949cbef12803cfffb5a4bb4f533c2fb3a33b0494bdfd3fcfea7b1f43c10",
+      "boundPlan": "86290bd7a8b6245439d8d55c07396027ea2b94ace7cb64fc932ebcfea2b13a2d",
+      "templates": [
+        "observer"
+      ],
+      "custom": [
+        "channel-routing",
+        "sender-delivery"
+      ],
+      "manual": [],
+      "sharedApi": ".gmstack/contracts/project_api.py",
+      "result": {
+        "raw": {
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 2,
+            "lint": 1,
+            "typecheck": 2,
+            "build": 0,
+            "test": 0,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "bound": {
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "fault": {
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 1,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "recovery": {
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "trials": {
+          "baseline": {
+            "changed": [],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "detach": {
+            "changed": [
+              "src/blinker/base.py"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "selective-cancellation-observer": "detached receiver still received"
+            }
+          },
+          "legal": {
+            "changed": [
+              "src/blinker/base.py"
+            ],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "names": {
+            "changed": [
+              "src/blinker/base.py"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "channel-routing": "independent lookup of the left channel lost",
+              "selective-cancellation-observer": "detached receiver still received"
+            }
+          },
+          "payload": {
+            "changed": [
+              "src/blinker/base.py"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "sender-delivery": "wildcard for first lost or changed named data"
+            }
+          },
+          "restored": {
+            "changed": [],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "sender": {
+            "changed": [
+              "src/blinker/base.py"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "sender-delivery": "publication from first reached a receiver for another object"
+            }
+          }
+        }
+      }
+    },
+    "G": {
+      "repo": "looplab/fsm",
+      "revision": "5a66e0ee434fd7c0bc6f7a7111a38b88b5d4f819",
+      "stack": "go",
+      "inputPlan": "463456051a792a6d3ef283ac8bb63c3aca7e811d87032225af1272c7a82dfef4",
+      "boundPlan": "0e84c6c05b465f6472b230868b27696e7df9eb0fc89e573961f254e0bd89734d",
+      "templates": [
+        "state",
+        "builder"
+      ],
+      "custom": [],
+      "manual": [],
+      "sharedApi": ".gmstack/contracts/project_api.go",
+      "result": {
+        "raw": {
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "bound": {
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "fault": {
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "recovery": {
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "trials": {
+          "baseline": {
+            "changed": [],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "corrupt": {
+            "changed": [
+              "fsm.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "event-routing-state": "unknown event changed review state"
+            }
+          },
+          "destination": {
+            "changed": [
+              "fsm.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "event-routing-state": "queue from idle must reach queued",
+              "instance-independence-builder": "first instance must be running"
+            }
+          },
+          "disallowed": {
+            "changed": [
+              "fsm.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "event-routing-state": "known event queue must return an error from review"
+            }
+          },
+          "legal": {
+            "changed": [
+              "fsm.go"
+            ],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "restored": {
+            "changed": [],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "unknown": {
+            "changed": [
+              "fsm.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "event-routing-state": "unknown event must return an error"
+            }
+          }
+        }
+      }
+    },
+    "H": {
+      "repo": "go-kit/examples",
+      "revision": "e18c82edc2f9c7de3aff9748751d63270c052c1b",
+      "stack": "go",
+      "inputPlan": "8d281f634b2ca6861aa80f119cd9536cec96bc305e316cb0d29c686dda3e4e76",
+      "boundPlan": "808f6ce4e7f1806b013a27eeb5689d2d6ff6f93c9253453eab7901bb2e2dfc1c",
+      "templates": [
+        "layers",
+        "layers",
+        "layers",
+        "domain-isolation",
+        "cqrs",
+        "cqrs",
+        "ports-adapters"
+      ],
+      "custom": [],
+      "manual": [
+        "release-review",
+        "service-contracts"
+      ],
+      "result": {
+        "raw": {
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 1,
+            "typecheck": 0,
+            "build": 0,
+            "test": 1,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "bound": {
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 1,
+            "typecheck": 0,
+            "build": 0,
+            "test": 1,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "variant": {
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "fault": {
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "recovery": {
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "trials": {
+          "baseline": {
+            "changed": [],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "booking": {
+            "changed": [
+              "shipping/booking/gm/local.go",
+              "shipping/cargo/gm_probe.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "cargo-operations-layers": "github.com/go-kit/examples/shipping/cargo -> github.com/go-kit/examples/shipping/booking/gm",
+              "customer-operations-cqrs": "github.com/go-kit/examples/shipping/tracking -> github.com/go-kit/examples/shipping/booking/gm"
+            }
+          },
+          "direct": {
+            "changed": [
+              "shipping/tracking/gm_probe.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "customer-operations-cqrs": "github.com/go-kit/examples/shipping/tracking -> github.com/go-kit/examples/shipping/booking"
+            }
+          },
+          "handling": {
+            "changed": [
+              "shipping/cargo/gm_probe.go",
+              "shipping/handling/gm/local.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "cargo-station-layers": "github.com/go-kit/examples/shipping/cargo -> github.com/go-kit/examples/shipping/handling/gm",
+              "customer-station-cqrs": "github.com/go-kit/examples/shipping/tracking -> github.com/go-kit/examples/shipping/handling/gm"
+            }
+          },
+          "indirect": {
+            "changed": [
+              "shipping/tracking/gm_probe.go",
+              "shipping/utility/helper.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "customer-station-cqrs": "github.com/go-kit/examples/shipping/tracking -> github.com/go-kit/examples/shipping/handling"
+            }
+          },
+          "legal": {
+            "changed": [
+              "shipping/bookingextra/extra.go",
+              "shipping/tracking/gm_probe.go"
+            ],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "restored": {
+            "changed": [],
+            "exit": 0,
+            "diagnostics": {}
+          },
+          "storage": {
+            "changed": [
+              "shipping/cargo/gm_probe.go",
+              "shipping/inmem/gm/local.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "cargo-storage-domain-isolation": "github.com/go-kit/examples/shipping/cargo -> github.com/go-kit/examples/shipping/inmem/gm"
+            }
+          },
+          "tracking": {
+            "changed": [
+              "shipping/cargo/gm_probe.go",
+              "shipping/tracking/gm/local.go"
+            ],
+            "exit": 1,
+            "diagnostics": {
+              "cargo-customer-layers": "github.com/go-kit/examples/shipping/cargo -> github.com/go-kit/examples/shipping/tracking/gm"
+            }
+          }
+        }
+      }
+    }
+  }
+}

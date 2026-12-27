@@ -76,7 +76,7 @@ function boundaries(pairs, project) {
   });
 }
 
-function checkGrants(rules) {
+export function checkGrants(rules) {
   const covers = (outer, inner) => inner === outer || inner.startsWith(outer + "/");
   const intersect = (a, b) => covers(a, b) ? b : covers(b, a) ? a : null;
   for (const grant of rules.filter(rule => rule.type === "facade")) {
@@ -332,9 +332,15 @@ export function suggest(input, root, extra) {
   return { project, facts, ...selection, evidence: found.evidence, brief: reviewed };
 }
 
+export function verificationScript({ stack, tier }, commands) {
+  const localNodeTools = stack === "javascript" || stack === "typescript";
+  return render({ tier, ...commands }, localNodeTools)
+    .replace("\nmkdir -p .gmstack/reports", "\n" + guard("VERIFY") + "mkdir -p .gmstack/reports");
+}
+
 export function blueprint(input, root, extra) {
   const { project, repo, facts } = context(input, root);
-  const { stack, source, tier } = project;
+  const { stack, source } = project;
   const review = ["Confirm dependency directions and tools before adoption."];
   let selection;
   if (input.architecture !== undefined) {
@@ -356,11 +362,9 @@ export function blueprint(input, root, extra) {
   }
   const selected = facts ?? plannedTools(stack, input.tooling);
   const commands = { ...defaults(project, selected), ...input.commands };
-  const node = stack === "javascript" || stack === "typescript";
   const files = architecture(project, rules, selected, checks);
   if (selection) files[".gmstack/architecture.json"] = JSON.stringify(selection, null, 2) + "\n";
-  files["scripts/verify.sh"] = render({ tier, ...commands }, node)
-    .replace("\nmkdir -p .gmstack/reports", "\n" + guard("VERIFY") + "mkdir -p .gmstack/reports");
+  files["scripts/verify.sh"] = verificationScript(project, commands);
   if (stack === "javascript" && !input.commands?.typecheck && commands.typecheck.includes(".gmstack/check-js.json")) {
     files[".gmstack/check-js.json"] = JSON.stringify({
       compilerOptions: { allowJs: true, checkJs: true, noEmit: true, module: "NodeNext", target: "ES2022" },

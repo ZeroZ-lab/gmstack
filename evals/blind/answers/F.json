@@ -1,0 +1,59 @@
+{
+  "tier": "S",
+  "stack": "python",
+  "source": "src/notices",
+  "tooling": {
+    "typecheck": "mypy",
+    "test": "pytest"
+  },
+  "requirements": {
+    "named-channel": "同一进程中的多个组件只需知道相同的渠道名称，就能共享该渠道的订阅。",
+    "channel-isolation": "发布只影响指定渠道的订阅。",
+    "sender-scope": "接收者可以监听任意发送者，也可以只监听一个指定的发送对象。",
+    "delivery": "每次发布都要把原发送对象和随附的具名数据交给每个符合条件的接收者，接收顺序不限。",
+    "unsubscribe": "解除一个接收者的订阅后，该订阅停止接收，其余订阅继续有效。"
+  },
+  "assumptions": [
+    "按 Python 3.12 标准包规划 pyproject.toml、src/notices/__init__.py 和 tests/。暂用 setuptools 构建，开发环境先准备本地包、构建依赖、Ruff、mypy、pytest 和 gitleaks。沿用默认验证阶段，工具版本、CI 平台和维护者待确定。",
+    "暂拟 notices.channel(name) 返回渠道句柄，connect(receiver) 接收任意来源，connect(receiver, sender=obj) 指定来源，disconnect(receiver) 解除该渠道上此接收者的监听，send(sender, **data) 发布。回调形如 receiver(sender, **data)。示例字段仅是调用方传入的测试数据。",
+    "当前示例用同步接口观察一次发布完成后的结果。若改用按名称操作的模块函数、订阅令牌或异步接口，只在 testApi 中映射调用和完成信号。交付时限、方法返回值、句柄是否为同一实例及回调顺序均不作为约束。",
+    "单个包就可履行这些承诺，允许共享渠道实例或由不同代理访问共享订阅表。没有理由规定内部模块方向、存储结构或引入领域事件层。弱引用、重复注册、回调异常和并发变更的语义留待接口评审。"
+  ],
+  "testApi": "from notices import channel as lookup\n\n\ndef listen(target, receiver):\n    target.connect(receiver)\n\n\ndef listen_to(target, receiver, sender):\n    target.connect(receiver, sender=sender)\n\n\ndef publish(target, sender, **data):\n    target.send(sender, **data)\n\n\ndef detach(target, receiver):\n    target.disconnect(receiver)\n",
+  "decisions": [
+    {
+      "name": "channel-routing",
+      "covers": ["named-channel", "channel-isolation"],
+      "why": "组件独立按名称取得渠道时必须能相互通知，同时防止另一个渠道收到无关消息。",
+      "custom": {
+        "type": "check",
+        "allow": "两个组件可以拿到不同的句柄，只要同名发布能到达订阅者，异名发布彼此隔离。",
+        "reject": "所有名称共用一份未分区的订阅表，导致只订阅另一渠道的接收者也被调用。",
+        "code": "from project_api import listen, lookup, publish\n\n\ndef check(expect):\n    left = lookup('room-left')\n    right = lookup('room-right')\n    seen_left = []\n    seen_right = []\n\n    def on_left(sender, **data):\n        seen_left.append(sender)\n\n    def on_right(sender, **data):\n        seen_right.append(sender)\n\n    listen(left, on_left)\n    listen(right, on_right)\n    origin = object()\n    publish(lookup('-'.join(('room', 'left'))), origin)\n    expect(len(seen_left) == 1, 'independent lookup of the left channel lost or duplicated delivery')\n    expect(not seen_right, 'left publication leaked to the right channel')\n    publish(lookup('-'.join(('room', 'right'))), origin)\n    expect(len(seen_right) == 1, 'independent lookup of the right channel lost or duplicated delivery')\n    expect(len(seen_left) == 1, 'right publication leaked to the left channel')\n"
+      }
+    },
+    {
+      "name": "sender-delivery",
+      "covers": ["sender-scope", "delivery"],
+      "why": "同一渠道中的通配接收者和指定来源的接收者都应收到匹配发布。两个值相等的发送对象仍可能代表不同的组件。",
+      "custom": {
+        "type": "check",
+        "allow": "按发送对象索引或在发布时筛选均可，匹配的接收者以任意顺序各收到原发送对象和完整的具名数据。",
+        "reject": "按值比较发送者，让只监听第一个对象的接收者也收到了第二个等值对象的通知。",
+        "code": "from project_api import listen, listen_to, lookup, publish\n\n\nclass Sender:\n    def __eq__(self, other):\n        return isinstance(other, Sender)\n\n    def __hash__(self):\n        return 1\n\n\ndef check(expect):\n    room = lookup('sender-scope')\n    first = Sender()\n    second = Sender()\n    all_calls = []\n    first_calls = []\n    second_calls = []\n\n    def any_source(sender, **data):\n        all_calls.append((sender, data))\n\n    def from_first(sender, **data):\n        first_calls.append((sender, data))\n\n    def from_second(sender, **data):\n        second_calls.append((sender, data))\n\n    listen(room, any_source)\n    listen_to(room, from_first, first)\n    listen_to(room, from_second, second)\n\n    def verify(calls, origin, fields, label):\n        expect(len(calls) == 1, label + ' must receive exactly one matching publication')\n        if len(calls) == 1:\n            expect(calls[0][0] is origin, label + ' received a different sender object')\n            expect(calls[0][1] == fields, label + ' lost or changed named data')\n\n    for origin, fields, matched, excluded, label in (\n        (first, {'item': 'one', 'count': 0}, first_calls, second_calls, 'first'),\n        (second, {'item': 'two', 'active': False}, second_calls, first_calls, 'second'),\n        (first, {'item': 'one', 'count': 0}, first_calls, second_calls, 'first again'),\n    ):\n        all_calls.clear()\n        first_calls.clear()\n        second_calls.clear()\n        publish(room, origin, **fields)\n        verify(all_calls, origin, fields, 'wildcard for ' + label)\n        verify(matched, origin, fields, 'specific receiver for ' + label)\n        expect(not excluded, 'publication from ' + label + ' reached a receiver for another object')\n"
+      }
+    },
+    {
+      "name": "selective-cancellation",
+      "covers": ["unsubscribe"],
+      "why": "一个组件停止监听时，其他接收者和该组件在其他渠道的订阅必须继续工作。",
+      "checks": {
+        "subscriptionDelivery": {
+          "allow": "通过另一个同名句柄解除一个接收者后，同渠道的其他接收者和另一渠道上的原接收者仍能接收。",
+          "reject": "取消一个接收者时清空整个渠道的订阅，导致另一名仍在监听的接收者漏收通知。",
+          "code": "from project_api import detach, listen, listen_to, lookup, publish\n\n\ndef check(expect):\n    primary = lookup('primary')\n    secondary = lookup('secondary')\n    origin = object()\n    selected = []\n    remaining = []\n\n    def removable(sender, **data):\n        selected.append(sender)\n\n    def retained(sender, **data):\n        remaining.append(sender)\n\n    listen(primary, removable)\n    listen_to(primary, retained, origin)\n    listen(secondary, removable)\n    publish(primary, origin)\n    expect(len(selected) == 1, 'subscription to remove was not active exactly once')\n    expect(len(remaining) == 1, 'other subscription was not active exactly once')\n    selected.clear()\n    remaining.clear()\n    detach(lookup('primary'), removable)\n    publish(primary, origin)\n    expect(not selected, 'detached receiver still received a primary notification')\n    expect(len(remaining) == 1, 'removing a receiver disrupted the other primary subscription')\n    selected.clear()\n    publish(secondary, origin)\n    expect(len(selected) == 1, 'removing a receiver on primary disrupted its secondary subscription')\n"
+        }
+      }
+    }
+  ]
+}

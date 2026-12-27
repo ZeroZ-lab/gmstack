@@ -4,6 +4,8 @@ Start with what must remain true as the project grows. Use the request, existing
 
 ## Before creating files
 
+When starting from requirements alone, use [design mode](design.md) to select by responsibility and generate project-specific tests. The layout workflow below can also be used once candidate paths are known.
+
 Set `init` to the installed `skills/init` directory. Translate the project description into a short input yourself. For example, a Go service has separate read and write paths. A rejected booking must leave the aggregate unchanged.
 
 ~~~json

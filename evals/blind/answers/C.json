@@ -1,0 +1,70 @@
+{
+  "tier": "S",
+  "stack": "typescript",
+  "source": "src",
+  "tooling": {
+    "manager": "npm",
+    "format": "prettier",
+    "lint": "eslint",
+    "typecheck": "tsc",
+    "test": "node"
+  },
+  "requirements": {
+    "browser": "浏览器组件可通过公开接口使用轻量的 TypeScript 通知库。",
+    "dependencies": "库没有运行时依赖。",
+    "isolation": "不同组件独立创建的通知器即使使用相同主题也不能串消息。",
+    "topics": "每次发布都要把原始载荷交给该主题的每个订阅者，其他主题的订阅者不能收到消息。",
+    "wildcards": "全部指定主题的订阅者收到载荷后，每个通配订阅者都收到主题和原始载荷。",
+    "unsubscribe": "取消选中的订阅后，它不再接收消息，其余订阅继续正常工作。"
+  },
+  "assumptions": [
+    "按供实际组件使用的库选择 S。拟采用 ESM，src/index.ts 是唯一需要调用的源码入口，具名导出 createEmitter。包根导出对应的 ESM 产物和类型声明。",
+    "拟定同步接口 createEmitter() 返回带 on(topic, handler)、off(topic, handler) 和 emit(topic, payload) 的对象。主题是字符串，保留 '*' 表示通配订阅。普通回调接收 payload，通配回调接收 topic 和 payload。用注册时的回调引用取消订阅。",
+    "仅约束普通订阅先于通配订阅，同组内不规定顺序。暂不规定重复注册同一回调、分发期间变更订阅及回调抛错的行为。",
+    "开发使用 Node 24 和 npm。采用 Node 24 可直接执行的可擦除 TypeScript 语法，契约直接导入公开入口，避免依赖预先构建的文件。配置 tsconfig.json 用 tsc 生成浏览器 ESM 和声明文件，常规测试用 node --test 可发现的 .test.mjs 文件。",
+    "采用 npm 锁文件，TypeScript、Prettier、ESLint 及其 TypeScript 支持和所需的分析工具只供开发使用。验证环境另备 gitleaks。使用默认验证入口，尚未指定 CI 平台或安装脚本。",
+    "将无运行时依赖落实为不声明直接、可选或宿主提供的运行包，同时检查实际发行物。尚无体积上限或指定浏览器版本，发布评审由库维护者负责，具体人员待定。"
+  ],
+  "decisions": [
+    {
+      "name": "delivery",
+      "covers": ["topics", "wildcards", "unsubscribe", "browser"],
+      "why": "组件只关心公开调用的可见结果。通过同一组订阅连续发布和取消，可以发现漏发、错发、重复、载荷替换、通配抢先及误删其他订阅。无需规定内部模块、容器或回调遍历算法。",
+      "checks": {
+        "subscriptionDelivery": {
+          "allow": "按主题保存回调或在一张订阅表中筛选均可。同组回调按相反顺序运行也可，只要指定主题组先完成，取消后仍能逐个通知其余订阅者。",
+          "reject": "取消一个 notice 回调时清空了整个 notice 主题，导致另一个回调漏收下一条消息。",
+          "code": "import { createEmitter } from '../../src/index.ts';\nfunction check(expect) {\n  const bus = createEmitter();\n  const calls = [];\n  const first = value => calls.push(['first', value]);\n  const second = value => calls.push(['second', value]);\n  const other = value => calls.push(['other', value]);\n  const allA = (topic, value) => calls.push(['allA', value, topic]);\n  const allB = (topic, value) => calls.push(['allB', value, topic]);\n  bus.on('*', allA);\n  bus.on('notice', first);\n  bus.on('status', other);\n  bus.on('*', allB);\n  bus.on('notice', second);\n  function publish(topic, value, direct, wildcard) {\n    calls.length = 0;\n    bus.emit(topic, value);\n    const label = topic + ' #' + value.id;\n    expect(calls.length === direct.length + wildcard.length, label + ' unexpected delivery count');\n    for (const id of direct) {\n      expect(calls.slice(0, direct.length).filter(call => call[0] === id && call[1] === value).length === 1, label + ' expected one original payload for ' + id + ' before wildcard delivery');\n    }\n    for (const id of wildcard) {\n      expect(calls.slice(direct.length).filter(call => call[0] === id && call[1] === value && call[2] === topic).length === 1, label + ' expected topic and original payload once for ' + id + ' after direct delivery');\n    }\n  }\n  publish('notice', {id: 1}, ['first', 'second'], ['allA', 'allB']);\n  bus.off('notice', first);\n  publish('notice', {id: 2}, ['second'], ['allA', 'allB']);\n  publish('status', {id: 3}, ['other'], ['allA', 'allB']);\n  bus.off('*', allB);\n  publish('notice', {id: 4}, ['second'], ['allA']);\n  publish('unlisted', {id: 5}, [], ['allA']);\n}"
+        }
+      }
+    },
+    {
+      "name": "component-isolation",
+      "covers": ["isolation"],
+      "why": "单个通知器的分发正确仍可能掩盖共享订阅导致的跨组件泄漏。在两个同时存活的通知器上使用相同主题，双向检查普通和通配接收记录。",
+      "custom": {
+        "type": "check",
+        "allow": "每次创建时使用闭包保存订阅或按实例划分共享存储，两边都只收到自己的消息。",
+        "reject": "两个通知器共用同一组通配订阅，导致组件 B 看见组件 A 的载荷。",
+        "code": "import { createEmitter } from '../../src/index.ts';\nfunction check(expect) {\n  const a = createEmitter();\n  const b = createEmitter();\n  function listen(bus) {\n    const direct = [];\n    const wildcard = [];\n    bus.on('change', value => direct.push(value));\n    bus.on('*', (topic, value) => wildcard.push([topic, value]));\n    return { direct, wildcard };\n  }\n  const left = listen(a);\n  const right = listen(b);\n  const x = {component: 'A'};\n  const y = {component: 'B'};\n  a.emit('change', x);\n  expect(right.direct.length === 0 && right.wildcard.length === 0, 'A leaked to a direct or wildcard subscription on B');\n  expect(left.direct.length === 1 && left.direct[0] === x && left.wildcard.length === 1 && left.wildcard[0][0] === 'change' && left.wildcard[0][1] === x, 'A lost its own subscriptions after creating B');\n  b.emit('change', y);\n  expect(left.direct.length === 1 && left.wildcard.length === 1, 'B leaked to a direct or wildcard subscription on A');\n  expect(right.direct.length === 1 && right.direct[0] === y && right.wildcard.length === 1 && right.wildcard[0][0] === 'change' && right.wildcard[0][1] === y, 'B did not receive its own change');\n}"
+      }
+    },
+    {
+      "name": "runtime-packages",
+      "covers": ["dependencies"],
+      "why": "开发工具可以随项目安装，消费组件不应为消息分发安装额外的运行包。单独验证 npm 公开清单，避免开发环境已安装的工具掩盖新增运行依赖。",
+      "custom": {
+        "type": "check",
+        "allow": "仅 devDependencies 中有类型检查和测试工具，其余依赖表省略或为空。",
+        "reject": "把第三方消息分发包放入 dependencies 让消费组件安装。",
+        "code": "import { readFileSync } from 'node:fs';\nfunction check(expect) {\n  const manifest = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));\n  for (const key of ['dependencies', 'optionalDependencies', 'peerDependencies']) {\n    const names = Object.keys(manifest[key] ?? {});\n    expect(names.length === 0, 'Unexpected runtime packages in ' + key + ' ' + names.join(', '));\n  }\n}"
+      }
+    },
+    {
+      "name": "browser-release",
+      "covers": ["browser", "dependencies"],
+      "why": "源码入口的 Node 契约和 npm 清单无法证明打包后的浏览器兼容性、体积和导出可用性。当前无需划分私有目录，源码树内的导入限制也无法验证外部使用者的包入口。",
+      "manual": "发布前用 npm pack 生成发行包，在独立的最小 TypeScript 浏览器组件中仅从包根导入 createEmitter，检查类型声明可解析，实际运行两个组件的订阅、发布和取消。核对构建产物及浏览器网络请求，确认无未声明的外部运行包、Node 专有模块、额外全局脚本或被打入产物的第三方运行库。记录压缩后体积及测试的浏览器版本，和维护者确认目标范围及体积预算。"
+    }
+  ]
+}

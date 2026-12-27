@@ -5,8 +5,9 @@ import { parseArgs } from "node:util";
 import { blueprint, suggest } from "./project.mjs";
 import { inspect } from "./inspect.mjs";
 import { catalog } from "./library.mjs";
+import { design } from "./design.mjs";
 
-const usage = "usage: node blueprint.mjs [--library team.json] [--catalog | [--root package] [--suggest | --out fresh-directory | --check directory] < brief.json]";
+const usage = "usage: node blueprint.mjs [--library team.json] [--catalog | [--root package] --suggest | [--design [--gofmt] | --root package] [--out fresh-directory | --check directory]] < input.json";
 
 function compare(files, directory) {
   const repo = inspect(directory);
@@ -35,10 +36,13 @@ function preview(files, destination, root) {
 
 try {
   const { values } = parseArgs({ options: {
-    catalog: { type: "boolean" }, library: { type: "string" }, suggest: { type: "boolean" },
+    gofmt: { type: "boolean" },
+    catalog: { type: "boolean" }, library: { type: "string" }, suggest: { type: "boolean" }, design: { type: "boolean" },
     root: { type: "string" }, out: { type: "string" }, check: { type: "string" }, help: { type: "boolean" },
   } });
   if (values.help) console.log(usage);
+  else if (values.gofmt && !values.design) throw new Error(usage);
+  else if (values.design && (values.root !== undefined || values.suggest)) throw new Error(usage);
   else if (values.catalog) {
     if (Object.keys(values).some(key => !["catalog", "library"].includes(key))) throw new Error(usage);
     console.log(JSON.stringify(catalog(values.library), null, 2));
@@ -48,7 +52,8 @@ try {
     console.log(JSON.stringify(suggest(JSON.parse(data || "{}"), values.root, values.library), null, 2));
   } else {
     if (values.out !== undefined && values.check !== undefined) throw new Error(usage);
-    const plan = blueprint(JSON.parse(readFileSync(0, "utf8")), values.root, values.library);
+    const input = JSON.parse(readFileSync(0, "utf8"));
+    const plan = values.design ? design(input, values.library, values.gofmt) : blueprint(input, values.root, values.library);
     if (values.out !== undefined) preview(plan.files, values.out, values.root);
     const result = values.check === undefined ? plan : compare(plan.files, values.check);
     console.log(JSON.stringify(result, null, 2));

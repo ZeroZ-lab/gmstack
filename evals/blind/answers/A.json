@@ -1,0 +1,101 @@
+{
+  "tier": "S",
+  "stack": "go",
+  "source": ".",
+  "requirements": {
+    "distribution": "面向其他团队交付一个 Go 1.25 泛型库，只有一个 Go module，除本模块外仅依赖标准库。",
+    "shared": "多个调用方能够安全地并发读写同一个内存缓存实例。",
+    "capacity": "条目数受固定容量限制，创建时容量为零或负数必须返回错误。",
+    "recency": "满容量插入新键时淘汰最久未访问的条目，成功读取会刷新访问顺序。",
+    "update": "写入已有键后能读到新值，同一键只占一个位置。",
+    "expiry": "可选扩展支持自动过期。",
+    "removal": "去掉整个过期扩展后，普通缓存仍能单独构建和使用。"
+  },
+  "assumptions": [
+    "已有其他团队作为调用方，按 S 级库设计。暂用模块路径 example.com/cache，发布前由维护者确认正式路径并同步修改契约导入。",
+    "根包 cache 提供 New[K comparable, V any](capacity int) (*Cache[K,V], error)，实例提供 Put(K,V) 和 Get(K) (V,bool)。bool 表示命中，未命中时不约束返回值。容量按不同键的数量计。",
+    "只约束外部可观察结果。允许用链表维护顺序或逐项比较访问序号，也允许不同同步方式。未约定覆盖写是否刷新顺序，检查避免依赖该选择。读取会改变顺序，故不分离读写模块。",
+    "同模块子包 ttl 提供 New[K comparable, V any](capacity int, lifetime time.Duration, now func() time.Time)，返回带相同 Put 和 Get 方法的缓存及 error。暂按写入起算固定有效期，到期即不可读。允许访问时清理，不要求后台线程。使用可注入时钟避免真实等待。",
+    "完整发行版包含 ttl。裁剪发行版只保留根包和普通缓存契约，重新生成时移除扩展专属规则和契约，避免缺失端点导致完整发行版的架构检查失败。普通包及其测试不得依赖 ttl。",
+    "验证使用 Go 1.25、支持 -race 的平台和 C 编译器、POSIX shell、awk 及 gitleaks。沿用默认格式、vet、编译、构建、架构和密钥扫描步骤。原生测试显式开启竞态检测。架构阶段的独立 Go 程序需要在支持的平台设置 GOFLAGS=-race 才能同时接受竞态检测。尚未指定 CI 平台和安装脚本，复用 sh scripts/verify.sh。"
+  ],
+  "commands": {
+    "test": ["go", "test", "-race", "-count=1", "./..."]
+  },
+  "decisions": [
+    {
+      "name": "distribution-review",
+      "covers": ["distribution"],
+      "why": "导入图只覆盖当前构建配置，无法独自证明整个发布包只有一个模块且所有目标均仅使用标准库。",
+      "manual": "发布前检查所有受版本控制的路径中只有根 go.mod，go 指令为 1.25 系列，用 go version 核实实际工具链。关闭工作区后检查 go list -m all 仅列出本模块，并逐个支持的平台及标签检查 go list -deps -test -json ./... 中的依赖均为标准库或本模块，复核生成代码和测试依赖。"
+    },
+    {
+      "name": "optional-expiry",
+      "covers": ["removal"],
+      "why": "根包必须能脱离过期扩展使用。允许 ttl 使用根包，禁止根包直接或经辅助包依赖 ttl，无需引入插件注册机制。",
+      "modules": {"pluginHost": ".", "plugins": "ttl"},
+      "use": ["plugin-boundary"]
+    },
+    {
+      "name": "standalone-release",
+      "covers": ["removal"],
+      "why": "生产代码的导入约束不覆盖所有测试文件和发布时可能缺失的资源。",
+      "manual": "在临时发行副本中完全去掉 ttl 目录，保留根包、根包测试及其必要的本模块依赖。运行 go build . 和 go test -race -count=1 .，再以外部调用方身份运行普通缓存契约，确认从创建到淘汰均可用且无需扩展。"
+    },
+    {
+      "name": "capacity-validation",
+      "covers": ["capacity", "distribution"],
+      "why": "调用方必须在构造时得知配置错误。最小合法容量也必须能保存和替换条目。",
+      "custom": {
+        "type": "check",
+        "allow": "零和负容量返回任意非空错误，容量一能保存一个零值并在新键到来后替换它。",
+        "reject": "把零或负容量静默改成默认值，或容量一仍能读到两个键。",
+        "code": "package main\n\nimport cache \"example.com/cache\"\n\nfunc check(expect func(bool, string)) {\n\tfor _, n := range []int{0, -1, -17} {\n\t\t_, err := cache.New[int, string](n)\n\t\texpect(err != nil, \"non-positive capacity must return an error\")\n\t}\n\tc, err := cache.New[int, string](1)\n\texpect(err == nil && c != nil, \"capacity one must be accepted\")\n\tif err != nil || c == nil {\n\t\treturn\n\t}\n\tc.Put(0, \"\")\n\tv, ok := c.Get(0)\n\texpect(ok && v == \"\", \"stored zero value must be a hit\")\n\tc.Put(1, \"next\")\n\t_, ok = c.Get(0)\n\texpect(!ok, \"capacity one retained the old key\")\n\tv, ok = c.Get(1)\n\texpect(ok && v == \"next\", \"capacity one lost the replacement\")\n}\n"
+      }
+    },
+    {
+      "name": "read-refreshes-recency",
+      "covers": ["recency", "capacity"],
+      "why": "读命中会改变下一次淘汰的对象。连续两轮不同的读取顺序可以区分按访问顺序与按插入顺序淘汰。",
+      "custom": {
+        "type": "check",
+        "allow": "容量三，依次写 a、b、c，读取 a 后写 d 应淘汰 b，随后读 c 和 d 再写 e 应淘汰 a。",
+        "reject": "读取 a 返回了正确值，但写 d 时仍按插入顺序淘汰 a。",
+        "code": "package main\n\nimport cache \"example.com/cache\"\n\nfunc check(expect func(bool, string)) {\n\tc, err := cache.New[string, int](3)\n\texpect(err == nil && c != nil, \"create capacity-three cache\")\n\tif err != nil || c == nil {\n\t\treturn\n\t}\n\tc.Put(\"a\", 1)\n\tc.Put(\"b\", 2)\n\tc.Put(\"c\", 3)\n\tv, ok := c.Get(\"a\")\n\texpect(ok && v == 1, \"a must be readable before overflow\")\n\tc.Put(\"d\", 4)\n\t_, ok = c.Get(\"b\")\n\texpect(!ok, \"reading a must make b the eviction victim\")\n\tv, ok = c.Get(\"a\")\n\texpect(ok && v == 1, \"recently read a must survive insertion of d\")\n\tv, ok = c.Get(\"c\")\n\texpect(ok && v == 3, \"c must survive first eviction\")\n\tv, ok = c.Get(\"d\")\n\texpect(ok && v == 4, \"d must be present after insertion\")\n\tc.Put(\"e\", 5)\n\t_, ok = c.Get(\"a\")\n\texpect(!ok, \"second overflow must evict a after reads of c and d\")\n\tfor k, want := range map[string]int{\"c\": 3, \"d\": 4, \"e\": 5} {\n\t\tv, ok := c.Get(k)\n\t\texpect(ok && v == want, \"second overflow lost surviving key \"+k)\n\t}\n}\n"
+      }
+    },
+    {
+      "name": "overwrite-in-place",
+      "covers": ["update", "capacity"],
+      "why": "分别在未满和已满时覆盖，验证新值、其他键和下一次插入的行为，不要求提供内部计数接口。",
+      "custom": {
+        "type": "check",
+        "allow": "容量二，重复写 a 后仍可容纳 b，满时再更新 a 能保留 b 且命中新值。",
+        "reject": "覆盖写占用第二个位置，或满时更新已有键提前淘汰另一个键。",
+        "code": "package main\n\nimport cache \"example.com/cache\"\n\nfunc check(expect func(bool, string)) {\n\tc, err := cache.New[string, int](2)\n\texpect(err == nil && c != nil, \"create overwrite cache\")\n\tif err != nil || c == nil {\n\t\treturn\n\t}\n\tc.Put(\"a\", 1)\n\tc.Put(\"a\", 2)\n\tc.Put(\"b\", 3)\n\tv, ok := c.Get(\"a\")\n\texpect(ok && v == 2, \"overwrite before capacity must leave space for b and retain new a\")\n\tc.Put(\"a\", 4)\n\tv, ok = c.Get(\"b\")\n\texpect(ok && v == 3, \"overwrite at capacity must not evict b\")\n\tv, ok = c.Get(\"a\")\n\texpect(ok && v == 4, \"overwrite at capacity must expose latest a\")\n\tc.Put(\"c\", 5)\n\t_, ok = c.Get(\"b\")\n\texpect(!ok, \"after reading b then a the new key must evict b\")\n\tv, ok = c.Get(\"a\")\n\texpect(ok && v == 4, \"duplicate entries must not displace updated a\")\n\tv, ok = c.Get(\"c\")\n\texpect(ok && v == 5, \"new key must fit after overwrites\")\n}\n"
+      }
+    },
+    {
+      "name": "shared-cache",
+      "covers": ["shared", "update", "distribution"],
+      "why": "多个调用方共享一次构造的实例，独立键恰好装满容量。交错读取和覆盖写不应丢失任何键。通过结构体键和切片值检查泛型接口不会要求值可比较。",
+      "custom": {
+        "type": "check",
+        "allow": "每个调用方更新自己的键，也读取其他调用方的键。所有写入结束后可见各自最后一次更新。",
+        "reject": "并发读取破坏访问顺序的维护，造成未溢出的缓存丢键或返回另一调用方的数据。",
+        "code": "package main\n\nimport cache \"example.com/cache\"\n\nfunc check(expect func(bool, string)) {\n\ttype key struct{ ID int }\n\tconst workers, rounds = 8, 100\n\tc, err := cache.New[key, []int](workers)\n\texpect(err == nil && c != nil, \"construct shared generic cache\")\n\tif err != nil || c == nil {\n\t\treturn\n\t}\n\tfor i := 0; i < workers; i++ {\n\t\tc.Put(key{i}, []int{i, 0})\n\t}\n\tstart := make(chan struct{})\n\tdone := make(chan bool, workers)\n\tfor i := 0; i < workers; i++ {\n\t\tgo func(id int) {\n\t\t\t<-start\n\t\t\tvalid := true\n\t\t\tpeer := (id + 1) % workers\n\t\t\tfor n := 1; n <= rounds; n++ {\n\t\t\t\tc.Put(key{id}, []int{id, n})\n\t\t\t\tv, ok := c.Get(key{id})\n\t\t\t\tvalid = valid && ok && len(v) == 2 && v[0] == id && v[1] == n\n\t\t\t\tv, ok = c.Get(key{peer})\n\t\t\t\tvalid = valid && ok && len(v) == 2 && v[0] == peer && v[1] >= 0 && v[1] <= rounds\n\t\t\t}\n\t\t\tdone <- valid\n\t\t}(i)\n\t}\n\tclose(start)\n\tfor i := 0; i < workers; i++ {\n\t\texpect(<-done, \"concurrent clients must see intact entries at capacity\")\n\t}\n\tfor i := 0; i < workers; i++ {\n\t\tv, ok := c.Get(key{i})\n\t\texpect(ok && len(v) == 2 && v[0] == i && v[1] == rounds, \"final write must be visible to another caller\")\n\t}\n}\n"
+      }
+    },
+    {
+      "name": "expiry-visibility",
+      "covers": ["expiry"],
+      "why": "用两个写入时刻验证过期条目不可见，同时保留仍有效的条目。只检查调用方能观察到的有效期。",
+      "custom": {
+        "type": "check",
+        "allow": "两个键相隔六秒写入，有效期十秒。第十秒第一个键失效，第二个仍可读。",
+        "reject": "过期后仍返回旧值，或到达第一个截止时间时清空全部键。",
+        "code": "package main\n\nimport (\n\t\"sync/atomic\"\n\t\"time\"\n\n\t\"example.com/cache/ttl\"\n)\n\nfunc check(expect func(bool, string)) {\n\tvar seconds atomic.Int64\n\tnow := func() time.Time { return time.Unix(seconds.Load(), 0) }\n\tc, err := ttl.New[string, int](2, 10*time.Second, now)\n\texpect(err == nil && c != nil, \"create cache with optional expiration\")\n\tif err != nil || c == nil {\n\t\treturn\n\t}\n\tc.Put(\"first\", 1)\n\tseconds.Store(6)\n\tc.Put(\"second\", 2)\n\tv, ok := c.Get(\"first\")\n\texpect(ok && v == 1, \"first entry expired too early\")\n\tseconds.Store(10)\n\t_, ok = c.Get(\"first\")\n\texpect(!ok, \"first entry must miss at its write deadline\")\n\tv, ok = c.Get(\"second\")\n\texpect(ok && v == 2, \"expiration must preserve the newer entry\")\n\tseconds.Store(17)\n\t_, ok = c.Get(\"second\")\n\texpect(!ok, \"second entry must expire independently\")\n}\n"
+      }
+    }
+  ]
+}

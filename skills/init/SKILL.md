@@ -19,9 +19,15 @@ Before creating files, outline what belongs in this project. Identify module res
 
 Reuse existing conventions. Explain tradeoffs and ask once about unresolved choices that would change the design. Leave implementation details open. Record reversible defaults as assumptions. Hold only the work that depends on an unresolved decision.
 
-For JavaScript, TypeScript, Python or Go, use the [rule library](references/rule-library.md) and [generate a preview](references/blueprint.md) before creating files. Derive the brief yourself. Run `--suggest` with planned paths or `--root` for an existing package. Compare candidates with project decisions, resolve missing roles and pin applicable rules per context. Present assumptions, commands, conflicts and the effect of each proposed rule. Keep unsupported stacks on their native project tools.
+For JavaScript, TypeScript, Python or Go, use the [rule library](references/rule-library.md) and [generate a preview](references/blueprint.md) before creating files. For a new project, [design from the request](references/design.md) with `--design`. Derive the requirements yourself, match responsibilities to rules and write any missing project tests. Check that every important promise has evidence or a concrete open question. Keep valid alternative implementations possible.
 
-Translate agreed domain boundaries and patterns into named dependency rules or executable behavior checks. For a custom invariant, write the project-specific check and a distinguishing counterexample. Include the check's command, owner and rationale. Do not impose a pattern based on a language or directory name alone.
+Before turning an assumption into a failing check, try a second design with a different interface. Keep the observable promise both designs owe the user. A proposed name can be rebound. A new business field, timing guarantee or integration requirement needs its own evidence. Keep unsupported obligations in the review notes. Separate the call to the proposed interface from the assertions so that a change of API can preserve the test.
+
+For undecided or shared interfaces, use a [project test helper](references/bindings.md). For Go previews with a trusted Go toolchain, include `--gofmt` so generated checks meet the project's format gate.
+
+Design mode checks for a local Python package before running generated Python programs. Default Go and Node test discovery needs a positive native test result. Check the actual coverage of any other runner or project command separately.
+
+Use `--suggest` for a planned layout or `--suggest --root` for an existing package. Resolve missing roles and pin applicable rules per context. Present assumptions, commands, owners, conflicts and the effect of each rule. Keep unsupported stacks on their native tools. Do not impose a pattern based on a language or directory name alone.
 
 ## Step 2 — Skeleton
 

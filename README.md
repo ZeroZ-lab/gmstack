@@ -6,7 +6,26 @@ gmstack helps teams define a project's engineering rules before development and 
 
 Use `/gmstack:gm` to start or onboard a project. [Init](skills/init/SKILL.md) maps the project's architecture decisions to native tools, records them in AGENTS.md and connects local checks to CI. Existing projects keep their tools and stricter rules.
 
-For example, two projects might disagree about whether core code can import a storage adapter. Each project defines its own rule. Test an allowed import and a forbidden one in isolation before relying on the check.
+Start with a request and a stack. For example, “Build a Go service for booking. Customers can install the read side without any write handlers. Rejecting an invalid change must leave the original reservation intact.” The host model identifies those two promises, chooses the narrowest checks and writes a project test for the rejection. It can propose a public interface before any files exist. The user does not have to write JSON.
+
+To inspect the same process from the CLI, use [design mode](skills/init/references/design.md). A decision links requirements to related module roles, behavior checks, a custom rule or a question for review. With only a read-side boundary the input might be this small.
+
+~~~sh
+node skills/init/scripts/blueprint.mjs --design <<'JSON'
+{
+  "stack":"go","tier":"S",
+  "requirements":{"portable":"Ship the read side without write handlers."},
+  "decisions":[{"name":"lookup","covers":["portable"],"why":"Keep the customer distribution read-only.",
+    "modules":{"queries":"schedule","commands":"reservations"}}]
+}
+JSON
+~~~
+
+This produces a transitive dependency check, a decision record and the verification pipeline. Removing or adding a directory cannot silently select another pattern. The CLI compiles the model's decisions and reports unaccounted requirements. It cannot tell whether the inventory captures the original request. Review the proposed boundaries and executable code before adoption. Use [test helpers](skills/init/references/bindings.md) to adapt public calls independently of assertions. [Blinded project trials](docs/evals/2026-12-27-blind.md) show where this worked and where the first proposals failed.
+
+In design mode the built-in Go and Node test commands require a reported passing test. This is a minimum signal. Node can count a file with no explicit test cases. Generated Python checks require a local package. Project commands keep their own behavior. Confirm actual coverage and try a legal change and a violation in isolation before relying on a rule.
+
+After reviewing the files in a disposable project, run `sh scripts/architecture.sh` or the full `sh scripts/verify.sh`. The architecture entry gives generated programs a separate channel on file descriptor 3 for assertion results, leaving standard output available to the project. Run the programs through that entry.
 
 The [project generator](skills/init/references/blueprint.md) turns a brief into a reviewable pipeline before the first source file exists. For a TypeScript service whose core must stay independent of HTTP and infrastructure, try this from the gmstack checkout.
 
