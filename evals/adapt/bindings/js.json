@@ -1,0 +1,4 @@
+{
+  "source": "index.js",
+  "testApi": "import Queue from '{{entry}}';\n\nexport function make() { return new Queue(); }\nexport function put(q, item) { q.enqueue(item); }\nexport function front(q) { return q.peek(); }\nexport function take(q) { return q.dequeue(); }\nexport function count(q) { return q.size; }\nexport function reset(q) { q.clear(); }"
+}

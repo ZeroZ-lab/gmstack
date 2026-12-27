@@ -51,6 +51,19 @@ This proposes isolation of the domain, a layer boundary and a read path independ
 
 Tell `/gmstack:gm` what you want. It routes the task to a playbook, runs it step by step, and backs every "done" with verifiable evidence tracked in the repo's `CHECKLIST.md` — command + exit code + log path, CI link, file:line, or PR number.
 
+## Bring a design to an existing package
+
+Give the host model the requirements and package root. It can [connect the design](skills/init/references/adaptation.md) to the actual code, even when module names, public calls and project tools differ from the initial proposal. For example, if a queue exposes `size` where the design assumed `length`, change the helper that reads the count. Keep the test that clearing the queue must leave the count at zero.
+
+~~~sh
+node skills/init/scripts/blueprint.mjs --design --root "$package" --suggest < design.json
+node skills/init/scripts/blueprint.mjs --design --root "$package" --bind binding.json --out "$fresh_preview" < design.json
+~~~
+
+The first command returns package facts, entry and runtime hints, proposed bindings and unresolved choices. The host model checks those against the public API, tests and CI, then supplies a separate binding for any changes. The second command writes a fresh preview outside the project. Omit `--bind` if the design already fits. Use `--check` in place of `--out` to compare adopted files.
+
+Neither command runs project code. Inspect the helper and commands before running them. Compare the original checks, a legal alternative, an isolated violation and recovery. Keep pre-existing failures visible. The [four-project study](docs/evals/2026-12-27-adapt.md) separates rule detections from complete pipeline results.
+
 ## Skills
 
 The [skill audit](docs/skill-audit.md) explains which decisions belong to the team, the pipeline and the implementer. All nine skill names remain available. For a status question, gm reports what can be verified without writing to the project, even without a checklist. Missing release evidence still blocks release.

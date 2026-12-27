@@ -1,0 +1,13 @@
+{
+  "source": "src/tomli",
+  "testApi": "from {{entry}} import TOMLDecodeError as InvalidConfig\nfrom {{entry}} import loads\n\n\ndef read_config(text):\n    return loads(text)\n\n\ndef read_with_converter(text, converter):\n    return loads(text, parse_float=converter)\n",
+  "commands": {
+    "test": [
+      "env",
+      "PYTHONPATH=src",
+      "python",
+      "-m",
+      "unittest"
+    ]
+  }
+}

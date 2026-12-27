@@ -1,0 +1,31 @@
+{
+  "source": "src/blinker",
+  "testApi": "from {{entry}} import signal as lookup\n\n\ndef listen(target, receiver):\n    target.connect(receiver)\n\n\ndef listen_to(target, receiver, sender):\n    target.connect(receiver, sender=sender)\n\n\ndef publish(target, sender, **data):\n    target.send(sender, **data)\n\n\ndef detach(target, receiver):\n    target.disconnect(receiver)\n",
+  "commands": {
+    "format": [
+      "ruff",
+      "format",
+      "--check",
+      "src",
+      "tests",
+      "docs"
+    ],
+    "lint": [
+      "ruff",
+      "check",
+      "--no-fix",
+      "src",
+      "tests",
+      "docs"
+    ],
+    "test": [
+      "env",
+      "PYTHONPATH=src",
+      "python",
+      "-m",
+      "pytest",
+      "-v",
+      "--tb=short"
+    ]
+  }
+}

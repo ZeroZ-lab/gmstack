@@ -1,0 +1,10 @@
+{
+  "source": ".",
+  "modules": {
+    "linked-independence": {
+      "from": "queues/linkedlistqueue",
+      "to": "queues/arrayqueue"
+    }
+  },
+  "testApi": "package main\n\nimport linked \"{{entry}}/queues/linkedlistqueue\"\n\nfunc newQueue() *linked.Queue {\n\treturn linked.New()\n}\n\nfunc put(q *linked.Queue, value string) {\n\tq.Enqueue(value)\n}\n\nfunc front(q *linked.Queue) (string, bool) {\n\tvalue, ok := q.Peek()\n\tif !ok {\n\t\treturn \"\", ok\n\t}\n\treturn value.(string), ok\n}\n\nfunc take(q *linked.Queue) (string, bool) {\n\tvalue, ok := q.Dequeue()\n\tif !ok {\n\t\treturn \"\", ok\n\t}\n\treturn value.(string), ok\n}\n"
+}

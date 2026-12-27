@@ -1,0 +1,39 @@
+{
+  "tier": "S",
+  "stack": "typescript",
+  "requirements": {
+    "presence": "表单值只有 null 和 undefined 算缺失，0、空字符串和 false 都算已提供。",
+    "ownership": "判断给定属性是否属于对象自身，排除原型链上的属性，并支持没有原型的对象。",
+    "public-api": "像包的使用者一样从公开入口调用两项能力，验证实际运行时结果。"
+  },
+  "assumptions": [
+    "暂按面向实际使用者的 S 级工具库设计。拟用 Node.js、ESM 和 TypeScript，具体版本及维护人待定。",
+    "拟在 package.json 中将包命名为 form-utils，根导出指向由 src/index.ts 编译的 dist/index.js。先构建，再通过包名自引用运行检查。",
+    "暂定公开导出为同步布尔函数 isProvided(value) 和 hasOwn(object, key)。如果改用对象方法或其他返回格式，只在 testApi 中调整调用及结果映射。"
+  ],
+  "testApi": "import { isProvided, hasOwn } from 'form-utils';\n\nexport function provided(value) {\n  return isProvided(value);\n}\n\nexport function owns(object, key) {\n  return hasOwn(object, key);\n}",
+  "decisions": [
+    {
+      "name": "value-presence",
+      "covers": ["presence", "public-api"],
+      "why": "表单填写者可能明确输入零或选择否。用公开入口区分缺失值与这些有效输入，允许实现自由选择判断方式。",
+      "custom": {
+        "type": "check",
+        "allow": "分别排除 null 和 undefined，也可以用等价的空值判断保留 0、空字符串和 false。",
+        "reject": "按真值判断，将 0 误报为缺失。",
+        "code": "import { provided } from './project_api.mjs';\n\nfunction check(expect) {\n  expect(provided(null) === false, 'null 应算缺失');\n  expect(provided(undefined) === false, 'undefined 应算缺失');\n  expect(provided(0) === true, '数字 0 应算已提供');\n  expect(provided('') === true, '空字符串应算已提供');\n  expect(provided(false) === true, '布尔值 false 应算已提供');\n  expect(provided(NaN) === true, 'NaN 应算已提供');\n  expect(provided('abc') === true, '非空字符串应算已提供');\n  expect(provided({}) === true, '对象应算已提供');\n}"
+      }
+    },
+    {
+      "name": "own-property",
+      "covers": ["ownership", "public-api"],
+      "why": "调用者需要区分字段来源与字段值。通过公开入口检查普通对象、继承属性和无原型对象即可，不要求工具库拆分内部模块。",
+      "custom": {
+        "type": "check",
+        "allow": "允许使用 Object.hasOwn 或借用 Object.prototype.hasOwnProperty 检查无原型对象上的自有属性。",
+        "reject": "用 in 判断属性归属，把继承自原型的字段误报为自有属性。",
+        "code": "import { owns } from './project_api.mjs';\n\nfunction check(expect) {\n  const record = Object.create({ inherited: 1 });\n  record.local = 2;\n  record.unset = undefined;\n  expect(owns(record, 'local') === true, '应识别对象自身的字段');\n  expect(owns(record, 'inherited') === false, '继承字段不能算自有属性');\n  expect(owns(record, 'missing') === false, '不存在的字段不能算自有属性');\n  expect(owns(record, 'unset') === true, '值为 undefined 的自有字段仍属于对象自身');\n  const bare = Object.create(null);\n  bare.field = false;\n  expect(owns(bare, 'field') === true, '应识别无原型对象上的自有字段');\n  expect(owns(bare, 'missing') === false, '应排除无原型对象上不存在的字段');\n}"
+      }
+    }
+  ]
+}

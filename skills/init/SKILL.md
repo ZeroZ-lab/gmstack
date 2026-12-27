@@ -27,6 +27,8 @@ For undecided or shared interfaces, use a [project test helper](references/bindi
 
 Design mode checks for a local Python package before running generated Python programs. Default Go and Node test discovery needs a positive native test result. Check the actual coverage of any other runner or project command separately.
 
+For an existing package with requirements, [bind the design to the project](references/adaptation.md). Use `--design --root <package> --suggest`, inspect the public API and CI, then supply any missing paths, project commands and helper calls via `--bind`. Keep the original assertions. Compare unmodified and adapted results before attributing failures.
+
 Use `--suggest` for a planned layout or `--suggest --root` for an existing package. Resolve missing roles and pin applicable rules per context. Present assumptions, commands, owners, conflicts and the effect of each rule. Keep unsupported stacks on their native tools. Do not impose a pattern based on a language or directory name alone.
 
 ## Step 2 — Skeleton

@@ -1,0 +1,63 @@
+{
+  "tier": "S",
+  "stack": "javascript",
+  "source": "src",
+  "requirements": {
+    "fifo": "业务代码将对象放入内存队列，按入队顺序取回同一批原对象。",
+    "peek": "查看队首能获得当前队首对象，且不会消耗元素。",
+    "clear": "清空后长度为零，同一队列可以继续使用。",
+    "isolation": "两个队列各自维护内容和长度，操作一个队列不影响另一个。"
+  },
+  "assumptions": [
+    "按供业务代码使用的库选用 S 级。暂用 Node.js、ESM 和默认 JavaScript 验证工具，具体版本待项目确认。",
+    "暂定从 src/index.js 具名导出同步 Queue 类。若改用工厂函数和另一组公开操作，只需调整 testApi 中的映射。",
+    "允许数组或链表等内存实现。需求没有限定内部模块划分、空队列读取结果或操作复杂度，这些选择留给实现方。"
+  ],
+  "testApi": "import { Queue } from '../../src/index.js';\n\nexport function make() { return new Queue(); }\nexport function put(q, item) { q.enqueue(item); }\nexport function front(q) { return q.peek(); }\nexport function take(q) { return q.dequeue(); }\nexport function count(q) { return q.length; }\nexport function reset(q) { q.clear(); }",
+  "decisions": [
+    {
+      "name": "ordered-references",
+      "covers": ["fifo"],
+      "why": "业务代码可能依赖对象引用。交错入队和出队可以检查新对象是否排在已有对象之后。",
+      "custom": {
+        "type": "check",
+        "allow": "依次放入甲、乙，取出甲后放入丙，接着取回原来的乙、丙。",
+        "reject": "按顺序返回内容相同的对象副本。",
+        "code": "import { make, put, take, count } from './project_api.mjs';\n\nfunction check(expect) {\n  const q = make();\n  const a = {}, b = {}, c = {};\n  put(q, a);\n  put(q, b);\n  expect(take(q) === a, '第一次出队应得到最先放入的原对象');\n  put(q, c);\n  expect(take(q) === b, '交错入队后应先取回第二个原对象');\n  expect(take(q) === c, '最后应取回第三个原对象');\n  expect(count(q) === 0, '三个对象全部取出后长度应为零');\n}"
+      }
+    },
+    {
+      "name": "read-front",
+      "covers": ["peek"],
+      "why": "调用方可以先查看任务再决定何时取走。检查查看前后的长度、重复查看结果和实际取出的对象。",
+      "custom": {
+        "type": "check",
+        "allow": "连续查看两次都得到甲，取出甲后再查看得到乙。",
+        "reject": "第一次查看返回甲，同时从队列中移除了甲。",
+        "code": "import { make, put, front, take, count } from './project_api.mjs';\n\nfunction check(expect) {\n  const q = make();\n  const a = {}, b = {};\n  put(q, a);\n  put(q, b);\n  expect(count(q) === 2, '查看前应有两个元素');\n  expect(front(q) === a, '查看应返回当前队首原对象');\n  expect(count(q) === 2, '第一次查看后长度应保持为二');\n  expect(front(q) === a, '重复查看应得到同一队首');\n  expect(count(q) === 2, '重复查看后长度应保持为二');\n  expect(take(q) === a, '查看后仍应能取出原队首');\n  expect(front(q) === b, '取出首项后应能查看新的队首');\n  expect(count(q) === 1, '查看最后一项不应消耗它');\n  expect(take(q) === b, '查看最后一项后仍应能取出它');\n}"
+      }
+    },
+    {
+      "name": "clear-and-reuse",
+      "covers": ["clear"],
+      "why": "清空后既要更新可见长度，也要避免旧任务在队列复用时再次出现。",
+      "custom": {
+        "type": "check",
+        "allow": "清空含有两项的队列，长度立即归零，再入队的新对象成为队首且可取出。",
+        "reject": "清空只把长度改为零，再次入队后仍取出旧对象。",
+        "code": "import { make, put, front, take, count, reset } from './project_api.mjs';\n\nfunction check(expect) {\n  const q = make();\n  put(q, {});\n  put(q, {});\n  expect(count(q) === 2, '清空前队列应含两项');\n  reset(q);\n  expect(count(q) === 0, '清空后长度应立即归零');\n  const fresh = {};\n  put(q, fresh);\n  expect(count(q) === 1, '复用队列时只应计入新对象');\n  expect(front(q) === fresh, '复用队列的队首应是新对象');\n  expect(take(q) === fresh, '清空后应能取回新放入的原对象');\n  expect(count(q) === 0, '取走唯一的新对象后队列应为空');\n}"
+      }
+    },
+    {
+      "name": "independent-queues",
+      "covers": ["isolation"],
+      "why": "业务代码可能同时维护两组任务。交错操作两个队列，分别核对另一方的长度和内容。",
+      "custom": {
+        "type": "check",
+        "allow": "甲出队时乙保留其任务，清空乙后甲也能取出余下任务。",
+        "reject": "两个队列共用存储，清空乙导致甲的剩余任务丢失。",
+        "code": "import { make, put, front, take, count, reset } from './project_api.mjs';\n\nfunction check(expect) {\n  const left = make();\n  const a = {}, b = {}, c = {};\n  put(left, a);\n  const right = make();\n  expect(count(right) === 0, '新队列不应继承已有队列的任务');\n  expect(count(left) === 1 && front(left) === a, '创建右队列不应重置左队列');\n  put(right, b);\n  expect(count(left) === 1 && front(left) === a, '右队列入队不应改变左队列');\n  put(left, c);\n  expect(count(right) === 1 && front(right) === b, '左队列入队不应改变右队列');\n  expect(take(left) === a, '左队列应取出自己的首项');\n  expect(count(right) === 1 && front(right) === b, '左队列出队不应改变右队列');\n  reset(right);\n  expect(count(left) === 1, '清空右队列不应改变左队列长度');\n  expect(take(left) === c, '清空右队列后左队列应保留剩余原对象');\n}"
+      }
+    }
+  ]
+}

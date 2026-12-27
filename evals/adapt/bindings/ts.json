@@ -1,0 +1,5 @@
+{
+  "source": "source",
+  "modules": {},
+  "testApi": "import {isPresent, objectHasOwn} from 'ts-extras';\n\nexport function provided(value) {\n\treturn isPresent(value);\n}\n\nexport function owns(object, key) {\n\treturn objectHasOwn(object, key);\n}"
+}

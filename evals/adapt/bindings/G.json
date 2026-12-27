@@ -1,0 +1,16 @@
+{
+  "source": ".",
+  "testApi": "package main\n\nimport (\n\t\"context\"\n\n\tfsm \"{{entry}}\"\n)\n\ntype edge struct {\n\tevent string\n\tfrom  []string\n\tto    string\n}\n\ntype machine struct {\n\tstate   func() string\n\ttrigger func(string) error\n}\n\nfunc newMachine(initial string, edges ...edge) machine {\n\trules := make(fsm.Events, len(edges))\n\tfor i, e := range edges {\n\t\trules[i] = fsm.EventDesc{Name: e.event, Src: e.from, Dst: e.to}\n\t}\n\tm := fsm.NewFSM(initial, rules, fsm.Callbacks{})\n\treturn machine{\n\t\tstate: m.Current,\n\t\ttrigger: func(event string) error {\n\t\t\treturn m.Event(context.Background(), event)\n\t\t},\n\t}\n}\n",
+  "commands": {
+    "lint": [
+      "golangci-lint",
+      "run"
+    ],
+    "test": [
+      "go",
+      "test",
+      "-race",
+      "./..."
+    ]
+  }
+}

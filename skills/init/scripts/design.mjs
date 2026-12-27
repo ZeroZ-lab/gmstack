@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 import { keys, record } from "./library.mjs";
 import { blueprint, checkGrants, verificationScript } from "./project.mjs";
 
@@ -118,11 +119,11 @@ function trace(decision, matches, paths) {
 }
 
 function requireTests(plan) {
-  const native = plan.commands.test.join(" ");
-  if (native !== "go test ./..." && native !== "node --test") return;
+  const go = isDeepStrictEqual(plan.commands.test, ["go", "test", "./..."]);
+  if (!go && !isDeepStrictEqual(plan.commands.test, ["node", "--test"])) return;
   const path = ".gmstack/require-tests.sh";
   plan.files[path] = readFileSync(new URL("templates/require-tests.sh", import.meta.url), "utf8");
-  const args = native === "go test ./..." ? ["go", "test", "-json", "./..."] : ["node", "--test", "--test-reporter=tap"];
+  const args = go ? ["go", "test", "-json", "./..."] : ["node", "--test", "--test-reporter=tap"];
   plan.commands.test = ["sh", path, ...args];
   if (!plan.tools.includes("awk")) plan.tools = [...plan.tools, "awk"].sort();
   plan.files["scripts/verify.sh"] = verificationScript(plan.project, plan.commands);
@@ -130,7 +131,7 @@ function requireTests(plan) {
 
 // The model maps needs to responsibilities. Never use the prose, stack or
 // guessed paths as evidence that another rule should be switched on.
-export function design(input, extra, gofmt = false) {
+export function design(input, extra, gofmt = false, root) {
   keys(input, ["stack", "tier", "source", "tooling", "commands", "ci", "requirements", "assumptions", "decisions", "testApi"], "design");
   const { requirements, assumptions = [], decisions, testApi, ...options } = input;
   if (gofmt && options.stack !== "go") throw new Error("--gofmt requires a Go design");
@@ -156,8 +157,8 @@ export function design(input, extra, gofmt = false) {
   }
   const brief = { ...options, kind: "custom", policies };
   if (architecture.length) brief.architecture = architecture;
-  const plan = blueprint(brief, undefined, extra);
-  if (options.commands?.test === undefined) requireTests(plan);
+  const plan = blueprint(brief, root, extra, true);
+  if (root !== undefined || options.commands?.test === undefined) requireTests(plan);
   if (!plan.selection) checkGrants(plan.rules);
   const entries = decisions.map(d => trace(d, plan.selection?.matches ?? [], paths));
   plan.design = { version: 1, requirements, assumptions, decisions: entries };

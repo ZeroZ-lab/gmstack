@@ -1,5 +1,6 @@
 import { steps } from "../../verify/scripts/report.mjs";
-import { readFileSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { command, guard, rejectRecursion, render } from "./verify-template.mjs";
 import { inspect, detect } from "./inspect.mjs";
 import { architecture } from "./architecture.mjs";
@@ -254,11 +255,25 @@ function requirements(project, commands, facts, input, hasGraph) {
   return [...tools].sort();
 }
 
-function context(input, root) {
+export function inspectPackage(root) {
+  // join() would remove ".." lexically, even after a symlink. Never inspect
+  // a different package from the one the caller selected on disk.
+  const absolute = resolve(root);
+  const requested = lstatSync(root, { bigint: true });
+  const normalized = lstatSync(absolute, { bigint: true });
+  if (requested.dev !== normalized.dev || requested.ino !== normalized.ino) {
+    throw new Error("Ambiguous directory. Use the physical package path without symlink traversal.");
+  }
+  const repo = inspect(absolute);
+  // Reject symlinks in every component before checking the final entry type.
+  return { ...repo, file: name => repo.has(name) && lstatSync(join(absolute, name)).isFile() };
+}
+
+function context(input, root, allowFile = false) {
   keys(input, ["stack", "kind", "tier", "source", "roles", "forbid", "commands", "ci", "tooling", "policies", "architecture"], "brief");
   if (input.source !== undefined && input.source !== ".") safePath(input.source);
   if (input.tooling !== undefined && root !== undefined) throw new Error("Use tooling before creation only. Inspect existing package tools with --root.");
-  const repo = root === undefined ? null : inspect(root);
+  const repo = root === undefined ? null : inspectPackage(root);
   const facts = repo ? detect(repo, input) : null;
   const { tier, kind } = input;
   if (tier !== undefined && !["M", "S", "C"].includes(tier)) throw new Error("Expected tier M, S or C");
@@ -277,8 +292,15 @@ function context(input, root) {
   if (repo && stack === "python" && !repo.has(source + "/__init__.py")) {
     throw new Error("Expected a regular Python package at " + source);
   }
-  if (repo && !repo.directory(source)) throw new Error("Missing source: " + source);
+  if (repo && !repo.directory(source) && !(allowFile && nodeSourceFile(repo, source, stack))) {
+    throw new Error("Missing source: " + source);
+  }
   return { project, repo, facts };
+}
+
+export function nodeSourceFile(repo, path, stack) {
+  const js = stack === "javascript" || stack === "typescript";
+  return js && /\.(?:[cm]?[jt]s|[jt]sx)$/.test(path) && !/\.d\.[cm]?ts$/.test(path) && repo.file(path);
 }
 
 function validateModules(modules, project, repo, allowPending = false) {
@@ -303,20 +325,24 @@ function validateBindings(groups, project, repo, allowPending = false) {
   validateRoots(groups);
 }
 
-export function suggest(input, root, extra) {
-  const { layout, ...brief } = record(input, "brief");
-  const { project, facts, repo } = context({ kind: "custom", ...brief }, root);
-  validateModules(brief.roles ?? {}, project, repo, true);
-  if (brief.architecture !== undefined) validateBindings(brief.architecture, project, repo, true);
-  if (layout !== undefined && (repo || !Array.isArray(layout))) throw new Error("Use a layout array before creation only");
-  const paths = repo ? {
+export function projectLayout(repo, project) {
+  return {
     origin: "layout",
     has: name => hasModule(repo, project, name === "." && project.stack === "go" ? name : safePath(name)),
     dirs: name => {
       const dir = project.source + "/" + name;
       return repo.directory(dir) ? repo.dirs(dir) : [];
     },
-  } : layout && planned(layout.map(name => modulePath(name, project)));
+  };
+}
+
+export function suggest(input, root, extra) {
+  const { layout, ...brief } = record(input, "brief");
+  const { project, facts, repo } = context({ kind: "custom", ...brief }, root);
+  validateModules(brief.roles ?? {}, project, repo, true);
+  if (brief.architecture !== undefined) validateBindings(brief.architecture, project, repo, true);
+  if (layout !== undefined && (repo || !Array.isArray(layout))) throw new Error("Use a layout array before creation only");
+  const paths = repo ? projectLayout(repo, project) : layout && planned(layout.map(name => modulePath(name, project)));
   const library = catalog(extra);
   const found = discover(brief.architecture, paths, project.stack, library.aliases, {
     kind: project.kind, roles: brief.roles, choices: profileChoices(project),
@@ -338,8 +364,8 @@ export function verificationScript({ stack, tier }, commands) {
     .replace("\nmkdir -p .gmstack/reports", "\n" + guard("VERIFY") + "mkdir -p .gmstack/reports");
 }
 
-export function blueprint(input, root, extra) {
-  const { project, repo, facts } = context(input, root);
+export function blueprint(input, root, extra, allowFile = false) {
+  const { project, repo, facts } = context(input, root, allowFile);
   const { stack, source } = project;
   const review = ["Confirm dependency directions and tools before adoption."];
   let selection;

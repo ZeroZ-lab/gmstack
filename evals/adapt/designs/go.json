@@ -1,0 +1,60 @@
+{
+  "tier": "S",
+  "stack": "go",
+  "source": ".",
+  "requirements": {
+    "independent": "链式队列可以单独交付，不能直接或间接依赖数组队列。",
+    "singly-linked": "链式队列使用单向链表存储元素。",
+    "empty": "使用者可以创建空队列，取空后再次取出时必须明确报告没有元素。",
+    "peek": "查看队首应返回最早放入的字符串，且不移除它。",
+    "fifo": "依次放入的两个字符串必须按原顺序取出。"
+  },
+  "assumptions": [
+    "暂按面向实际使用者的 Go 库选择 S 级。拟用模块 example.com/containers，模块内的 linked 和 array 分别存放两种队列，依赖检查在两个包都存在的完整模块上运行。",
+    "暂定 linked.New() 返回 *linked.Queue，Enqueue 接受字符串，Peek 和 Dequeue 返回字符串与是否有元素的布尔值。若改用零值构造、其他方法名或明确的空队列错误，仅调整 testApi 的调用和结果映射。空队列的字符串返回值不作约束。",
+    "采用默认 Go 验证流程和 gitleaks。工具版本、发布平台、构建标签和维护人待确认。包图检查只覆盖当前模块及所选构建配置。"
+  ],
+  "testApi": "package main\n\nimport \"example.com/containers/linked\"\n\nfunc newQueue() *linked.Queue {\n\treturn linked.New()\n}\n\nfunc put(q *linked.Queue, value string) {\n\tq.Enqueue(value)\n}\n\nfunc front(q *linked.Queue) (string, bool) {\n\treturn q.Peek()\n}\n\nfunc take(q *linked.Queue) (string, bool) {\n\treturn q.Dequeue()\n}\n",
+  "decisions": [
+    {
+      "name": "linked-independence",
+      "covers": ["independent"],
+      "why": "单独交付链式队列时无需携带数组队列。只限制这个依赖方向，允许复用不依赖数组队列的通用包。",
+      "custom": {
+        "type": "forbid",
+        "from": "linked",
+        "to": "array",
+        "allow": "linked 和 array 都使用独立的错误定义包。",
+        "reject": "linked 通过辅助包间接导入 array。"
+      }
+    },
+    {
+      "name": "linked-storage",
+      "covers": ["singly-linked"],
+      "why": "公开的 FIFO 行为无法区分单向链表和其他存储结构。",
+      "manual": "审查 linked 的入队与出队路径，确认元素由仅向后继链接的节点串联。允许使用哨兵节点或单独保存队尾指针，检查是否有路径改用数组保存队列元素。"
+    },
+    {
+      "name": "new-queue-empty",
+      "covers": ["empty"],
+      "why": "调用者必须能区分新建的空队列和含有一个空字符串的队列。",
+      "custom": {
+        "type": "check",
+        "allow": "新建队列首次取出明确报告无元素。",
+        "reject": "新建队列首次取出报告成功并返回空字符串。",
+        "code": "package main\n\nfunc check(expect func(bool, string)) {\n\tq := newQueue()\n\t_, ok := take(q)\n\texpect(!ok, \"new queue reported an element\")\n}\n"
+      }
+    },
+    {
+      "name": "peek-and-drain",
+      "covers": ["peek", "fifo", "empty"],
+      "why": "一次完整的操作序列可以验证查看不会消耗队首、两次取出的次序以及取空后的缺失信号。",
+      "custom": {
+        "type": "check",
+        "allow": "依次放入 red 和 blue，查看得到 red，随后仍取出 red 和 blue，再取报告无元素。",
+        "reject": "查看返回 red 却移除了它，导致第一次取出得到 blue。",
+        "code": "package main\n\nfunc check(expect func(bool, string)) {\n\tq := newQueue()\n\tput(q, \"red\")\n\tput(q, \"blue\")\n\tv, ok := front(q)\n\texpect(ok && v == \"red\", \"peek must return the first string\")\n\tv, ok = take(q)\n\texpect(ok && v == \"red\", \"first dequeue after peek must still return red\")\n\tv, ok = take(q)\n\texpect(ok && v == \"blue\", \"second dequeue must return blue\")\n\t_, ok = take(q)\n\texpect(!ok, \"dequeue after draining must report no element\")\n}\n"
+      }
+    }
+  ]
+}

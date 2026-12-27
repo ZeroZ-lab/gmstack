@@ -1,0 +1,65 @@
+{
+  "tier": "S",
+  "stack": "python",
+  "source": "src/tomlreader",
+  "requirements": {
+    "groups": "调用方能从 TOML 字符串读取嵌套分组，保留各层键的归属。",
+    "booleans": "配置中的 true 和 false 解析为对应的 Python 布尔值。",
+    "float-policy": "调用方可指定浮点转换函数，函数接收原始浮点字面量文本，解析结果保留函数返回的标量。",
+    "integers": "整数保持整数值，不传给浮点转换函数。",
+    "duplicates": "同一层级重复定义一个键时必须拒绝配置。"
+  },
+  "assumptions": [
+    "按面向实际调用方的 Python 库选择 S 级，暂用 Python 3.11 和默认 Python 验证工具链，具体版本及维护人待确认。",
+    "暂定由 src/tomlreader/__init__.py 导出 loads 和 TOMLDecodeError，loads 接收字符串及可选的 parse_float 关键字参数，返回嵌套映射。更换为解析器实例或其他公开调用方式时只需调整 testApi 中的调用与错误映射。",
+    "需求只限定外部行为，允许包装现有解析器或自行实现，不限定内部模块划分、解析算法或报错文案。"
+  ],
+  "testApi": "from tomlreader import TOMLDecodeError as InvalidConfig\nfrom tomlreader import loads\n\n\ndef read_config(text):\n    return loads(text)\n\n\ndef read_with_converter(text, converter):\n    return loads(text, parse_float=converter)\n",
+  "decisions": [
+    {
+      "name": "nested-settings",
+      "covers": ["groups", "booleans"],
+      "why": "不同分组中的同名开关必须能独立读取，字符串和数字不能代替布尔值。",
+      "custom": {
+        "type": "check",
+        "allow": "上层开关为真，子分组的同名开关为假，分别按路径读取。",
+        "reject": "展开子分组导致覆盖上层值，或把 false 返回为非空字符串。",
+        "code": "from project_api import read_config\n\n\ndef check(expect):\n    settings = read_config('[server]\\nenabled = true\\n[server.tls]\\nenabled = false\\n')\n    expect('server' in settings, 'missing server group')\n    server = settings['server']\n    expect(server.get('enabled') is True, 'server.enabled must be boolean True')\n    expect('tls' in server, 'server.tls must remain nested')\n    expect(server['tls'].get('enabled') is False, 'server.tls.enabled must be boolean False')\n"
+      }
+    },
+    {
+      "name": "float-conversion",
+      "covers": ["float-policy"],
+      "why": "浮点值的原始写法可能影响调用方的转换结果。先转成内置浮点数再还原文本会丢失信息。",
+      "checks": {
+        "strategyInjection": {
+          "allow": "两个调用方读取相同配置，一个保留带尾零的文本标记，另一个返回整数标量。",
+          "reject": "转换前把 1.2500 规范化为 1.25，或调用转换函数后仍写入默认浮点值。",
+          "code": "from project_api import read_with_converter\n\n\ndef check(expect):\n    seen = []\n\n    def mark(token):\n        seen.append(token)\n        return 'converted:' + str(token)\n\n    text = 'rate = 1.2500\\n'\n    first = read_with_converter(text, mark)\n    expect('1.2500' in seen, 'converter must receive the exact text 1.2500')\n    expect(first.get('rate') == 'converted:1.2500', 'rate lost the returned text scalar')\n    second = read_with_converter(text, lambda token: 73)\n    value = second.get('rate')\n    expect(type(value) is int and value == 73, 'rate must preserve the second converter’s integer result')\n"
+        }
+      }
+    },
+    {
+      "name": "integer-conversion",
+      "covers": ["integers"],
+      "why": "即使调用方提供的转换函数会产生副作用，读取整数也不能触发它。",
+      "custom": {
+        "type": "check",
+        "allow": "指定浮点转换函数后读取整数 42，结果仍为整数且函数没有收到参数。",
+        "reject": "把整数传给转换函数后丢弃其返回值，表面上仍得到 42。",
+        "code": "from project_api import read_with_converter\n\n\ndef check(expect):\n    seen = []\n\n    def record(token):\n        seen.append(token)\n        return 'unexpected'\n\n    settings = read_with_converter('count = 42\\n', record)\n    expect(not seen, 'integer literal reached the float converter')\n    count = settings.get('count')\n    expect(type(count) is int and count == 42, 'count must remain the integer 42')\n"
+      }
+    },
+    {
+      "name": "duplicate-keys",
+      "covers": ["duplicates"],
+      "why": "静默覆盖和保留首个值都会掩盖重复配置。不同分组的同名键应各自生效。",
+      "custom": {
+        "type": "check",
+        "allow": "分别在两个分组中定义 port，两个值均可读取。",
+        "reject": "根层级或一个嵌套分组内重复定义 port 时仍返回解析结果。",
+        "code": "from project_api import InvalidConfig, read_config\n\n\ndef check(expect):\n    valid = read_config('[east]\\nport = 80\\n[west]\\nport = 81\\n')\n    expect(valid['east']['port'] == 80 and valid['west']['port'] == 81, 'port must be scoped to each group')\n    for scope, prefix in [('root', ''), ('server.http', '[server.http]\\n')]:\n        rejected = False\n        try:\n            read_config(prefix + 'port = 80\\nport = 81\\n')\n        except InvalidConfig:\n            rejected = True\n        expect(rejected, 'duplicate port accepted in ' + scope)\n"
+      }
+    }
+  ]
+}

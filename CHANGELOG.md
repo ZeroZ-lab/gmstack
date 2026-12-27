@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- [Connect a requirements design to an existing package](skills/init/references/adaptation.md) with `--design --root`. Inspect candidate bindings with `--suggest` and supply project paths, API helpers and native commands with `--bind`. Keep the original behavioral tests and check adopted files for drift.
+- Add [onboarding trials](docs/evals/2026-12-27-adapt.md) with separate design and binding submissions, real package baselines, faults and recovery. The init playbook adds guidance to step 2 and keeps its existing text.
+
 ## 1.0.0
 
 - [Design a pipeline from project requirements](skills/init/references/design.md) before creating files. Trace scoped rules, project-specific checks and open reviews to the needs they address. Existing briefs and layout suggestions keep their command-line interface.

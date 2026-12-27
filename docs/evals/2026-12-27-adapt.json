@@ -1,0 +1,941 @@
+{
+  "study": "8816ead534bef5588c21a34638299338901b16cca5a201d8944df27ebf5f6df3",
+  "js": {
+    "repo": "sindresorhus/yocto-queue",
+    "design": "ab5c011dba78470d1bd9869d373642af4053451649699faaf5878e613d609924",
+    "binding": "567027e58e15a90b9f68bc2e2a2e13e32eff4bd751c723fc9843f7e8bd8b6dcb",
+    "checks": "d327c52d25b34ed5274f12bae7a8f2a0f7e3dbcdafdb6662835ab50b319292a1",
+    "result": {
+      "pin": "b07eac099753833b29d06c614149904445739776",
+      "tests": [
+        ".gmstack/contracts/ordered-references.mjs",
+        ".gmstack/contracts/read-front.mjs",
+        ".gmstack/contracts/clear-and-reuse.mjs",
+        ".gmstack/contracts/independent-queues.mjs"
+      ],
+      "baseline": {
+        "format": 0,
+        "lint": 1,
+        "test": 0
+      },
+      "runs": {
+        "clean": {
+          "changed": [],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 1,
+            "typecheck": 0,
+            "build": null,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "legal": {
+          "changed": [
+            "index.js"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 1,
+            "typecheck": 0,
+            "build": null,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "tail": {
+          "changed": [
+            "index.js"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 1,
+            "typecheck": 0,
+            "build": null,
+            "test": 1,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "clear": {
+          "changed": [
+            "index.js"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 1,
+            "typecheck": 0,
+            "build": null,
+            "test": 1,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "restored": {
+          "changed": [],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 1,
+            "typecheck": 0,
+            "build": null,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        }
+      }
+    },
+    "diagnostics": {
+      "tail": {
+        "read-front": "查看应返回当前队首原对象"
+      },
+      "clear": {
+        "clear-and-reuse": "清空后长度应立即归零"
+      }
+    }
+  },
+  "ts": {
+    "repo": "sindresorhus/ts-extras",
+    "design": "eeedbbc1cc76d0ae37b36711d98e24fbfc650070849b8da0c09c3bf150503d3e",
+    "binding": "2f28042425cf684f46a49fae0c8d38ecaae0d424ca3452295897e28d1ba6f217",
+    "checks": "bf35cf67fdb47439f5b0011403022a5f098c5efd4085f8fb79b8545ff3f039ad",
+    "result": {
+      "pin": "0cd7a9ae0f2eb6b0dbb569061d58f30eb520e7b2",
+      "tests": [
+        ".gmstack/contracts/value-presence.mjs",
+        ".gmstack/contracts/own-property.mjs"
+      ],
+      "baseline": {
+        "format": 0,
+        "lint": 0,
+        "test": 0
+      },
+      "runs": {
+        "clean": {
+          "changed": [],
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "legal": {
+          "changed": [
+            "source/is-present.ts"
+          ],
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "falsey": {
+          "changed": [
+            "source/is-present.ts"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "inherited": {
+          "changed": [
+            "source/object-has-own.ts"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 1,
+            "typecheck": 0,
+            "build": 0,
+            "test": 1,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "additional": {
+          "changed": [
+            "source/object-has-own.ts"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "restored": {
+          "changed": [],
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        }
+      }
+    },
+    "diagnostics": {
+      "falsey": {
+        "value-presence": "布尔值 false 应算已提供"
+      },
+      "inherited": {
+        "own-property": "继承字段不能算自有属性"
+      },
+      "additional": {
+        "own-property": "继承字段不能算自有属性"
+      }
+    }
+  },
+  "py": {
+    "repo": "hukkin/tomli",
+    "design": "02187c34e556defa0e4d7745c55604797ec85cc943d07d5913cb76f9f8732148",
+    "binding": "2b5e410da107d2e8507c3a648a4e65835611e6be42e7ca13f47f12588a8625e3",
+    "checks": "463e0a3f05cc3d77978f533d03e34b8c6bfc28dc41e23f8dc87f5264ef334b4d",
+    "result": {
+      "pin": "3ec6775b118f2ae030d5b12c90939c7f65668e7e",
+      "tests": [
+        ".gmstack/contracts/nested-settings.py",
+        ".gmstack/contracts/float-conversion.strategyInjection.py",
+        ".gmstack/contracts/integer-conversion.py",
+        ".gmstack/contracts/duplicate-keys.py"
+      ],
+      "baseline": {
+        "format": 1,
+        "lint": 0,
+        "test": 0
+      },
+      "runs": {
+        "clean": {
+          "changed": [],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 1,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "legal": {
+          "changed": [
+            "src/tomli/_parser.py"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 1,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "ignored": {
+          "changed": [
+            "src/tomli/_parser.py"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 1,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 1,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "overwrite": {
+          "changed": [
+            "src/tomli/_parser.py"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 1,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 1,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "restored": {
+          "changed": [],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 1,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        }
+      }
+    },
+    "diagnostics": {
+      "ignored": {
+        "float-conversion-strategy": "converter must receive the exact text 1.2500"
+      },
+      "overwrite": {
+        "duplicate-keys": "duplicate port accepted in root"
+      }
+    }
+  },
+  "go": {
+    "repo": "emirpasic/gods",
+    "design": "8b095eeee8f7dd5a3c5aacfce0030962e4af30db9b226b52717b595c6531e32d",
+    "binding": "ae8e98f69ddc3aa653ed9667026db1ff39a84195f731cc8a1a748f8554f5fe65",
+    "checks": "2d0b1b8dd15d8af6c7497eed955d7781a7b26d92df41940e9d9368d6423e50ca",
+    "result": {
+      "pin": "dbdbadc158ae6b453820b3cfb8c6cb48be4d7ddf",
+      "tests": [
+        ".gmstack/contracts/new-queue-empty.go",
+        ".gmstack/contracts/peek-and-drain.go"
+      ],
+      "baseline": {
+        "format": 1,
+        "lint": 0,
+        "test": 0
+      },
+      "runs": {
+        "clean": {
+          "changed": [],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 1,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "legal": {
+          "changed": [
+            "queues/linkedlistqueue/linkedlistqueue.go"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 1,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "consume": {
+          "changed": [
+            "queues/linkedlistqueue/linkedlistqueue.go"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 1,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 1,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "indirect": {
+          "changed": [
+            "queues/linkedlistqueue/probe.go",
+            "queues/bridge/bridge.go"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 1,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "restored": {
+          "changed": [],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 1,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        }
+      }
+    },
+    "diagnostics": {
+      "consume": {
+        "peek-and-drain": "first dequeue after peek must still return red"
+      },
+      "indirect": {
+        "linked-independence": "github.com/emirpasic/gods/queues/linkedlistqueue -> github.com/emirpasic/gods/queues/arrayqueue"
+      }
+    }
+  },
+  "compat/go": {
+    "repo": "emirpasic/gods",
+    "design": "8b095eeee8f7dd5a3c5aacfce0030962e4af30db9b226b52717b595c6531e32d",
+    "binding": "ae8e98f69ddc3aa653ed9667026db1ff39a84195f731cc8a1a748f8554f5fe65",
+    "checks": "2d0b1b8dd15d8af6c7497eed955d7781a7b26d92df41940e9d9368d6423e50ca",
+    "result": {
+      "pin": "dbdbadc158ae6b453820b3cfb8c6cb48be4d7ddf",
+      "tests": [
+        ".gmstack/contracts/new-queue-empty.go",
+        ".gmstack/contracts/peek-and-drain.go"
+      ],
+      "baseline": {
+        "format": 0,
+        "lint": 0,
+        "test": 0
+      },
+      "runs": {
+        "clean": {
+          "changed": [],
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "legal": {
+          "changed": [
+            "queues/linkedlistqueue/linkedlistqueue.go"
+          ],
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "consume": {
+          "changed": [
+            "queues/linkedlistqueue/linkedlistqueue.go"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 1,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "indirect": {
+          "changed": [
+            "queues/linkedlistqueue/probe.go",
+            "queues/bridge/bridge.go"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "restored": {
+          "changed": [],
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        }
+      }
+    },
+    "diagnostics": {
+      "consume": {
+        "peek-and-drain": "first dequeue after peek must still return red"
+      },
+      "indirect": {
+        "linked-independence": "github.com/emirpasic/gods/queues/linkedlistqueue -> github.com/emirpasic/gods/queues/arrayqueue"
+      }
+    }
+  },
+  "compat/py-tools": {
+    "repo": "hukkin/tomli",
+    "design": "02187c34e556defa0e4d7745c55604797ec85cc943d07d5913cb76f9f8732148",
+    "binding": "2a566f5b6a98b767ad6965049944128e2414037b0c96433b41161f67d4e8154d",
+    "checks": "463e0a3f05cc3d77978f533d03e34b8c6bfc28dc41e23f8dc87f5264ef334b4d",
+    "result": {
+      "pin": "3ec6775b118f2ae030d5b12c90939c7f65668e7e",
+      "tests": [
+        ".gmstack/contracts/nested-settings.py",
+        ".gmstack/contracts/float-conversion.strategyInjection.py",
+        ".gmstack/contracts/integer-conversion.py",
+        ".gmstack/contracts/duplicate-keys.py"
+      ],
+      "baseline": {
+        "format": 0,
+        "lint": 0,
+        "test": 0
+      },
+      "runs": {
+        "clean": {
+          "changed": [],
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "legal": {
+          "changed": [
+            "src/tomli/_parser.py"
+          ],
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "ignored": {
+          "changed": [
+            "src/tomli/_parser.py"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 1,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "overwrite": {
+          "changed": [
+            "src/tomli/_parser.py"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 1,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "restored": {
+          "changed": [],
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        }
+      }
+    },
+    "diagnostics": {
+      "ignored": {
+        "float-conversion-strategy": "converter must receive the exact text 1.2500"
+      },
+      "overwrite": {
+        "duplicate-keys": "duplicate port accepted in root"
+      }
+    }
+  },
+  "compat/F": {
+    "repo": "pallets-eco/blinker",
+    "design": "09fe1a284ff3c63d0179b75416fc5575ccc38ba3f35ba1fea16cd5728b64ac0a",
+    "binding": "76ef725f04ef0b41c2e6a03cb59ecd026d95c8697d35e90b3c941f0687b6c1fa",
+    "checks": "b60ff65d5c08abc6bf9fbb132904cbe7a9360f535e8568e7e0a2463ab8c44d80",
+    "result": {
+      "pin": "669f3a027828d19786e708b511277fabcd6b9532",
+      "tests": [
+        ".gmstack/contracts/channel-routing.py",
+        ".gmstack/contracts/sender-delivery.py",
+        ".gmstack/contracts/selective-cancellation.subscriptionDelivery.py"
+      ],
+      "baseline": {
+        "format": 0,
+        "lint": 0,
+        "test": 0
+      },
+      "runs": {
+        "clean": {
+          "changed": [],
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "legal": {
+          "changed": [
+            "src/blinker/base.py"
+          ],
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "names": {
+          "changed": [
+            "src/blinker/base.py"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 1,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "sender": {
+          "changed": [
+            "src/blinker/base.py"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 1,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "payload": {
+          "changed": [
+            "src/blinker/base.py"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 1,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "detach": {
+          "changed": [
+            "src/blinker/base.py"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 1,
+            "typecheck": 0,
+            "build": 0,
+            "test": 1,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "restored": {
+          "changed": [],
+          "exit": 0,
+          "report": 0,
+          "stages": {
+            "format": 0,
+            "lint": 0,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        }
+      }
+    },
+    "diagnostics": {
+      "names": {
+        "channel-routing": "independent lookup of the left channel lost",
+        "selective-cancellation-observer": "detached receiver still received"
+      },
+      "sender": {
+        "sender-delivery": "publication from first reached a receiver for another object"
+      },
+      "payload": {
+        "sender-delivery": "wildcard for first lost or changed named data"
+      },
+      "detach": {
+        "selective-cancellation-observer": "detached receiver still received"
+      }
+    }
+  },
+  "compat/G": {
+    "repo": "looplab/fsm",
+    "design": "ac93909d6f9b08e2bc6a98ba36b39a5e68800bb152dec284ec10fd12614f135a",
+    "binding": "af086ea8e35d407994d882e0cd09edd2aa13965eb8e99162cc6ac467c18ac38a",
+    "checks": "7393ce371f6da9244a9fa1a4418ab8ec38fbb41eba3073241b003c3380c469af",
+    "result": {
+      "pin": "5a66e0ee434fd7c0bc6f7a7111a38b88b5d4f819",
+      "tests": [
+        ".gmstack/contracts/event-routing.legalTransitions.go",
+        ".gmstack/contracts/instance-independence.independentProducts.go"
+      ],
+      "baseline": {
+        "format": 0,
+        "lint": 1,
+        "test": 0
+      },
+      "runs": {
+        "clean": {
+          "changed": [],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 1,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "legal": {
+          "changed": [
+            "fsm.go"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 1,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        },
+        "destination": {
+          "changed": [
+            "fsm.go"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 1,
+            "typecheck": 0,
+            "build": 0,
+            "test": 1,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "unknown": {
+          "changed": [
+            "fsm.go"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 1,
+            "typecheck": 0,
+            "build": 0,
+            "test": 1,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "disallowed": {
+          "changed": [
+            "fsm.go"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 1,
+            "typecheck": 0,
+            "build": 0,
+            "test": 1,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "corrupt": {
+          "changed": [
+            "fsm.go"
+          ],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 1,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 1,
+            "secret-scan": 0
+          }
+        },
+        "restored": {
+          "changed": [],
+          "exit": 1,
+          "report": 1,
+          "stages": {
+            "format": 0,
+            "lint": 1,
+            "typecheck": 0,
+            "build": 0,
+            "test": 0,
+            "arch": 0,
+            "secret-scan": 0
+          }
+        }
+      }
+    },
+    "diagnostics": {
+      "destination": {
+        "event-routing-state": "queue from idle must reach queued",
+        "instance-independence-builder": "first instance must be running"
+      },
+      "unknown": {
+        "event-routing-state": "unknown event must return an error"
+      },
+      "disallowed": {
+        "event-routing-state": "known event queue must return an error from review"
+      },
+      "corrupt": {
+        "event-routing-state": "unknown event changed review state"
+      }
+    }
+  }
+}
