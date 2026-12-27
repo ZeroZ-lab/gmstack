@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.21.0
 
 - Add a [reusable architecture rule library](skills/init/references/rule-library.md). Suggest rules from planned modules or a package, bind project tests, combine scoped rules and extend the catalog with team JSON. See [live checks across four languages](docs/evals/2026-12-27-architecture.md).
 
