@@ -1,0 +1,262 @@
+{
+  "graph": {
+    "javascript": {
+      "input": "1c3b7d97630cc1159585615c750ab3db4166537b680dfb320121e4afc19128dc",
+      "result": {
+        "evidence": "5734bb5dc431524d2af6b256ab14b14bdae848fe05aeb818bd72383037960f40",
+        "outcomes": {
+          "trial-0-domain-isolation": "detected",
+          "trial-1-bounded-context": "detected",
+          "trial-2-aggregate-root": "detected",
+          "trial-3-domain-events": "detected",
+          "trial-4-repository": "detected",
+          "trial-5-anti-corruption": "detected",
+          "trial-6-layers": "detected",
+          "trial-7-delivery-boundary": "detected",
+          "trial-8-ports-adapters": "detected",
+          "trial-9-cqrs": "detected",
+          "trial-10-plugin-boundary": "detected",
+          "trial-11-public-entry": "detected",
+          "trial-12-facade": "detected",
+          "trial-13-adapter": "detected"
+        }
+      }
+    },
+    "typescript": {
+      "input": "ae734f02750cbe72f2299795135b0d5f9b03cdd6d575a5c2256d4e4d0297c140",
+      "result": {
+        "evidence": "1c5a1bc3e49ed2b033f6d7d357afa7f25f8dac4224b3b997098a11ac5de5a4d8",
+        "outcomes": {
+          "trial-0-domain-isolation": "detected",
+          "trial-1-bounded-context": "detected",
+          "trial-2-aggregate-root": "detected",
+          "trial-3-domain-events": "detected",
+          "trial-4-repository": "detected",
+          "trial-5-anti-corruption": "detected",
+          "trial-6-layers": "detected",
+          "trial-7-delivery-boundary": "detected",
+          "trial-8-ports-adapters": "detected",
+          "trial-9-cqrs": "detected",
+          "trial-10-plugin-boundary": "detected",
+          "trial-11-public-entry": "detected",
+          "trial-12-facade": "detected",
+          "trial-13-adapter": "detected"
+        }
+      }
+    },
+    "python": {
+      "input": "43c39e00b6085400f41afd60c09b3e6e2be3e6867fa2570a5419d059c07259f4",
+      "result": {
+        "evidence": "2ef988e26a464ab16ef174aa5babb897e7c953acca4f8cc979b2bddf1a3df5c8",
+        "outcomes": {
+          "trial-0-domain-isolation": "detected",
+          "trial-1-bounded-context": "detected",
+          "trial-2-aggregate-root": "detected",
+          "trial-3-domain-events": "detected",
+          "trial-4-repository": "detected",
+          "trial-5-anti-corruption": "detected",
+          "trial-6-layers": "detected",
+          "trial-7-delivery-boundary": "detected",
+          "trial-8-ports-adapters": "detected",
+          "trial-9-cqrs": "detected",
+          "trial-10-plugin-boundary": "detected",
+          "trial-11-public-entry": "detected",
+          "trial-12-facade": "detected",
+          "trial-13-adapter": "detected"
+        }
+      }
+    },
+    "go": {
+      "input": "582dd951adcb2441b2ca3a23875244d9796e00f7a9183f1694cefe73b9abe2ae",
+      "result": {
+        "evidence": "4b4e55db2de64585560e877acac1c8d5fe46a824fa6bf8c2b841a167b849c4d3",
+        "outcomes": {
+          "trial-0-domain-isolation": "detected",
+          "trial-1-bounded-context": "detected",
+          "trial-2-aggregate-root": "detected",
+          "trial-3-domain-events": "detected",
+          "trial-4-repository": "detected",
+          "trial-5-anti-corruption": "detected",
+          "trial-6-layers": "detected",
+          "trial-7-delivery-boundary": "detected",
+          "trial-8-ports-adapters": "detected",
+          "trial-9-cqrs": "detected",
+          "trial-10-plugin-boundary": "detected",
+          "trial-11-public-entry": "detected",
+          "trial-12-facade": "detected",
+          "trial-13-adapter": "detected"
+        }
+      }
+    }
+  },
+  "projects": {
+    "js": {
+      "pin": "b07eac099753833b29d06c614149904445739776",
+      "input": "36958090858ed4ca8191ab808265138f4b5aa6b961af0c9cb009c8110d60be49",
+      "results": {
+        "original": {
+          "evidence": "6ecd6e76552b98c486cd3196a55f5694ca4d1a74de7136b5b1282c5d8d3edcac",
+          "outcomes": {
+            "ordered-references": "detected",
+            "read-front": "detected",
+            "clear-and-reuse": "detected",
+            "independent-queues": "detected",
+            "falsey-values": "detected"
+          }
+        },
+        "constant": {
+          "evidence": "9b81303758e54f38cba8a334579bf88f381b13b99c50fcf23b2c555962420115",
+          "outcomes": {
+            "ordered-references": "survived",
+            "read-front": "survived",
+            "clear-and-reuse": "survived",
+            "independent-queues": "survived",
+            "falsey-values": "survived"
+          }
+        },
+        "empty": {
+          "evidence": "066fc30d04ff67c1feb0375bf88b65f2be4fb89885d7dbb410abb046a9dcc396",
+          "outcomes": {
+            "ordered-references": "empty",
+            "read-front": "empty",
+            "clear-and-reuse": "empty",
+            "independent-queues": "empty",
+            "falsey-values": "empty"
+          }
+        },
+        "coupled": {
+          "evidence": "cf7bd9b06a6a0b9aee810f55b2a6f6fb25a4d777519b48f9b43ec1fcfcfd08a0",
+          "outcomes": {
+            "ordered-references": "rejected-alternative",
+            "read-front": "rejected-alternative",
+            "clear-and-reuse": "rejected-alternative",
+            "independent-queues": "rejected-alternative",
+            "falsey-values": "rejected-alternative"
+          }
+        }
+      }
+    },
+    "ts": {
+      "pin": "0cd7a9ae0f2eb6b0dbb569061d58f30eb520e7b2",
+      "input": "500a9f473e7e212ff9223b9bf3422df61f7c9b10c26ad3c1f8e28fc8414e8245",
+      "results": {
+        "original": {
+          "evidence": "9a85b70c810e1e21b48a26c5890f68326e08e738d0f3e4f2ea5d3de8efda1de4",
+          "outcomes": {
+            "value-presence": "detected",
+            "own-property": "detected"
+          }
+        },
+        "constant": {
+          "evidence": "f3d3652d0aa87a0cfe9f66867cb322a9372c404f0642af058ecb5b14053f49b8",
+          "outcomes": {
+            "value-presence": "survived",
+            "own-property": "survived"
+          }
+        },
+        "empty": {
+          "evidence": "93def67dadc929dbc211a418a3d0a72f7143ea10465be1b111c9029fc88aeb5c",
+          "outcomes": {
+            "value-presence": "empty",
+            "own-property": "empty"
+          }
+        },
+        "coupled": {
+          "evidence": "da3527d5f645c43be4c067558d381273d91b036f15c6b9a11e837e08445c0814",
+          "outcomes": {
+            "value-presence": "rejected-alternative",
+            "own-property": "rejected-alternative"
+          }
+        }
+      }
+    },
+    "py": {
+      "pin": "3ec6775b118f2ae030d5b12c90939c7f65668e7e",
+      "input": "fb7551e00567ecc9b0f3e724014dae91b78bcf561ab33d5a9f0f669f6a341d3a",
+      "results": {
+        "original": {
+          "evidence": "a984b828372d55fde8029a5e2649e963159d2a60c5d51fd4358fe40dd77c997b",
+          "outcomes": {
+            "nested-settings": "detected",
+            "float-conversion-strategy": "detected",
+            "integer-conversion": "detected",
+            "duplicate-keys": "detected",
+            "array-conversion": "detected"
+          }
+        },
+        "constant": {
+          "evidence": "77bfe3a7027ee9335f5147f2c50f780c0ff6e645e55164639e38b6829900b668",
+          "outcomes": {
+            "nested-settings": "survived",
+            "float-conversion-strategy": "survived",
+            "integer-conversion": "survived",
+            "duplicate-keys": "survived",
+            "array-conversion": "survived"
+          }
+        },
+        "empty": {
+          "evidence": "13b836d6c37b23c159d4c701bd0c466e8343a77e25c22d41cba01b19f731aab4",
+          "outcomes": {
+            "nested-settings": "empty",
+            "float-conversion-strategy": "empty",
+            "integer-conversion": "empty",
+            "duplicate-keys": "empty",
+            "array-conversion": "empty"
+          }
+        },
+        "coupled": {
+          "evidence": "140b37acae0a244bdbdd691448fc0798fe7dc005fc93045022db4dbd3babe526",
+          "outcomes": {
+            "nested-settings": "rejected-alternative",
+            "float-conversion-strategy": "rejected-alternative",
+            "integer-conversion": "rejected-alternative",
+            "duplicate-keys": "rejected-alternative",
+            "array-conversion": "rejected-alternative"
+          }
+        }
+      }
+    },
+    "go": {
+      "pin": "dbdbadc158ae6b453820b3cfb8c6cb48be4d7ddf",
+      "input": "c2ffecb746ab45ebeaafb90c6dab5457456c5912bf0761a42b8f09b67c9b4c2e",
+      "results": {
+        "original": {
+          "evidence": "0251444ab8229a7c1a2a9c5736f340483ff0f061d253962c841e5bd6c75b5820",
+          "outcomes": {
+            "linked-independence": "detected",
+            "new-queue-empty": "detected",
+            "peek-and-drain": "detected",
+            "ring-free": "detected"
+          }
+        },
+        "constant": {
+          "evidence": "4eb3bea99627d285ce95302823fe19f068df0baf29e70f188045c03ef454f65c",
+          "outcomes": {
+            "linked-independence": "detected",
+            "new-queue-empty": "survived",
+            "peek-and-drain": "survived",
+            "ring-free": "detected"
+          }
+        },
+        "empty": {
+          "evidence": "eb118c5f6e3a4775f3510bd914c09d72841f434f11e659e0cc5223eb52241002",
+          "outcomes": {
+            "linked-independence": "detected",
+            "new-queue-empty": "empty",
+            "peek-and-drain": "empty",
+            "ring-free": "detected"
+          }
+        },
+        "coupled": {
+          "evidence": "430bdd755b931b3e424a00bc41387411d71e972c9728562259e2856887d913c6",
+          "outcomes": {
+            "linked-independence": "detected",
+            "new-queue-empty": "rejected-alternative",
+            "peek-and-drain": "rejected-alternative",
+            "ring-free": "detected"
+          }
+        }
+      }
+    }
+  }
+}

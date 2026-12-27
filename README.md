@@ -75,6 +75,16 @@ node skills/init/scripts/blueprint.mjs --design --root "$package" --bind binding
 
 The read-only comparison shows affected requirements, checks to replay, retired files and local edits. After verification, add `--log "$log"` to trace failures in the detailed log to the responsible rules. Keep the actual verification exit and confirm the tested revision. See the [paired trials](docs/evals/2026-12-27-evolution.md) for four changes missed by the old checks and caught by the new ones.
 
+## Does a rule catch the intended error?
+
+A queue test can execute an assertion and still miss a bad result. [Challenge the rules](skills/verify/references/challenge.md) to see which ones accept a legal alternative, reject a specific fault and pass again after recovery. The host model chooses the meaningful source sites, examples and expected messages. The tool constructs direct and indirect dependency violations automatically.
+
+~~~sh
+node skills/verify/scripts/challenge.mjs --root "$package" --bind binding.json --cases probes.json < design.json
+~~~
+
+The default command reads inputs and reports planned trials, missing controls and duplicates. Add `--run` only for reviewed code in an isolated environment. Each trial runs in fresh copies. The result covers individual rules. Keep running the project's own verification and CI. See the [four-stack results](docs/evals/2026-12-27-challenge.md).
+
 ## Skills
 
 The [skill audit](docs/skill-audit.md) explains which decisions belong to the team, the pipeline and the implementer. All nine skill names remain available. For a status question, gm reports what can be verified without writing to the project, even without a checklist. Missing release evidence still blocks release.

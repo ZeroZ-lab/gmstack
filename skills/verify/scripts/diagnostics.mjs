@@ -128,7 +128,15 @@ export function diagnostics(plan, directory, file) {
   const text = bytes.toString("utf8");
   const lines = text.trimEnd().split(/\r?\n/);
   const { failedStages, start, end } = stages(plan, projectPolicy(directory), text, lines);
-  const failed = failedStages.includes("arch");
+  return {
+    logSha256: createHash("sha256").update(bytes).digest("hex"), failedStages,
+    ...architectureFindings(plan, lines, start, end, failedStages.includes("arch")),
+  };
+}
+
+// The same stage can be observed within a complete verification report or
+// by the rule challenge runner in a disposable project.
+export function architectureFindings(plan, lines, start, end, failed) {
   const failures = [];
   const headers = [];
   const checks = plan.policies.filter(p => p.type === "check");
@@ -179,7 +187,7 @@ export function diagnostics(plan, directory, file) {
   }
   if (!failed && (failures.length || incomplete)) throw new Error("Arch result contradicts its log");
   return {
-    logSha256: createHash("sha256").update(bytes).digest("hex"), failedStages, failures,
+    failures,
     ...(problems.length ? { graphProblems: problems } : {}),
     unattributedArch: failed && (incomplete || !failures.length),
   };

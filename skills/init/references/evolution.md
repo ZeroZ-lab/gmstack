@@ -43,6 +43,8 @@ This command writes nothing. It never runs project code. The optional Go formatt
 
 `unchanged-checks` means an added or changed promise relies entirely on previous program bytes, command arguments or graph boundaries. Changing only the examples, coverage labels, program name or API helper cannot demonstrate the new behavior. A different program, command or endpoint still needs a counterexample. The comparison cannot establish semantic coverage.
 
+Use [rule challenges](../../verify/references/challenge.md) on the proposed checks. Keep the exact fault that survived the former decision, the assertion or edge that catches it now and the result for a different legal implementation.
+
 `manual-only` identifies a requirement without an automated rule. `lost-rule` identifies a missing link even when another rule still covers the same requirement. `replaced-check` flags a changed rule type or a generated program replaced by an external command. `removed-requirement` keeps a retired promise visible. Review intentional replacements and carry forward any still-valid tests. Preserve a failed check while resolving a conflict.
 
 ## Verify and review

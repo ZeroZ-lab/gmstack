@@ -17,6 +17,8 @@ When taking a design into an existing package, [check its bindings](../init/refe
 
 For a reviewed design, [compare the proposal](../init/references/evolution.md) with `--evolve`. Keep unchanged IDs, trace changed paths on both sides and plan a discriminating test for each coverage gap. Resolve conflicting or retired obligations with the owner.
 
+For generated checks, [plan a rule challenge](../verify/references/challenge.md). Choose a plausible defect, its first expected failure and a different legal implementation. Flag duplicates and obligations without a control.
+
 ## Planning depth
 
 - **L3**. Check first at any tier, even for one file. Cross-module or multi-agent implementation, shared signatures, schemas or contracts, explicit detail requests or high risk (data loss, access changes, concurrency).

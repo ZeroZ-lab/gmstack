@@ -22,6 +22,8 @@ Check that approval exists for [protected changes](../verify/SKILL.md). Block un
 
 For a [design comparison](../init/references/evolution.md), verify the reviewed baseline independently. Trace retired checks, shared diagnostics and manual work to their original promises. Inspect the actual assertions, helper and both runs even when the comparison reports no gaps.
 
+For [rule challenges](../verify/references/challenge.md), confirm that the alternative is legal, the fault changes the relevant behavior and the expected diagnostic actually fired. Verify the tested files and fingerprints. Review duplicate and unprobed obligations individually.
+
 ## Report
 
 Under `## Verdict` put one plain line containing `APPROVE`, `APPROVE WITH FIXES` or `REQUEST CHANGES`. For each finding give severity, path and line, impact and supporting evidence. Distinguish blocking issues, recommendations and optional polish. State what was checked, what was not rerun and why.

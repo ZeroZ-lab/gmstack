@@ -9,6 +9,8 @@ Use project tests, public contracts and accepted compatibility requirements. For
 
 For a [design change](../init/references/evolution.md), keep previous checks runnable. Exercise an old promise and a case that distinguishes the new one. Confirm which assertion or edge failed and keep a legal alternative and recovery in the evidence.
 
+For a generated program, [challenge its assertions](../verify/references/challenge.md) with a focused change to a copy of the implementation. Inspect surviving faults for equivalent behavior, unused code or a missing assertion. Review a rejected legal alternative against the requirement.
+
 ## Seams
 
 Pick a test or executable probe that crosses the real boundary at risk. Derive expectations independently of the implementation. Separate intended changes from behavior that must stay compatible. See [good tests](references/good-tests.md) for examples.

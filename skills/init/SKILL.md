@@ -31,6 +31,8 @@ For an existing package with requirements, [bind the design to the project](refe
 
 Keep the approved design inputs and full JSON preview with their revision for [future changes](references/evolution.md). If a reviewed design already exists, compare against it before proposing new checks or retiring files.
 
+Before relying on a new rule, [challenge it](../verify/references/challenge.md). Check both legal and forbidden dependency paths. Preserve a real behavior counterexample and a valid alternative when the implementation is available.
+
 Use `--suggest` for a planned layout or `--suggest --root` for an existing package. Resolve missing roles and pin applicable rules per context. Present assumptions, commands, owners, conflicts and the effect of each rule. Keep unsupported stacks on their native tools. Do not impose a pattern based on a language or directory name alone.
 
 ## Step 2 — Skeleton
