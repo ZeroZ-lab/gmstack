@@ -31,6 +31,9 @@ test("a service brief becomes a reviewable pipeline before a checkout exists", t
   assert.equal(plan.project.source, "src");
   assert.deepEqual(plan.rules.map(r => [r.from, r.to]), [["core", "api"], ["core", "adapters"]]);
   assert.match(plan.files["scripts/verify.sh"], /gmstack-verify\/v1 tier=S build=run arch=run/);
+  assert.deepEqual(plan.commands["secret-scan"], ["gmstack_scan"]);
+  assert.ok(plan.tools.includes("git") && plan.tools.includes("gitleaks"));
+  assert.match(plan.files["scripts/verify.sh"], /gitleaks git --staged/);
   assert.deepEqual(plan.commands.typecheck, ["tsc", "--noEmit"]);
   assert.equal(plan.commands.arch[0], "sh");
   assert.ok(plan.review.length > 0);

@@ -417,3 +417,23 @@ test("a trusted zero exit and matching digest cannot mask missing or failed gene
   assert.equal(observe(fixture, 0).verdict, "releasable");
   blockedBy(observe(withEvidence(t, { entry: preview.stdout }), 0), "GATE-03", /tier/);
 });
+
+test("direct gate rejects unresolved release extensions even with passing evidence", t => {
+  const { root, judge } = withEvidence(t);
+  const dir = join(root, ".gmstack/playbooks");
+  mkdirSync(dir, { recursive: true });
+  // Keep evidence tied to the same candidate as we vary the extension.
+  writeFileSync(join(root, ".git/info/exclude"), ".gmstack/playbooks/\n");
+  const set = bases => writeFileSync(join(dir, "rule.md"),
+    '---\nextends: ' + bases + '\nwhen: always\n---\n- **After** "obsolete": Check approval.\n');
+  set("feature");
+  assert.equal(judge().status, 0);
+  set("gate");
+  blockedBy(judge(), "PLAYBOOK", /rule.md.*obsolete/);
+  set("feature, gate");
+  blockedBy(judge(), "PLAYBOOK", /rule.md/);
+  writeFileSync(join(dir, "rule.md"), "no frontmatter");
+  blockedBy(judge(), "PLAYBOOK", /frontmatter/);
+  rmSync(join(dir, "rule.md"));
+  assert.equal(judge().status, 0);
+});

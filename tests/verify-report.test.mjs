@@ -79,3 +79,28 @@ test("tool diagnostics mentioning a version are not additional stage reports", t
   check(marker + "\nnoise\n" + example.replace(arch, "| arch | FAIL | 7 | 1s |"), 1, /arch/);
   check(example.replace("tier=S", "tier=C") + example, 1, /multiple/i);
 });
+
+test("managed verification reads the current checklist tier without requiring completed gates", t => {
+  const { cwd, check, entry } = fixture(t);
+  const file = join(cwd, "CHECKLIST.md");
+  for (const tier of ["C", "M"]) {
+    writeFileSync(file, "- Tier: " + tier + "\n");
+    check(example, 1, /tier differs/);
+  }
+  for (const invalid of ["", "- Tier: Z", "- Tier: S\n- Tier: S", "```\n- Tier: S\n```"]) {
+    writeFileSync(file, invalid);
+    check(example, 1, /tier/i);
+  }
+  for (const version of ["v1.2", "v1.3"]) {
+    writeFileSync(file, "- Tier: S\n- Checklist version: " + version);
+    check(example, 0, /PASS/);
+  }
+  const old = "gmstack-verify/v1 tier=M build=skip arch=skip";
+  entry(old);
+  const log = example.replace(marker, old).replace(arch, "| arch | SKIPPED | - | - |");
+  check(log, 1, /tier differs/);
+  rmSync(file);
+  check(log, 0, /PASS/);
+  mkdirSync(file);
+  check(log, 1, /CHECKLIST.md/);
+});

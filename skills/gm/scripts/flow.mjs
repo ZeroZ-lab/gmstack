@@ -6,7 +6,8 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync } from "nod
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { candidateId, verificationRuntime } from "./candidate.mjs";
-import { projectPolicy, reportProblem } from "../../verify/scripts/report.mjs";
+import { projectPolicy } from "../../verify/scripts/report.mjs";
+import { projectReportProblem } from "../../verify/scripts/project-report.mjs";
 
 const USAGE = "flow.mjs feature start|run|reuse|review|check <task-id> [options]";
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/;
@@ -94,7 +95,7 @@ function start(dir, root, args, local) {
 
 function verificationIssue(root, log) {
   const policy = projectPolicy(root);
-  return policy && reportProblem(policy, readFileSync(log, "utf8"));
+  return policy && projectReportProblem(root, policy, readFileSync(log, "utf8"));
 }
 
 function blockersFor(root, history, candidate, includeReview, head) {

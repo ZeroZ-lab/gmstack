@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { check as checkPlaybooks } from "../../gm/scripts/check-playbooks.mjs";
 import { candidateId } from "../../gm/scripts/candidate.mjs";
 import { analyzeReleaseChecklist } from "./checklist.mjs";
 import { projectPolicy, reportProblem } from "../../verify/scripts/report.mjs";
@@ -122,6 +123,9 @@ function evaluate(root, evidencePath, profile, reviewContext) {
   const result = { version: 1, verdict: "not_releasable", candidate: null, counts: null, blockers: [], nonBlocking: [] };
   const block = (id, reason) => result.blockers.push({ id, reason });
   if (!statSync(root).isDirectory()) throw new Error("The worktree root must be a directory");
+  const extensions = checkPlaybooks(root, { start: "gate", target: "gate" });
+  for (const note of extensions.notes) console.error("note: " + note);
+  for (const message of extensions.problems) block("PLAYBOOK", message);
   const checklistPath = join(root, "CHECKLIST.md");
   const stat = lstatSync(checklistPath, { throwIfNoEntry: false });
   if (!stat?.isFile()) {

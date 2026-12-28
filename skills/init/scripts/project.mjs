@@ -178,7 +178,7 @@ function defaults(project, facts) {
   const { stack, source } = project;
   const common = {
     arch: ["sh", "scripts/architecture.sh"],
-    "secret-scan": ["gitleaks", "detect", "--no-banner", "--redact"],
+    "secret-scan": ["gmstack_scan"],
   };
   if (stack === "python") {
     const parent = source.split("/").slice(0, -1).join("/") || ".";
@@ -239,7 +239,8 @@ function requirements(project, commands, facts, input, hasGraph) {
   for (const args of [...Object.values(commands), ...custom, input.ci?.setup]) {
     if (!args) continue;
     const executable = args[0] === "env" ? args.slice(1).find(arg => !arg.includes("=")) : args[0];
-    if (executable) tools.add(executable.replace(/^\.\/node_modules\/\.bin\//, ""));
+    if (executable === "gmstack_scan") tools.add("git").add("gitleaks");
+    else if (executable) tools.add(executable.replace(/^\.\/node_modules\/\.bin\//, ""));
   }
   if (project.stack === "go") {
     tools.add("go").add("gofmt");

@@ -1,10 +1,12 @@
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync } from "node:fs";
-import { projectPolicy, reportProblem, steps } from "./report.mjs";
+import { projectPolicy, steps } from "./report.mjs";
+import { projectReportProblem } from "./project-report.mjs";
 
 // The normal report checker only accepts a passing pipeline. For diagnosis
 // we also need complete FAIL rows, with the actual commands in the full log.
-function stages(plan, policy, text, lines) {
+function stages(plan, directory, text, lines) {
+  const policy = projectPolicy(directory);
   const failedStages = [];
   const start = lines.indexOf(policy);
   if (!policy || policy === "invalid" || start < 0 || lines[start + 1] !== "| Step | Result | Exit | Time |" ||
@@ -30,7 +32,7 @@ function stages(plan, policy, text, lines) {
     if (result[2] === "FAIL") failedStages.push(name);
   }
   if (!failedStages.length) {
-    const issue = reportProblem(policy, text);
+    const issue = projectReportProblem(directory, policy, text);
     if (issue) throw new Error(issue);
   }
   const index = steps.indexOf("arch");
@@ -127,7 +129,7 @@ export function diagnostics(plan, directory, file) {
   const bytes = readFileSync(file);
   const text = bytes.toString("utf8");
   const lines = text.trimEnd().split(/\r?\n/);
-  const { failedStages, start, end } = stages(plan, projectPolicy(directory), text, lines);
+  const { failedStages, start, end } = stages(plan, directory, text, lines);
   return {
     logSha256: createHash("sha256").update(bytes).digest("hex"), failedStages,
     ...architectureFindings(plan, lines, start, end, failedStages.includes("arch")),

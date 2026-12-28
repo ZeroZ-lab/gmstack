@@ -14,7 +14,7 @@ Agree on boundaries and observable checks before edits. Choose methods within th
 - New behavior → feature. Broken → bug-fix. Unchanged → refactor. Diagnosis → investigation. Diff assessment → review. Otherwise consult the [index](references/playbook-index.md).
 - At repo root run `node <gm directory>/scripts/check-playbooks.mjs` once. Add `--start <name>` only for clear bundled matches without native Skill/Read tools.
 - Only when the user explicitly requests local delivery on such a host, substitute `--local NAME` for a bounded feature, bug-fix or refactor. Use full instructions for pilots, fallback, uncertainty or broader work.
-- Listing → consider standalone matches first, then run alone with `--show <selected-name>`. Errors → report every `problem:` and use bundled files only. Read the full workflow and appended rules once before investigation, opening missing files. No match → [default loop](#default-loop).
+- Listing → consider standalone matches first, then run alone with `--show <selected-name>`. On discovery errors report every `problem:` and retry resolution with `--show <selected-name>`. Keep unrelated diagnostics visible. If resolution fails, block release for gate. For other tasks use bundled files only and report omissions. Read the full workflow and appended rules once before investigation, opening missing files. No match → [default loop](#default-loop).
 - No CHECKLIST.md → stop release requests at `not releasable: no CHECKLIST.md`. Otherwise note once, skip row updates and Count, use available checks and make no gate claim. Onboard only on request.
 
 ## Execution

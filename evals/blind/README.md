@@ -14,6 +14,8 @@ node --test tests/design.test.mjs tests/blind.test.mjs
 
 [frozen.json](frozen.json) records SHA-256 for each packet, answer and first CLI response. The recorded G preview used Go formatting. The offline checker needs only Node and verifies G's unformatted plan. The live checker compares the native formatting too. The Python package presence check, completion markers and default runner discovery changed after collection. [check.mjs](check.mjs) uses [the original runner text](initial-contracts.json) as data to check the historical digests. The [saved observations](../../docs/evals/2026-12-27-blind.json) also pin the current unformatted plans so inference and adoption can be compared independently of gofmt. No hash authenticates the model or the time of collection.
 
+[Verification preview digests](verification-previews.json) pin the current checker and all ten unformatted input and bound plans separately. For the 2026-12-27 record, the checker reconstructs the former history-only scanner command and original checker digest (from commit e62c1a4) as data. It never executes the restored script. Live runs must match the current generator, and new collections use the current study and plan digests. The saved trials do not establish coverage of the new scanner.
+
 Keep the sealed packet, answer and first preview bytes in the private study archive. If the guides have changed, recover the study snapshot before reconstructing a packet. The first commit containing `evals/blind/frozen.json` identifies this version of the guides. Use a separate checkout and compare the packet digests. Keep future trials in their own edition.
 
 ## Reproduce in a disposable environment

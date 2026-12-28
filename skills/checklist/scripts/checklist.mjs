@@ -9,22 +9,35 @@ const SEPARATOR_CELL = /^:?-{3,}:?$/;
 const trimCells = (line) => line.trim().replace(/^\||\|$/g, "");
 const markdownCells = (line) => trimCells(line).split(/(?<!\\)\|/).map((c) => c.trim());
 
-function coverage(lines, rows) {
+function declarations(lines, tierOnly = false) {
   const fields = new Map();
   const problems = [];
   for (const line of lines) {
     const match = line.match(/^ {0,3}-\s+(Tier|Tags|Checklist version):\s*(.*?)\s*$/i);
     if (!match) continue;
     const name = match[1].toLowerCase();
+    if (tierOnly && name !== "tier") continue;
     if (fields.has(name)) problems.push(`Duplicate ${name} declaration`);
     fields.set(name, match[2]);
   }
   const tier = fields.get("tier");
+  if (!["M", "S", "C"].includes(tier)) problems.push("Expected Tier: M, S or C");
+  return { fields, tier, problems };
+}
+
+// A verification report needs the declared tier, not completed checklist rows.
+export function checklistTier(text) {
+  const { tier, problems } = declarations(visibleMarkdown(text), true);
+  if (problems.length) throw new Error("CHECKLIST.md: " + problems[0]);
+  return tier;
+}
+
+function coverage(lines, rows) {
+  const { fields, tier, problems } = declarations(lines);
   const tags = fields.get("tags");
   if (!["v1.2", "v1.3"].includes(fields.get("checklist version"))) {
     problems.push("Expected Checklist version: v1.3 or v1.2");
   }
-  if (!["M", "S", "C"].includes(tier)) problems.push("Expected Tier: M, S or C");
   if (tags !== "none" && !/^(?:\[[A-Z0-9]+\]\s*)+$/.test(tags ?? "")) {
     problems.push("Expected Tags: none or bracketed tags such as [DB] [SVC]");
   }

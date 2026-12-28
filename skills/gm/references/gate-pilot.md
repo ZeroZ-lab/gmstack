@@ -1,5 +1,7 @@
 # Gate pilot
 
+The release CLI checks extension resolution against the supplied worktree and current user configuration. It cannot execute Markdown requirements. The trusted host and reviewer must confirm the applicable steps actually ran.
+
 Update `CHECKLIST.md` before collecting evidence for the final candidate. The `Release gate — GATE` section uses the [v1.3 checklist format](../../checklist/SKILL.md#file-format). Its `Blocking` cells use `Yes` or `No`. GATE-01 through GATE-06 require `Yes`. Every row marked `Yes` requires PASS with a dated evidence reference and a separate confirmation from the reviewer.
 
 For [generated entries](../../verify/references/verify-contract.md#check-a-report), the gate checks the digest-bound log against the declared stages and checklist tier. Missing or failed required stages block GATE-03. For custom entries the trusted exporter and reviewer must check the native report.

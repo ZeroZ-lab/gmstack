@@ -423,3 +423,22 @@ test("adaptive guidance is opt-in and limited to clean, ungated delivery starts"
   writeFileSync(join(clean.root, "CHECKLIST.md"), "");
   assert.doesNotMatch(start(clean, "feature"), /## Adaptive execution/);
 });
+
+test("targeted resolution keeps a valid gate and reports unrelated errors", () => {
+  const { root, env } = setup({
+    "audit.md": pb("extends: gate\nwhen: release", '- **Before** "Evaluate each GATE row": Check signoff.'),
+    "broken.md": pb("extends: feature\nwhen: API", '- **After** "obsolete": Update API.'),
+  });
+  const cli = (...args) => spawnSync(process.execPath, [SCRIPT, "--root", root, ...args],
+    { env: { ...process.env, ...env }, encoding: "utf8" });
+  assert.equal(cli().status, 1);
+  const result = cli("--show", "gate");
+  assert.equal(result.status, 0, result.stdout);
+  assert.match(result.stdout, /Check signoff/);
+  assert.match(result.stdout + result.stderr, /broken.md.*obsolete/);
+  assert.equal(cli("--show", "feature").status, 1);
+  for (const bases of ["", "gate, feature", "unknown", "feature\nextends: gate"]) {
+    writeFileSync(join(root, ".gm/playbooks/broken.md"), pb("extends: " + bases + "\nwhen: API", '- **After** "obsolete": stop'));
+    assert.equal(cli("--show", "gate").status, 1, bases);
+  }
+});

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.1
+
+- Scan staged changes and current files in newly generated verification scripts, including before the first commit. Keep history scanning and explicit scanner overrides.
+- Preserve valid workflows when unrelated extensions fail. Block release on unresolved gate rules.
+- Check the root checklist tier when validating generated reports, reusing feature evidence and diagnosing passing runs.
+
 ## 1.6.0
 
 - Reuse existing project files during init, defer empty configuration examples, changelogs and decision records, and keep their checklist obligations.

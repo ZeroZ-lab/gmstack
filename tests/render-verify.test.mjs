@@ -152,8 +152,54 @@ test("a generated entry declares its tier and only the chosen omissions in the l
 test("the report remains readable when a native tool omits its final newline", t => {
   const root = project(t);
   const preview = render(pipeline({ "secret-scan": ["printf", "clean"] }), root);
+  assert.doesNotMatch(preview.stdout, /gmstack_scan|gitleaks/);
   assert.equal(preview.status, 0, preview.stderr);
   const result = verify(root, preview.stdout);
   assert.equal(result.status, 0);
   assert.match(result.log, /\nclean\ngmstack-verify\/v1 /);
+});
+
+test("default scan inspects index, working files and history independently", t => {
+  const root = project(t);
+  const git = (...args) => {
+    const r = spawnSync("git", args, { cwd: root, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+  };
+  git("init", "-q");
+  writeFileSync(join(root, ".gitignore"), ".gmstack/\nignored\n");
+  writeFileSync(join(root, "npm"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+  writeFileSync(join(root, "gitleaks"), `#!/bin/sh
+case "$1" in
+  detect) git log -p 2>/dev/null | grep -q SYNTHETIC_[0-9] && exit 1 ;;
+  git) git diff --cached | grep -q SYNTHETIC_[0-9] && exit 1 ;;
+  dir) for dir do :; done; grep -rq SYNTHETIC_[0-9] "$dir" && exit 1 ;;
+  *) exit 9 ;;
+esac
+exit 0
+`, { mode: 0o755 });
+  const env = { ...process.env, PATH: root + ":" + process.env.PATH };
+  const scan = status => {
+    const r = verify(root, readFileSync(template), env);
+    assert.equal(r.status, status, r.log);
+    assert.match(r.stdout, new RegExp("secret-scan \\| " + (status ? "FAIL" : "PASS")));
+    assert.doesNotMatch(r.log, /SYNTHETIC_7654321/);
+  };
+  const put = (file, text = "SYNTHETIC_7654321") => writeFileSync(join(root, file), text);
+  put("ignored");
+  put("a b");
+  git("add", "a b");
+  put("a b", "clean");
+  scan(1);
+  git("add", "a b");
+  scan(0);
+  put("new file");
+  scan(1);
+  rmSync(join(root, "new file"));
+  put("a b");
+  scan(1);
+  git("add", "a b");
+  git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "commit", "-qm", "history");
+  put("a b", "clean");
+  git("add", "a b");
+  scan(1);
 });

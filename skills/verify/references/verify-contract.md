@@ -38,10 +38,12 @@ node "$init/scripts/render-verify.mjs" <<'JSON'
   "build": ["npm", "run", "build"],
   "test": ["npm", "test"],
   "arch": ["npm", "run", "arch"],
-  "secret-scan": ["gitleaks", "detect", "--no-banner", "--redact"]
+  "secret-scan": ["gmstack_scan"]
 }
 JSON
 ~~~
+
+The built-in `gmstack_scan` shell function runs Gitleaks over available Git history, staged changes and a private temporary copy of regular candidate files (tracked and non-ignored new files). Use a Gitleaks version supporting `detect`, `git --staged` and `dir`. Run at the Git root with space outside the project for the copy. Keep local task, trail and report directories untracked. Symlinks and submodule contents need separate review. A source export without Git metadata can only establish file coverage. For older or custom entries, check actual scope and supplement missing scans before claiming coverage. Never count a history-only result as proof about uncommitted files.
 
 Supply a nonempty argument array per step. Use project scripts for compound commands. Pass `null` explicitly for no build or for a disabled tier M architecture check. A missing key, unknown step, invalid command shape or invalid tier returns exit 2 without a script. Keep secrets out of arguments and logs. Review commands before running them. Approval for protected files still applies.
 
@@ -57,7 +59,7 @@ From the project root, with `verify` pointing to the installed verify skill, run
 node "$verify/scripts/check-report.mjs" "$log"
 ~~~
 
-Use the path printed by `Log:`. The [checker](../scripts/check-report.mjs) reads the declaration and the report without running the project. Exit 0 confirms seven results in order with the expected skips and zero exits for every required stage. Exit 1 means failed, incomplete, inconsistent or ambiguous evidence, or a malformed or unsupported policy version. Exit 2 indicates an input error or no detected declaration. Keep the observed process exit as a separate requirement. Always check the rule coverage, including the negative control.
+Use the path printed by `Log:`. The [checker](../scripts/check-report.mjs) reads the declaration and the report without running the project. With a root CHECKLIST.md, its single visible tier declaration must match the generated policy. This check does not require completed gates. Exit 0 confirms seven results in order with the expected skips and zero exits for every required stage. Exit 1 means failed, incomplete, inconsistent or ambiguous evidence, or a malformed or unsupported policy version. Exit 2 indicates an input error or no detected declaration. Keep the observed process exit as a separate requirement. Always check the rule coverage, including the negative control.
 
 The feature and gate pilots apply this check automatically for a generated regular file at `scripts/verify.sh`. The release gate also matches the checklist tier. Pass the full unmodified log to the trusted exporter. For feature runs preserve the final summary and `Log:` line on stdout. Keep wrapper diagnostics before the summary. For an aggregate run, save package reports separately and emit one summary for the project.
 

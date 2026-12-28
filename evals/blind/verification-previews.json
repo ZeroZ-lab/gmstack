@@ -1,0 +1,46 @@
+{
+  "originalChecker": "9664659b168489d82033cab42170bd6abcff3c290a3ef2f67ae6ad51c52108fb",
+  "checker": "8d4cbe8d006b77baad6c590c204c236fa03442f4ddc2820f538cdf4b75a90f94",
+  "cases": {
+    "A": {
+      "inputPlan": "037ae06697b51f8d51d3e2ffa4ef89d277d40c2a8bb340bf8143c9c711b9f1ff",
+      "boundPlan": "81e09236de6f2ecc0202fe5d6ec03659dfef0dd9a1fe93213ba971b2fecc6c23"
+    },
+    "B": {
+      "inputPlan": "19066b43f470035098c1887a9c1aa2f27f46d9f02c04789adf773eea5bb02335",
+      "boundPlan": "5f2abb0cc19265653dbbdc610628fbd6b8b4dd1d80e3f2a7b68c45bb5e6caf45"
+    },
+    "C": {
+      "inputPlan": "af436c1e1416e438d2951dae3540fbfdff07bf665963ef7488d42fdeafd41235",
+      "boundPlan": "8610090e801698b95ea0b9849c7208cd230d5fea7d1af991f40d10d38586e487"
+    },
+    "D": {
+      "inputPlan": "eebf40a4406d7a893074879823fc8670a2180d52dfea4855260a8af86b254394",
+      "boundPlan": "c696255fbfc29e9b8f7064bd8f88cad2570ff66dd5b349b670953029c5bed139"
+    },
+    "E": {
+      "inputPlan": "6a806b70fa87c0cc61f924aa5283f80d17f658e463e2087319903e50840de91c",
+      "boundPlan": "1af8b3f5f1fb35f06b6ce6311f2001065c7969cae0cff8af9c09963e1c562df5"
+    },
+    "A2": {
+      "inputPlan": "02439a787e205a2e0e0d11f80f9562c6ac25c36fdb6aabe5528bc44c01bacc01",
+      "boundPlan": "ed5a01f543d13d6dc0f65ede24b92a1d4be5cb4f3a24ba400f0959e2003c2cf5"
+    },
+    "E2": {
+      "inputPlan": "0b32066c4a0094b72bfbbaef9c837b164e1641a03295c976bea48a3bf5c56c7b",
+      "boundPlan": "beb391012a78bed8d004ed0e54e90fb117725152b58947e54cd002ace232c3d3"
+    },
+    "F": {
+      "inputPlan": "3f75f60349bd955f128b5f800464ce18062beb96b025c09c445666a7fe42a000",
+      "boundPlan": "4fcab52adde62137ea047709b1885e4c23da8ae8335af0d0a327cb787f57b26d"
+    },
+    "G": {
+      "inputPlan": "25d4ec0079f2e55d8503e060f80f1a6b268d3d09a3fb9c5fe1ea4db004316030",
+      "boundPlan": "14f1728c29d2accf92f4ff230b4b5435dc14f4986f2b869de830faa5dd8c75c5"
+    },
+    "H": {
+      "inputPlan": "867cc754ba04844d692a69fca56c2874cd37696ee14d43af84fe79e5ad7ba4f2",
+      "boundPlan": "b92eb2d0e84c64126be3fb232484771b66432fb6fd296cef6c269d4042740e03"
+    }
+  }
+}

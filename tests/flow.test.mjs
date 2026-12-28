@@ -327,3 +327,21 @@ test("feature verification cannot reuse a zero-exit wrapper that hid a required 
   flow(0, ...runArgs("verify", 2, "clean", [], green));
   flow(0, "reuse", "test-flow", "--request", "clean", "--", ...green);
 });
+
+test("feature rejects an otherwise green generated report after tier upgrade", t => {
+  const { flow, root, write } = fixture(t);
+  const renderer = fileURLToPath(new URL("../skills/init/scripts/render-verify.mjs", import.meta.url));
+  const ok = ["true"];
+  const spec = { tier: "M", format: ok, lint: ok, typecheck: ok, build: null, test: ok, arch: null, "secret-scan": ok };
+  const preview = spawnSync(process.execPath, [renderer], { input: JSON.stringify(spec), encoding: "utf8" });
+  assert.equal(preview.status, 0, preview.stderr);
+  mkdirSync(join(root, "scripts"));
+  write("scripts/verify.sh", preview.stdout);
+  write("CHECKLIST.md", "- Tier: S\n");
+  flow(0, "start", "test-flow", "--author", "developer", "--ac", "AC:probe:cli");
+  const cmd = ["sh", "scripts/verify.sh"];
+  const run = flow(1, ...runArgs("verify", 0, "old", [], cmd)).evidence;
+  assert.equal(run.exitCode, 0);
+  assert.match(run.reportProblem, /tier differs/);
+  flow(1, "reuse", "test-flow", "--request", "old", "--", ...cmd);
+});

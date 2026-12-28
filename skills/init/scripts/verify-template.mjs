@@ -57,9 +57,13 @@ export function render(spec, localNodeTools = false) {
   }
   const mode = key => spec[key] === null ? "skip" : "run";
   const policy = `gmstack-verify/v1 tier=${spec.tier} build=${mode("build")} arch=${mode("arch")}`;
-  const source = readFileSync(template, "utf8").replaceAll("\r\n", "\n")
+  let source = readFileSync(template, "utf8").replaceAll("\r\n", "\n")
     .replace(/^policy='gmstack-verify\/v1 .*'$/m, "policy=" + quote(policy));
   if (!source.startsWith("#!/bin/sh\npolicy=" + quote(policy) + "\n")) throw new Error("Missing verification policy");
+  // Custom scanners keep their exact command and do not need the built-in scanner.
+  if (spec["secret-scan"]?.[0] !== "gmstack_scan") {
+    source = source.replace(/^gmstack_scan\(\) \([\s\S]*?^\)\n\n/m, "");
+  }
   const seen = [];
   const script = source.replace(/^run_step +(\S+) .+$/gm, (_, name) => {
     seen.push(name);

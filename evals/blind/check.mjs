@@ -22,7 +22,12 @@ const digest = item => sha(JSON.stringify(item, null, 2) + "\n");
 const load = (...parts) => readFileSync(join(path, ...parts), "utf8");
 const sources = ["protocol.md", "followup.md", "holdout.md", "service.md", "shipping_test.go", "frozen.json", "projects.mjs", "packet.mjs",
   "bind.mjs", "probes.mjs", "run.mjs", "replay.mjs", "diagnostics.mjs", "initial-contracts.json", "check.mjs"];
-const study = digest(sources.map(name => [name, sha(read(name))]));
+// The saved run pins the checker and generated commands from the original experiment.
+// Pin today's checker and previews independently, without rewriting those observations.
+const previews = JSON.parse(read("verification-previews.json"));
+const historicalStudy = digest(sources.map(name => [name, name === "check.mjs" ? previews.originalChecker : sha(read(name))]));
+const currentStudy = digest(sources.map(name => [name, sha(read(name))]));
+assert.equal(sha(read("check.mjs")), previews.checker, "checker changed");
 const saved = new URL("../../docs/evals/2026-12-27-blind.json", import.meta.url);
 const frozen = JSON.parse(read("frozen.json"));
 assert.deepEqual(Object.keys(frozen), Object.keys(faults));
@@ -30,8 +35,17 @@ assert.deepEqual(Object.keys(frozen), Object.keys(faults));
 // Check all original bytes, including the submitted assertions. Restore
 // only the runner templates from the time of capture for this comparison.
 // Never execute these historical files. Current plans are checked separately.
-function atCapture(plan) {
+function historicalScanner(plan) {
   const original = structuredClone(plan);
+  assert.deepEqual(original.commands["secret-scan"], ["gmstack_scan"]);
+  original.commands["secret-scan"] = ["gitleaks", "detect", "--no-banner", "--redact"];
+  original.tools = original.tools.filter(tool => tool !== "git");
+  original.files["scripts/verify.sh"] = verificationScript(original.project, original.commands);
+  return original;
+}
+
+function atCapture(plan) {
+  const original = historicalScanner(plan);
   if (plan.files[".gmstack/require-tests.sh"]) {
     delete original.files[".gmstack/require-tests.sh"];
     original.commands.test = plan.project.stack === "go" ? ["go", "test", "./..."] : ["node", "--test"];
@@ -62,9 +76,13 @@ function metadata(id, dir) {
   // The offline checker needs only Node. G used the native Go formatter
   // before freezing, so compare those exact emitted bytes on a live run.
   if (id !== "G") assert.equal(atCapture(original), frozen[id].preview, id + " preview changed");
+  const current = { inputPlan: digest(original), boundPlan: digest(adapted) };
+  assert.deepEqual(current, previews.cases[id], id + " current preview changed");
   const info = {
     repo, revision, stack: original.project.stack,
-    inputPlan: digest(original), boundPlan: digest(adapted),
+    ...(historical ? {
+      inputPlan: digest(historicalScanner(original)), boundPlan: digest(historicalScanner(adapted)),
+    } : current),
     templates: original.selection?.matches.map(m => m.template) ?? [],
     custom: source.decisions.filter(d => d.custom).map(d => d.name),
     manual: source.decisions.filter(d => d.manual).map(d => d.name),
@@ -226,6 +244,8 @@ function observations(id, dir, result) {
 }
 
 const record = option === "--collect" ? null : JSON.parse(readFileSync(option === "--input" ? path : saved, "utf8"));
+const historical = record?.study === historicalStudy;
+const study = historical ? historicalStudy : currentStudy;
 const cases = {};
 for (const id of Object.keys(faults)) {
   const info = metadata(id, id);

@@ -255,3 +255,12 @@ test("an abrupt program exit after progress remains an execution failure with th
   assert.match(assess(log.replace("calculatingamount", "gmstack contract complete\ncalculatingamount"), 2), /Conflicting/);
   assert.deepEqual(assess(verify("export function times(n){process.stdout.write('calculating');return 2*n;}", 0), 0).evidence.failures, []);
 });
+
+test("diagnosis preserves failures but cannot certify a passing log for another tier", t => {
+  const { tree, verify, assess } = fixture(t);
+  const clean = verify("export const times = n => n + n;", 0);
+  writeFileSync(join(tree, "CHECKLIST.md"), "- Tier: C\n");
+  assert.match(assess(clean, 2), /tier differs/);
+  const failed = verify("export const times = () => 0;", 1);
+  assert.deepEqual(assess(failed, 1).evidence.failedStages, ["arch"]);
+});

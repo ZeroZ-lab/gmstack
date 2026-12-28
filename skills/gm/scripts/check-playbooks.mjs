@@ -93,7 +93,7 @@ export function parseSteps(body) {
 }
 
 // Change items in an extending playbook. Continuation lines are indented.
-function parseChanges(body, problems, path) {
+function parseChanges(body, report, path) {
   const changes = [];
   let current = null;
   for (const line of body.split("\n")) {
@@ -101,7 +101,7 @@ function parseChanges(body, problems, path) {
     if (m) {
       const q = m[2].match(/^"([^"]+)"\s*[:—–-]?\s*(.*)$/);
       if (!q) {
-        problems.push(`${path}: "**${m[1]}**" needs a quoted anchor, as in **${m[1]}** "words of a bundled step": ...`);
+        report(`${path}: "**${m[1]}**" needs a quoted anchor, as in **${m[1]}** "words of a bundled step": ...`);
         current = null;
         continue;
       }
@@ -115,7 +115,7 @@ function parseChanges(body, problems, path) {
   }
   for (const c of changes) {
     c.text = c.text.trim();
-    if (!c.text) problems.push(`${path}: **${c.verb}** "${c.anchor}" has no text after the anchor`);
+    if (!c.text) report(`${path}: **${c.verb}** "${c.anchor}" has no text after the anchor`);
   }
   return changes;
 }
@@ -138,47 +138,70 @@ export function playbookDirs(root, env = process.env) {
   ];
 }
 
-export function check(root, { bundledDir = BUNDLED, env = process.env, start } = {}) {
+export function check(root, { bundledDir = BUNDLED, env = process.env, start, target } = {}) {
   let bundled;
-  const problems = [];
+  const issues = [];
   const notes = [];
+  const problem = (message, targets = []) => issues.push({ message, targets });
   const playbooks = [];
   for (const { scope, dir, label } of playbookDirs(root, env)) {
-    if (!existsSync(dir)) continue;
-    for (const f of readdirSync(dir).filter((f) => f.endsWith(".md")).sort()) {
+    let files;
+    try {
+      if (!lstatSync(dir, { throwIfNoEntry: false })) continue;
+      files = readdirSync(dir);
+    } catch (error) {
+      problem(label + ": " + error.message);
+      continue;
+    }
+    for (const f of files.filter((f) => f.endsWith(".md")).sort()) {
       if (label === ".gm/playbooks" && existsSync(join(root, ".gmstack/playbooks", f))) continue;
       // Any custom workflow needs the full catalog for anchor and name checks.
       bundled ??= loadBundled(bundledDir);
       const path = `${label}/${f}`;
       const name = f.slice(0, -3);
-      const { front, body } = splitFrontmatter(readFileSync(join(dir, f), "utf8"));
-      if (front === null) { problems.push(`${path}: no frontmatter (needs "extends:" and "when:")`); continue; }
+      let text;
+      try {
+        text = readFileSync(join(dir, f), "utf8");
+      } catch (error) {
+        problem(path + ": " + error.message);
+        continue;
+      }
+      const { front, body } = splitFrontmatter(text);
+      if (front === null) { problem(`${path}: no frontmatter (needs "extends:" and "when:")`); continue; }
+      const declarations = front.match(/^extends:/gm) ?? [];
+      if (declarations.length > 1) {
+        problem(path + ": duplicate extends declaration");
+        continue;
+      }
       const when = field(front, "when");
-      if (!when) problems.push(`${path}: frontmatter needs a "when:" line`);
-      if (!/^extends:/m.test(front)) problems.push(`${path}: frontmatter needs an "extends:" line (empty for a standalone playbook)`);
+      if (!/^extends:/m.test(front)) problem(`${path}: frontmatter needs an "extends:" line (empty for a standalone playbook)`);
       const bases = field(front, "extends").replace(/^\[(.*)\]$/, "$1").split(",").map((s) => s.trim()).filter(Boolean);
+      // Unknown targets cannot safely be isolated from release rules.
+      const targets = bases.length ? (bases.every(b => bundled.has(b)) ? bases : []) : [name];
+      const report = message => problem(message, targets);
+      if (!when) report(`${path}: frontmatter needs a "when:" line`);
       const pb = { scope, path, name, when, bases, changes: [], steps: null };
       playbooks.push(pb);
-      for (const b of bases) if (!bundled.has(b)) problems.push(`${path}: extends "${b}", which this gmstack has no playbook for (have: ${[...bundled.keys()].join(", ")})`);
+      for (const b of bases) if (!bundled.has(b)) report(`${path}: extends "${b}", which this gmstack has no playbook for (have: ${[...bundled.keys()].join(", ")})`);
 
       if (bases.length === 0) {
         pb.steps = parseSteps(body);
-        if (pb.steps.steps.length === 0) problems.push(`${path}: a standalone playbook needs numbered steps`);
-        if (body.split("\n").some((l) => CHANGE.test(l))) problems.push(`${path}: has **After/Before/Replace/In** changes but extends nothing`);
-        if (bundled.has(name)) problems.push(`${path}: standalone playbook "${name}" has the same name as a bundled playbook; rename it, or extend "${name}" instead`);
+        if (pb.steps.steps.length === 0) report(`${path}: a standalone playbook needs numbered steps`);
+        if (body.split("\n").some((l) => CHANGE.test(l))) problem(`${path}: has **After/Before/Replace/In** changes but extends nothing`);
+        if (bundled.has(name)) report(`${path}: standalone playbook "${name}" has the same name as a bundled playbook; rename it, or extend "${name}" instead`);
         continue;
       }
 
-      pb.changes = parseChanges(body, problems, path);
-      if (pb.changes.length === 0) problems.push(`${path}: extends ${bases.join(", ")} but has no **After/Before/Replace/In** changes`);
-      if (parseSteps(body).steps.length) problems.push(`${path}: numbered steps in an extending playbook are not applied; write each as an **After**/**Before** change`);
+      pb.changes = parseChanges(body, report, path);
+      if (pb.changes.length === 0) report(`${path}: extends ${bases.join(", ")} but has no **After/Before/Replace/In** changes`);
+      if (parseSteps(body).steps.length) report(`${path}: numbered steps in an extending playbook are not applied; write each as an **After**/**Before** change`);
       for (const c of pb.changes) {
         c.hits = [];
         for (const b of bases.filter((b) => bundled.has(b))) {
           const idx = bundled.get(b).steps.map((s, i) => (s.flat.includes(c.anchor) ? i : -1)).filter((i) => i >= 0);
-          if (idx.length > 1) problems.push(`${path}: **${c.verb}** "${c.anchor}" matches steps ${idx.map((i) => i + 1).join(" and ")} of ${b}; quote more words so it names one step`);
+          if (idx.length > 1) report(`${path}: **${c.verb}** "${c.anchor}" matches steps ${idx.map((i) => i + 1).join(" and ")} of ${b}; quote more words so it names one step`);
           else if (idx.length === 1) c.hits.push({ base: b, step: idx[0] });
-          else problems.push(`${path}: **${c.verb}** "${c.anchor}" matches no step of ${b} in this gmstack version. Re-anchor it on the current text; do not guess where it goes`);
+          else report(`${path}: **${c.verb}** "${c.anchor}" matches no step of ${b} in this gmstack version. Re-anchor it on the current text; do not guess where it goes`);
         }
         for (const h of c.hits) {
           if (c.verb === "Replace" && GUARDED.test(bundled.get(h.base).steps[h.step].flat)) {
@@ -200,10 +223,18 @@ export function check(root, { bundledDir = BUNDLED, env = process.env, start } =
   const replaced = new Map();
   for (const p of playbooks) for (const c of p.changes) if (c.verb === "Replace") for (const h of c.hits ?? []) {
     const key = `${h.base}#${h.step}`;
-    if (replaced.has(key)) problems.push(`${p.path}: replaces ${h.base} step ${h.step + 1}, which ${replaced.get(key)} also replaces; keep one`);
-    else replaced.set(key, p.path);
+    const previous = replaced.get(key);
+    if (previous) {
+      problem(`${p.path}: replaces ${h.base} step ${h.step + 1}, which ${previous.path} also replaces; keep one`,
+        [...previous.bases, ...p.bases]);
+    } else replaced.set(key, p);
   }
   bundled ??= loadBundled(bundledDir, start);
+  const problems = [];
+  for (const { message, targets } of issues) {
+    if (target && targets.length && !targets.includes(target)) notes.push("Unrelated to " + target + ": " + message);
+    else problems.push(message);
+  }
   return { bundled, playbooks, problems, notes };
 }
 
@@ -353,8 +384,9 @@ function main(argv) {
     return 2;
   }
   const root = repoRoot(resolve(opt("--root") ?? process.cwd()));
-  const result = check(root, { start });
   const show = opt("--show");
+  // Discovery stays exhaustive. Only explicit resolution scopes errors to one workflow.
+  const result = check(root, { start, target: show });
   if (args.includes("--show") && !show) { console.error("--show needs a playbook name"); return 2; }
 
   for (const n of result.notes) console.log(`note: ${n}`);

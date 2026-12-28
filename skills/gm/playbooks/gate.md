@@ -4,6 +4,8 @@
 
 **Start**: before step 1, create the task list and follow [gm execution](../SKILL.md#execution) for named skills and evidence.
 
+In all modes resolve `--show gate` after any discovery error. Apply the resolved gate extensions. If resolution fails, a required extension cannot run or its applicability is unclear, report **not releasable** with the cause. Do not fall back to a bundled-only release decision.
+
 The answer is **releasable** or **not releasable**, with the blockers. There is no "mostly releasable".
 
 When the project enables `GMSTACK_PILOT=1` or the user requests the pilot, read the [gate pilot](../references/gate-pilot.md) before step 1. In pilot mode, collect the final verification and review in step 8 under the pilot's evidence contract. Compare the Count output against the checklist's blocking row statuses. For this pilot the final release verdict comes from `gate.mjs`: even six PASS rows require current verify and review evidence. Run it after all applicable project-extension actions and immediately before reporting. Changes after evidence collection require a new candidate check. An unavailable required project extension or trusted evidence source blocks the pilot.
