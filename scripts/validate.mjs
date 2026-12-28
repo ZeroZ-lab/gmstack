@@ -190,10 +190,19 @@ if (existsSync(join(root, "evals/flow.json"))) {
     for (const c of JSON.parse(read("evals/flow.json")).cases) {
       overlayOk(c, "evals/flow.json");
       if (c.fixture !== "project" && c.fixture !== "empty") fail(`evals/flow.json: case ${c.id} fixture must be "project" or "empty"`);
+      if (!c.steps.some(s => !s.diagnostic)) fail(`evals/flow.json: case ${c.id} has no required checks`);
+      for (const s of c.steps) if (s.diagnostic && !(s.diagnostic === true &&
+        ((s.id === "task-list" && s.any.join() === "tool:TaskCreate,tool:TodoWrite") ||
+         (s.id === "deslop" && s.any.join() === "skill:deslop"))))
+        fail(`evals/flow.json: case ${c.id} cannot mark ${s.id} diagnostic`);
       for (const step of c.steps) if (step.min !== undefined && !(Number.isInteger(step.min) && step.min > 0)) fail(`evals/flow.json: case ${c.id} step ${step.id} min must be a positive integer`);
       for (const step of c.steps) for (const m of step.any) {
         const [kind, ...rest] = m.replace(/^!/, "").split(":");
         if (["agent", "review-verdict", "final-delivery", "plan-before-source"].includes(m.replace(/^!/, ""))) continue;
+        if (kind === "playbook" || kind === "show") {
+          if (!bundled.has(rest.join(":"))) fail(`evals/flow.json: case ${c.id} unknown workflow marker ${m}`);
+          continue;
+        }
         if (!["skill", "read", "wrote", "bash", "changed", "tool", "said"].includes(kind)) fail(`evals/flow.json: case ${c.id} step ${step.id} has unknown marker "${m}"`);
         else if (kind === "skill") nameOk("evals/flow.json", c.id, "skill", rest.join(":"));
         else if (kind === "tool") continue;

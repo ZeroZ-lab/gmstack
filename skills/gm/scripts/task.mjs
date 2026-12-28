@@ -39,12 +39,19 @@ function definition(plan) {
 
 function latest(dir) {
   if (!existsSync(dir)) return;
-  const names = readdirSync(dir).filter(name => /^\d{10}\.json$/.test(name)).sort();
-  if (!names.length) return;
-  const file = join(dir, names.at(-1));
+  // Unique fixed-width names form 0..N-1 exactly when the maximum is N-1.
+  let count = 0, last = "";
+  for (const name of readdirSync(dir)) {
+    if (!/^\d{10}\.json$/.test(name)) continue;
+    count++;
+    if (name > last) last = name;
+  }
+  if (!count) return;
+  if (Number(last.slice(0, 10)) !== count - 1) reject("invalid checkpoint history");
+  const file = join(dir, last);
   if (!lstatSync(file).isFile()) reject("invalid checkpoint file");
   const state = JSON.parse(readFileSync(file, "utf8"));
-  if (state.version !== 1 || state.revision !== names.length - 1 ||
+  if (state.version !== 1 || state.revision !== count - 1 ||
       !["active", "closed", "archived"].includes(state.status)) reject("invalid checkpoint history");
   definition(state.plan);
   return state;

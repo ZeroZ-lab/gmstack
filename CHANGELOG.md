@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0
+
+- Shorten day-to-day instructions and load [generated check guidance](skills/init/references/generated-checks.md) only when relevant. Keep all nine skills, ten workflows, 96 numbered steps and their extension anchors. Verification and independent review still cover the final delivery.
+- Let the refactor probe inspect files without loading the project generator or rule catalog. Detect gaps in checkpoint filenames in one pass while keeping the existing journal format.
+- Reject empty evaluation runs and invalid numeric options. Report interrupted runs as incomplete and require matching workflow output before crediting a resolver command.
+- Report task tracking tools and optional cleanup as diagnostics. The progress evaluation now explicitly requests verification and a checklist audit. Compare scores only across matching prompts and required steps.
+- Move detailed examples and study references to [topic guides](docs/README.md). Exclude local release archives and installation copies from this repository’s snapshots while keeping upgrade scripts visible.
+
 ## 1.4.1
 
 - Use the bundled gmstack icon for the Codex plugin listing and composer. Validate both icon paths and keep the Codex and Claude Code manifests in sync with the package version.

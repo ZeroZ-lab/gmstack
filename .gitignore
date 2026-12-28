@@ -1,2 +1,9 @@
 .DS_Store
 node_modules/
+
+# Local gmstack release archives and installation copies. Keep scripts visible.
+/dist/dsh-gmstack-*.tgz
+/dist/gmstack-*.bundle
+/dist/gmstack-*.tar.gz
+/dist/codex-home/
+/dist/marketplace/

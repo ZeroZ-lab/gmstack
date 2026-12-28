@@ -1,4 +1,4 @@
-import { parseTrace, skillName } from "./eval-trace.mjs";
+import { parseTrace, skillName, resolvedPlaybook } from "./eval-trace.mjs";
 import { isReviewCall, reviewVerdict } from "./eval-delivery.mjs";
 
 // The plan-then-build fixture uses foreground Write/Edit calls. This only
@@ -60,7 +60,7 @@ function observedCycle(calls) {
 }
 
 export function evidence(out) {
-  const ev = { skills: [], reads: [], writes: [], bash: [], agents: 0, reviews: 0, tools: [] };
+  const ev = { playbooks: [], shown: [], skills: [], reads: [], writes: [], bash: [], agents: 0, reviews: 0, tools: [] };
   const { calls, said } = parseTrace(out);
   ev.said = said;
   ev.planBeforeSource = planBeforeSource(calls);
@@ -72,7 +72,14 @@ export function evidence(out) {
     if (skill) ev.skills.push(skill);
     if (name === "Read" && typeof input.file_path === "string") ev.reads.push(input.file_path);
     if (["Write", "Edit", "NotebookEdit"].includes(name) && typeof (input.file_path ?? input.notebook_path) === "string") ev.writes.push(input.file_path ?? input.notebook_path);
-    if (name === "Bash" && typeof input.command === "string") ev.bash.push(input.command);
+    if (name === "Bash" && typeof input.command === "string") {
+      ev.bash.push(input.command);
+      const book = !parent && resolvedPlaybook(input.command, result.content);
+      if (book) {
+        ev.playbooks.push(book.name);
+        if (book.mode === "--show") ev.shown.push(book.name);
+      }
+    }
     if (name === "Agent" || name === "Task") ev.agents++;
     if (!parent && isReviewCall(name, input) && reviewVerdict(result.content)) ev.reviews++;
   }
@@ -88,6 +95,7 @@ function count(m, ev, changed) {
   if (m === "review-verdict") return ev.reviews;
   const [kind, ...rest] = m.split(":");
   const arg = rest.join(":");
+  if (kind === "playbook" || kind === "show") return (kind === "show" ? ev.shown : ev.playbooks).filter(p => p === arg).length;
   if (kind === "skill") return ev.skills.filter((s) => s === arg).length;
   if (kind === "tool") return ev.tools.filter((t) => t === arg).length;
   const re = new RegExp(arg);

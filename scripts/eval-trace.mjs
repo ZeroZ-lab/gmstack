@@ -37,3 +37,21 @@ export function skillName(name, input) {
     return input.file_path.match(/(?:^|\/)skills\/([a-z-]+)\/SKILL\.md$/)?.[1];
   }
 }
+
+// Score only the documented standalone command, never a shell pipeline or echoed example.
+export function resolvedPlaybook(command, content) {
+  if (/[;&|<>()\n`]/.test(command)) return;
+  const args = command.trim().match(/"[^"]*"|'[^']*'|[^\s"']+/g)?.map(arg => arg.replace(/^(["'])(.*)\1$/, "$2"));
+  if (!args || !/(?:^|\/)node$/.test(args[0]) || !/(?:^|\/)check-playbooks\.mjs$/.test(args[1])) return;
+  const root = args.indexOf("--root");
+  if (args.length === 6 && (root === 2 || root === 4)) args.splice(root, 2);
+  const name = args[3];
+  if (args.length !== 4 || !["--show", "--start", "--local"].includes(args[2]) || !/^[a-z0-9-]+$/.test(name)) return;
+  if (args[2] === "--local" && root >= 0) return;
+  const text = Array.isArray(content) ? content.map(b => b.text).join("\n") : content;
+  if (typeof text !== "string") return;
+  const header = text.split("\n").find(line => !line.startsWith("note: ") && line.trim());
+  if (header === `# Playbook: ${name}` || (args[2] === "--show" && (header === `<!-- .gmstack/playbooks/${name}.md -->` ||
+      header === `<!-- .gm/playbooks/${name}.md -->` ||
+      header === `<!-- ~/.config/gmstack/playbooks/${name}.md -->`))) return { name, mode: args[2] };
+}

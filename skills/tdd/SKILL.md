@@ -5,30 +5,25 @@ description: Establish regression evidence for behavior changes. Use test-first 
 
 # TDD
 
-Use project tests, public contracts and accepted compatibility requirements. For a test-first request, project rule or pilot `tdd` criterion, observe red before implementing. Otherwise choose the testing sequence that fits the change and preserve equivalent evidence.
-
-For a [design change](../init/references/evolution.md), keep previous checks runnable. Exercise an old promise and a case that distinguishes the new one. Confirm which assertion or edge failed and keep a legal alternative and recovery in the evidence.
-
-For a generated program, [challenge its assertions](../verify/references/challenge.md) with a focused change to a copy of the implementation. Inspect surviving faults for equivalent behavior, unused code or a missing assertion. Review a rejected legal alternative against the requirement.
+Use project tests and public contracts. Test first when requested, required by the project or selected for a pilot `tdd` criterion. Otherwise preserve equivalent regression evidence. For design changes or generated tests follow [generated checks](../init/references/generated-checks.md#tdd).
 
 ## Seams
 
-Pick a test or executable probe that crosses the real boundary at risk. Derive expectations independently of the implementation. Separate intended changes from behavior that must stay compatible. See [good tests](references/good-tests.md) for examples.
+Exercise the actual boundary at risk. Derive expectations independently, including compatibility and allowed changes. See [good tests](references/good-tests.md).
 
 ## The loop
 
-1. **Red**. Demonstrate the original failure or missing behavior. A setup error is not a reproduction. For bugs keep the original command and observed symptom.
-2. **Green**. Run the same check on the change. Confirm the intended outcome, related paths and regressions. Use the project's test tools.
-3. Keep the test with the fix. If no reliable test is possible, keep the closest executable probe and explain the gap. Never claim evidence that was not obtained.
+1. **Red**. Demonstrate the missing behavior. For bugs keep the original command and symptom. Setup failures cannot prove a regression.
+2. **Green**. Repeat the same check and test related behavior. Keep the test with the fix. If no reliable seam exists, keep the closest executable probe and report the gap.
 
 ## Code written before its test
 
-For retrospective evidence, compare the same test against an isolated prior version or a controlled faulty example. For existing behavior use a characterization test with a discriminating negative control. Do not break the user's working copy. Retrospective evidence cannot satisfy a required test-first sequence.
+Run the same test on an isolated earlier version or controlled fault. Characterize existing behavior with a discriminating negative control. Never break the working copy. Retrospective results cannot satisfy test-first requirements.
 
 ## Rules
 
-Never weaken assertions to hide a failure. Explain changes to expectations against the approved contract. Deleting or skipping tests needs approval.
+Never weaken assertions. Justify expectation changes against the approved contract. Test deletion or skips need approval.
 
 ## Delivery
 
-Record commands, failure evidence, passing results and remaining gaps by behavior. The delivery's final `verify` covers the full suite. For standalone testing, run the relevant project checks and disclose any unrun scope.
+Record commands, failures, passing results and gaps by behavior. Leave full verification to delivery’s `verify`. For standalone work run relevant project checks and disclose untested scope.

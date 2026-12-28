@@ -18,82 +18,31 @@
 // API error, crash) and so could not be scored. Needs the `claude` CLI on PATH.
 import { scoreRouting } from "./routing-score.mjs";
 import { sandboxArgs } from "./eval-sandbox.mjs";
-import { readFileSync, mkdtempSync, cpSync, rmSync, writeFileSync, mkdirSync, realpathSync } from "node:fs";
-import { spawn } from "node:child_process";
+import { mkdtempSync, cpSync, rmSync, writeFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { options, runCases, runClaude } from "./eval-runner.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const args = Object.fromEntries(
-  process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith("--") ? [...acc, [a.slice(2), all[i + 1]]] : acc), []),
-);
-const fixture = args.fixture && resolve(args.fixture);
-const model = args.model ?? "sonnet";
-const concurrency = Number(args.concurrency ?? 3);
-const maxTurns = String(args["max-turns"] ?? 10);
-// Runs are sandboxed (see eval-sandbox.mjs); --unsandboxed turns that off, e.g. on native Windows.
-const unsandboxed = "unsandboxed" in args;
-const only = args.only ? new Set(args.only.split(",")) : null;
-
-const { cases } = JSON.parse(readFileSync(join(root, "evals/routing.json"), "utf8"));
-const selected = cases.filter((c) => !only || only.has(c.id));
-if (selected.some((c) => c.fixture === "project") && !fixture) {
-  console.error("eval-routing: --fixture <path> is required for project cases");
-  process.exit(2);
-}
-
-// A run cut short by a usage/rate limit or an API error measures nothing; report it as
-// INCOMPLETE instead of scoring it.
-const incompleteReason = (out) => {
-  // A run can emit several result messages (e.g. one per turn when a background subagent
-  // resumes it); the last one is how the run ended.
-  const result = out.split("\n").map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter((m) => m?.type === "result").pop();
-  if (!result) return "no result (killed or crashed)";
-  const text = String(result.result ?? "");
-  if (/hit your .*limit|usage limit|rate limit/i.test(text)) return text.split("\n")[0];
-  if (result.is_error && result.subtype !== "error_max_turns") return `${result.subtype}: ${text.split("\n")[0]}`.slice(0, 160);
-  return null;
-};
+const { fixture, model, concurrency, maxTurns, unsandboxed, chosen: selected } = options("routing");
 const outDir = mkdtempSync(join(tmpdir(), "gmstack-eval-"));
 
-function runCase(c) {
-  return new Promise((done) => {
-    const work = realpathSync(mkdtempSync(join(tmpdir(), `gmstack-case-${c.id}-`)));
-    if (c.fixture === "project") cpSync(fixture, work, { recursive: true });
-    if (c.overlay) cpSync(join(root, "evals/overlays", c.overlay), work, { recursive: true });
-    const child = spawn(
-      "claude",
-      ["-p", "--plugin-dir", root, ...sandboxArgs(unsandboxed), "--model", model, "--max-turns", maxTurns, "--permission-mode", "default",
-        "--allowedTools", "Read Glob Grep Skill Bash(node:*)", "--output-format", "stream-json", "--verbose", c.prompt],
-      { cwd: work, stdio: ["ignore", "pipe", "pipe"] },
-    );
-    let out = "";
-    child.stdout.on("data", (d) => (out += d));
-    child.stderr.on("data", (d) => (out += d));
-    child.on("close", () => {
-      writeFileSync(join(outDir, `${c.id}.jsonl`), out);
-      const score = scoreRouting(out, work, c.expect);
-      rmSync(work, { recursive: true, force: true });
-      done({ id: c.id, expect: c.expect, ...score, incomplete: incompleteReason(out) });
-    });
-  });
+async function runCase(c) {
+  const work = realpathSync(mkdtempSync(join(tmpdir(), `gmstack-case-${c.id}-`)));
+  if (c.fixture === "project") cpSync(fixture, work, { recursive: true });
+  if (c.overlay) cpSync(join(root, "evals/overlays", c.overlay), work, { recursive: true });
+  const { out, ...status } = await runClaude(
+    ["-p", "--plugin-dir", root, ...sandboxArgs(unsandboxed), "--model", model, "--max-turns", maxTurns, "--permission-mode", "default",
+      "--allowedTools", "Read Glob Grep Skill Bash(node:*)", "--output-format", "stream-json", "--verbose", c.prompt],
+    work);
+  writeFileSync(join(outDir, `${c.id}.jsonl`), out);
+  const score = scoreRouting(out, work, c.expect);
+  rmSync(work, { recursive: true, force: true });
+  return { id: c.id, expect: c.expect, ...score, ...status };
 }
 
-const results = [];
-const queue = [...selected];
-await Promise.all(
-  Array.from({ length: Math.min(concurrency, queue.length) }, async () => {
-    while (queue.length) {
-      const c = queue.shift();
-      const r = await runCase(c);
-      results.push(r);
-      console.error(`${r.incomplete ? "INCOMPLETE" : r.pass ? "PASS" : "FAIL"} ${r.id}${r.incomplete ? `: ${r.incomplete}` : ""}`);
-    }
-  }),
-);
-
-results.sort((a, b) => selected.findIndex((c) => c.id === a.id) - selected.findIndex((c) => c.id === b.id));
+const results = await runCases(selected, concurrency, runCase);
 console.log("| Case | Expect | Result | Skills invoked | Playbooks read |");
 console.log("|---|---|---|---|---|");
 for (const r of results) {
@@ -107,4 +56,4 @@ if (incomplete.length) {
   console.log(`${incomplete.length} case(s) INCOMPLETE and not scored; rerun them with --only ${incomplete.map((r) => r.id).join(",")}`);
   process.exit(3);
 }
-process.exit(passed === scored.length ? 0 : 1);
+process.exit(scored.length && passed === scored.length ? 0 : 1);

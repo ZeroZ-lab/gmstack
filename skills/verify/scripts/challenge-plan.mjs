@@ -3,8 +3,8 @@ import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { adapt } from "../../init/scripts/adapt.mjs";
 import { design } from "../../init/scripts/design.mjs";
-import { keys, safePath } from "../../init/scripts/library.mjs";
-import { inspectPackage } from "../../init/scripts/project.mjs";
+import { keys } from "../../init/scripts/library.mjs";
+import { inspectPackage, safePath } from "../../init/scripts/files.mjs";
 
 const hash = data => createHash("sha256").update(JSON.stringify(data)).digest("hex");
 const text = value => typeof value === "string" && value.trim() && !value.includes("\0");

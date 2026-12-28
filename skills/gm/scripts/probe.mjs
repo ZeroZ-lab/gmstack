@@ -5,8 +5,7 @@ import { spawnSync } from "node:child_process";
 import { lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, sep } from "node:path";
-import { safePath } from "../../init/scripts/library.mjs";
-import { inspectPackage } from "../../init/scripts/project.mjs";
+import { inspectPackage, safePath } from "../../init/scripts/files.mjs";
 
 const usage = "probe.mjs TEST SOURCE MATCH REPLACEMENT [MATCH REPLACEMENT ...] [-- HELPER ...]";
 const script = path => /\.[cm]?js$/.test(path);

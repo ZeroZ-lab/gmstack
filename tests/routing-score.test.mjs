@@ -62,3 +62,11 @@ test("show requires gm and a standalone resolver command", () => {
   assert.equal(score("show:notes", gm, ["Bash", { command: "node check-playbooks.mjs --show notes" },
     [{ type: "text", text: "<!-- .gm/playbooks/notes.md -->\n1. List changes" }]]), true);
 });
+
+test("start requires the requested workflow and cannot substitute for explicit show", () => {
+  const start = ["Bash", { command: "node check-playbooks.mjs --start feature" }, shownFeature];
+  assert.equal(score("feature", gm, start), true);
+  assert.equal(score("show:feature", gm, start), false);
+  assert.equal(score("feature", gm, [start[0], start[1], "Project playbooks:"]), false);
+  assert.equal(score("direct", start), false);
+});

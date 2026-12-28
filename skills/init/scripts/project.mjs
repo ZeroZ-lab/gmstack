@@ -1,11 +1,13 @@
 import { steps } from "../../verify/scripts/report.mjs";
-import { lstatSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { inspectPackage, safePath } from "./files.mjs";
 import { command, guard, rejectRecursion, render } from "./verify-template.mjs";
-import { inspect, detect } from "./inspect.mjs";
+import { detect } from "./inspect.mjs";
 import { architecture } from "./architecture.mjs";
-import { catalog, compileSelection, keys, proposal, record, safePath } from "./library.mjs";
+import { catalog, compileSelection, keys, proposal, record } from "./library.mjs";
 import { discover, planned, validateRoots } from "./discovery.mjs";
+
+export { inspectPackage };
 
 function hasModule(repo, { source, stack }, name) {
   const path = source + "/" + name;
@@ -253,20 +255,6 @@ function requirements(project, commands, facts, input, hasGraph) {
     if (facts?.scripts.includes("arch")) tools.add(facts.manager);
   }
   return [...tools].sort();
-}
-
-export function inspectPackage(root) {
-  // join() would remove ".." lexically, even after a symlink. Never inspect
-  // a different package from the one the caller selected on disk.
-  const absolute = resolve(root);
-  const requested = lstatSync(root, { bigint: true });
-  const normalized = lstatSync(absolute, { bigint: true });
-  if (requested.dev !== normalized.dev || requested.ino !== normalized.ino) {
-    throw new Error("Ambiguous directory. Use the physical package path without symlink traversal.");
-  }
-  const repo = inspect(absolute);
-  // Reject symlinks in every component before checking the final entry type.
-  return { ...repo, file: name => repo.has(name) && lstatSync(join(absolute, name)).isFile() };
 }
 
 function context(input, root, allowFile = false) {

@@ -359,3 +359,12 @@ test("a manual note cannot be replaced by the checkpoint directory", t => {
     assert.equal(readFileSync(join(cwd, ".gmstack/tasks"), "utf8"), "unrelated manual notes");
   }
 });
+
+test("a renamed revision cannot conceal a gap in a checkpoint journal", t => {
+  const { cwd, cli } = fixture(t);
+  cli(["start", "calc"], plan);
+  cli(["save", "calc", "0"], { next: "check probe" });
+  const dir = join(cwd, ".gmstack/tasks");
+  renameSync(join(dir, "0000000001.json"), join(dir, "0000000003.json"));
+  assert.match(cli(["check"], undefined, 2).message, /invalid checkpoint history/);
+});

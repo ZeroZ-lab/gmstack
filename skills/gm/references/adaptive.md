@@ -1,3 +1,3 @@
 ## Adaptive execution
 
-For a local change with one known verification entry and no pilot, required plan or unresolved risk, keep the record compact. Cite one result for multiple criteria only when it directly proves each. Preserve required checkpoints, approvals, review and final verification. Resume the full workflow if scope or uncertainty grows.
+For one local change with one known check, use the shared record concisely. Keep every step, checkpoint, approval, verification and independent review. Use full execution for pilots, required plans, risks, uncertainty or scope growth.

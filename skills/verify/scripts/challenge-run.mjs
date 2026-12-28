@@ -4,7 +4,7 @@ import { lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, 
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { architecture } from "../../init/scripts/architecture.mjs";
-import { inspectPackage } from "../../init/scripts/project.mjs";
+import { inspectPackage } from "../../init/scripts/files.mjs";
 import { command } from "../../init/scripts/verify-template.mjs";
 import { graphFixture } from "./challenge-graph.mjs";
 import { architectureFindings } from "./diagnostics.mjs";

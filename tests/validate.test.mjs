@@ -41,3 +41,14 @@ test("validate reports an outdated Codex version and missing or incorrect icon p
   assert.match(invalid.stderr, /interface\.logo/);
   assert.match(invalid.stderr, /interface\.composerIcon/);
 });
+
+test("delivery evidence may never be demoted to a diagnostic", t => {
+  const { copy, validate } = validationFixture(t);
+  const file = join(copy, "evals/flow.json");
+  const suite = JSON.parse(readFileSync(file, "utf8"));
+  suite.cases.flatMap(c => c.steps).find(s => s.any.includes("final-delivery")).diagnostic = true;
+  writeFileSync(file, JSON.stringify(suite));
+  const invalid = validate();
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stderr, /cannot mark .* diagnostic/);
+});

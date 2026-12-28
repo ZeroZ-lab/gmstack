@@ -19,21 +19,11 @@ Before creating files, outline what belongs in this project. Identify module res
 
 Reuse existing conventions. Explain tradeoffs and ask once about unresolved choices that would change the design. Leave implementation details open. Record reversible defaults as assumptions. Hold only the work that depends on an unresolved decision.
 
-For JavaScript, TypeScript, Python or Go, use the [rule library](references/rule-library.md) and [generate a preview](references/blueprint.md) before creating files. For a new project, [design from the request](references/design.md) with `--design`. Derive the requirements yourself, match responsibilities to rules and write any missing project tests. Check that every important promise has evidence or a concrete open question. Keep valid alternative implementations possible.
+For JavaScript, TypeScript, Python or Go use the [rule library](references/rule-library.md) and [preview](references/blueprint.md) before creating files. [Design from requirements](references/design.md) using `--design`. Derive each promise from the request, match it to a rule and write missing tests. Surface unresolved obligations.
 
 Before turning an assumption into a failing check, try a second design with a different interface. Keep the observable promise both designs owe the user. A proposed name can be rebound. A new business field, timing guarantee or integration requirement needs its own evidence. Keep unsupported obligations in the review notes. Separate the call to the proposed interface from the assertions so that a change of API can preserve the test.
 
-For undecided or shared interfaces, use a [project test helper](references/bindings.md). For Go previews with a trusted Go toolchain, include `--gofmt` so generated checks meet the project's format gate.
-
-Design mode checks for a local Python package before running generated Python programs. Default Go and Node test discovery needs a positive native test result. Check the actual coverage of any other runner or project command separately.
-
-For an existing package with requirements, [bind the design to the project](references/adaptation.md). Use `--design --root <package> --suggest`, inspect the public API and CI, then supply any missing paths, project commands and helper calls via `--bind`. Keep the original assertions. Compare unmodified and adapted results before attributing failures.
-
-Keep the approved design inputs and full JSON preview with their revision for [future changes](references/evolution.md). If a reviewed design already exists, compare against it before proposing new checks or retiring files.
-
-Before relying on a new rule, [challenge it](../verify/references/challenge.md). Check both legal and forbidden dependency paths. Preserve a real behavior counterexample and a valid alternative when the implementation is available.
-
-Use `--suggest` for a planned layout or `--suggest --root` for an existing package. Resolve missing roles and pin applicable rules per context. Present assumptions, commands, owners, conflicts and the effect of each rule. Keep unsupported stacks on their native tools. Do not impose a pattern based on a language or directory name alone.
+Use [test helpers](references/bindings.md) for shared or undecided interfaces. Follow [preview and challenge checks](references/generated-checks.md#init) for these stacks, including adaptation to existing packages. Keep other stacks on native tools.
 
 ## Step 2 — Skeleton
 

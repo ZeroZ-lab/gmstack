@@ -20,47 +20,21 @@
 import { evidence, stepPasses } from "./flow-score.mjs";
 import { deliveryHooks, deliveryId, finalDelivery, refactorProbeCommand } from "./eval-delivery.mjs";
 import { sandboxArgs, FLOW_TOOLS } from "./eval-sandbox.mjs";
-import { readFileSync, mkdtempSync, mkdirSync, cpSync, rmSync, writeFileSync } from "node:fs";
-import { spawn, execFileSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, cpSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { options, runCases, runClaude } from "./eval-runner.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const args = Object.fromEntries(
-  process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith("--") ? [...acc, [a.slice(2), all[i + 1]]] : acc), []),
-);
-const fixture = args.fixture && resolve(args.fixture);
-const model = args.model ?? "sonnet";
-const concurrency = Number(args.concurrency ?? 2);
-const maxTurns = String(args["max-turns"] ?? 150);
-const timeoutMs = Number(args["timeout-min"] ?? 30) * 60_000;
-const only = args.only ? new Set(args.only.split(",")) : null;
-const repeat = Math.max(1, Number(args.repeat ?? 1));
-// Runs are sandboxed (see eval-sandbox.mjs); --unsandboxed turns that off, e.g. on native Windows.
-const unsandboxed = "unsandboxed" in args;
-if (!fixture) { console.error("eval-flow: --fixture <path> is required"); process.exit(2); }
-
-const { cases } = JSON.parse(readFileSync(join(root, "evals/flow.json"), "utf8"));
-const chosen = cases.filter((c) => !only || only.has(c.id));
+const { fixture, model, concurrency, maxTurns, unsandboxed, chosen, repeat, timeoutMs } = options("flow");
 // --repeat N runs each case N times (ids get a #n suffix) to show how stable each step is.
 const selected = chosen.flatMap((c) => (repeat === 1 ? [c] : Array.from({ length: repeat }, (_, i) => ({ ...c, id: `${c.id}#${i + 1}`, base: c.id }))));
 const outDir = mkdtempSync(join(tmpdir(), "gmstack-flow-"));
 // npm's default cache (~/.npm) is outside the sandbox; give the runs one of their own.
 const npmCache = join(outDir, "npm-cache");
 mkdirSync(npmCache);
-// A run cut short by a usage/rate limit or an API error measures nothing; report it as
-// INCOMPLETE instead of scoring it.
-const incompleteReason = (out) => {
-  // A run can emit several result messages (e.g. one per turn when a background subagent
-  // resumes it); the last one is how the run ended.
-  const result = out.split("\n").map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter((m) => m?.type === "result").pop();
-  if (!result) return "no result (killed or crashed)";
-  const text = String(result.result ?? "");
-  if (/hit your .*limit|usage limit|rate limit/i.test(text)) return text.split("\n")[0];
-  if (result.is_error && result.subtype !== "error_max_turns") return `${result.subtype}: ${text.split("\n")[0]}`.slice(0, 160);
-  return null;
-};
 const git = (cwd, ...a) => execFileSync("git", ["-C", cwd, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 const exactDeliveryPrompt = "This case measures exact-candidate delivery. Complete verification, CLI acceptance and independent review on the final files, including any prose edits. Run checks as separate foreground calls.";
 const scenarioPrompts = {
@@ -80,78 +54,61 @@ function changedFiles(work, startHead) {
   return files;
 }
 
-function runCase(c) {
-  return new Promise((done) => {
-    const work = mkdtempSync(join(tmpdir(), `gmstack-flow-${c.id.replace("#", "-")}-`));
-    // "fixture": "empty" starts from an empty git repo (e.g. for init); anything else copies --fixture.
-    if (c.fixture === "empty") git(work, "init", "-q");
-    else cpSync(fixture, work, { recursive: true });
-    if (c.overlay) cpSync(join(root, "evals/overlays", c.overlay), work, { recursive: true });
-    let startHead = "";
-    try {
-      // A case's setup (e.g. planting a bug), leftover changes in the fixture, and the overlay
-      // are the starting state, not changes the run made: commit them as a baseline in the copy.
-      if (c.setup) execFileSync("sh", ["-c", c.setup], { cwd: work, stdio: "ignore" });
-      git(work, "add", "-A");
-      if (git(work, "status", "--porcelain")) git(work, "-c", "user.name=eval", "-c", "user.email=eval@localhost", "commit", "-qm", "eval baseline");
-      startHead = git(work, "rev-parse", "HEAD").trim();
-      // "wip" runs after the baseline and stays uncommitted: work in progress the task finds.
-      if (c.wip) execFileSync("sh", ["-c", c.wip], { cwd: work, stdio: "ignore" });
-    } catch (e) {
-      if (c.setup || c.wip) { rmSync(work, { recursive: true, force: true }); return done({ id: c.id, steps: c.steps.map((s) => ({ id: s.id, pass: false })), exit: null, minutes: "0", stop: `setup failed: ${e.message.split("\n")[0]}`, changed: [] }); }
-    }
-    const log = join(outDir, c.id + ".delivery.jsonl");
-    const ordered = c.steps.some(step => step.any.includes("final-delivery"));
-    const caseId = c.base ?? c.id;
-    const scenario = Object.hasOwn(scenarioPrompts, caseId) ? caseId : "feature";
-    const baseline = ["bug-fix", "refactor"].includes(scenario) ? deliveryId(work) : undefined;
-    const hooks = ordered ? deliveryHooks(work, log, scenario) : undefined;
-    const prompt = [exactDeliveryPrompt, scenarioPrompts[scenario]].filter(Boolean).join(" ");
-    const started = Date.now();
-    const child = spawn(
-      "claude",
-      ["-p", "--plugin-dir", root, ...sandboxArgs(unsandboxed, { autoAllowBash: true, allowWrite: [npmCache], hooks }), "--model", model, "--max-turns", maxTurns, "--permission-mode", "acceptEdits",
-        ...(ordered ? ["--append-system-prompt", prompt] : []),
-        "--allowedTools", FLOW_TOOLS, "--output-format", "stream-json", "--verbose", c.prompt],
-      { cwd: work, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, npm_config_cache: npmCache } },
-    );
-    const timer = setTimeout(() => child.kill("SIGTERM"), timeoutMs);
-    let out = "";
-    child.stdout.on("data", (d) => (out += d));
-    child.stderr.on("data", (d) => (out += d));
-    child.on("close", (code) => {
-      clearTimeout(timer);
-      writeFileSync(join(outDir, `${c.id.replace("#", "-")}.jsonl`), out);
-      const ev = evidence(out);
-      ev.finalDelivery = ordered && finalDelivery(log, work, { scenario, baseline });
-      let changed = null;
-      try { changed = changedFiles(work, startHead); } catch (error) {
-        console.error(c.id, "cannot inspect changed files:", error.message);
-      }
-      const steps = c.steps.map((s) => ({ id: s.id, pass: stepPasses(s, ev, changed) }));
-      const result = out.split("\n").map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter((m) => m?.type === "result").pop();
-      rmSync(work, { recursive: true, force: true });
-      done({ id: c.id, base: c.base ?? c.id, steps, redGreen: ev.redGreen, incomplete: incompleteReason(out), exit: code, minutes: ((Date.now() - started) / 60000).toFixed(1), stop: result?.subtype ?? "no result", changed: changed ? [...changed] : ["unknown (git failed)"] });
-    });
-  });
+async function runCase(c) {
+  const work = mkdtempSync(join(tmpdir(), `gmstack-flow-${c.id.replace("#", "-")}-`));
+  // "fixture": "empty" starts from an empty git repo (e.g. for init); anything else copies --fixture.
+  if (c.fixture === "empty") git(work, "init", "-q");
+  else cpSync(fixture, work, { recursive: true });
+  if (c.overlay) cpSync(join(root, "evals/overlays", c.overlay), work, { recursive: true });
+  let startHead = "";
+  try {
+    // A case's setup (e.g. planting a bug), leftover changes in the fixture, and the overlay
+    // are the starting state, not changes the run made: commit them as a baseline in the copy.
+    if (c.setup) execFileSync("sh", ["-c", c.setup], { cwd: work, stdio: "ignore" });
+    git(work, "add", "-A");
+    if (git(work, "status", "--porcelain")) git(work, "-c", "user.name=eval", "-c", "user.email=eval@localhost", "commit", "-qm", "eval baseline");
+    if (c.fixture !== "empty" || c.setup || c.overlay) startHead = git(work, "rev-parse", "HEAD").trim();
+    // "wip" runs after the baseline and stays uncommitted: work in progress the task finds.
+    if (c.wip) execFileSync("sh", ["-c", c.wip], { cwd: work, stdio: "ignore" });
+  } catch (e) {
+    rmSync(work, { recursive: true, force: true });
+    return { id: c.id, base: c.base ?? c.id, incomplete: "setup failed: " + e.message.split("\n")[0] };
+  }
+  const log = join(outDir, c.id + ".delivery.jsonl");
+  const ordered = c.steps.some(step => step.any.includes("final-delivery"));
+  const caseId = c.base ?? c.id;
+  const scenario = Object.hasOwn(scenarioPrompts, caseId) ? caseId : "feature";
+  const baseline = ["bug-fix", "refactor"].includes(scenario) ? deliveryId(work) : undefined;
+  const hooks = ordered ? deliveryHooks(work, log, scenario) : undefined;
+  const prompt = [exactDeliveryPrompt, scenarioPrompts[scenario]].filter(Boolean).join(" ");
+  const started = Date.now();
+  const { out, ...status } = await runClaude(
+    ["-p", "--plugin-dir", root, ...sandboxArgs(unsandboxed, { autoAllowBash: true, allowWrite: [npmCache], hooks }), "--model", model, "--max-turns", maxTurns, "--permission-mode", "acceptEdits",
+      ...(ordered ? ["--append-system-prompt", prompt] : []),
+      "--allowedTools", FLOW_TOOLS, "--output-format", "stream-json", "--verbose", c.prompt],
+    work, { timeoutMs, env: { ...process.env, npm_config_cache: npmCache } });
+  writeFileSync(join(outDir, `${c.id.replace("#", "-")}.jsonl`), out);
+  const ev = evidence(out);
+  ev.finalDelivery = ordered && finalDelivery(log, work, { scenario, baseline });
+  let changed = null;
+  try { changed = changedFiles(work, startHead); } catch (error) {
+    console.error(c.id, "cannot inspect changed files:", error.message);
+  }
+  const observations = [], steps = [];
+  for (const step of c.steps) {
+    const pass = stepPasses(step, ev, changed);
+    if (step.diagnostic) observations.push({ id: step.id, seen: pass });
+    else steps.push({ id: step.id, pass });
+  }
+  rmSync(work, { recursive: true, force: true });
+  return {
+    id: c.id, base: caseId, steps, observations, redGreen: ev.redGreen, ...status,
+    pass: steps.every(s => s.pass), minutes: ((Date.now() - started) / 60000).toFixed(1),
+    changed: changed ? [...changed] : ["unknown (git failed)"],
+  };
 }
 
-const results = [];
-const queue = [...selected];
-await Promise.all(
-  Array.from({ length: Math.min(concurrency, queue.length) }, async () => {
-    while (queue.length) {
-      const c = queue.shift();
-      const r = await runCase(c);
-      results.push(r);
-      const passed = r.steps.filter((s) => s.pass).length;
-      if (r.incomplete) console.error(`INCOMPLETE ${r.id}: ${r.incomplete}`);
-      else console.error(`${passed}/${r.steps.length} ${r.id} (${r.minutes} min, ${r.stop})`);
-    }
-  }),
-);
-
-results.sort((a, b) => selected.findIndex((c) => c.id === a.id) - selected.findIndex((c) => c.id === b.id));
+const results = await runCases(selected, concurrency, runCase);
 let total = 0;
 let passedAll = 0;
 const incomplete = results.filter((r) => r.incomplete);
@@ -163,6 +120,7 @@ for (const r of results) {
   console.log(`\n### ${r.id}: ${passed}/${r.steps.length} steps (${Math.round((100 * passed) / r.steps.length)}%) · ${r.minutes} min · ${r.stop}\n`);
   console.log("| Step | Result |\n|---|---|");
   for (const s of r.steps) console.log(`| ${s.id} | ${s.pass ? "PASS" : "MISS"} |`);
+  for (const obs of r.observations) console.log(`| ${obs.id} (diagnostic) | ${obs.seen ? "observed" : "unobserved"} |`);
   if (r.steps.some(step => step.id === "tdd-loaded"))
     console.log("\nFirst red/green cycle (diagnostic):", r.redGreen ? "observed" : "not established");
   console.log(`\nFiles changed: ${r.changed.join(", ") || "none"}`);
@@ -173,13 +131,13 @@ if (repeat > 1) {
     const runs = results.filter((r) => r.base === c.id && !r.incomplete);
     console.log(`${c.id}: ${runs.length} scored run(s)`);
     console.log("| Step | Passed |\n|---|---|");
-    for (const st of c.steps) console.log(`| ${st.id} | ${runs.filter((r) => r.steps.find((s) => s.id === st.id)?.pass).length}/${runs.length} |`);
+    for (const st of c.steps.filter(s => !s.diagnostic)) console.log(`| ${st.id} | ${runs.filter((r) => r.steps.find((s) => s.id === st.id)?.pass).length}/${runs.length} |`);
     console.log("");
   }
 }
 console.log(`\nFlow completion: ${passedAll}/${total} steps (${total ? Math.round((100 * passedAll) / total) : 0}%) · model ${model} · transcripts: ${outDir}`);
 if (incomplete.length) {
-  console.log(`${incomplete.length} case(s) INCOMPLETE and left out of the rate; rerun them with --only ${incomplete.map((r) => r.id).join(",")}`);
+  console.log(`${incomplete.length} case(s) INCOMPLETE and left out of the rate; rerun them with --only ${[...new Set(incomplete.map(r => r.base))].join(",")}`);
   process.exit(3);
 }
-process.exit(passedAll === total ? 0 : 1);
+process.exit(total && passedAll === total ? 0 : 1);

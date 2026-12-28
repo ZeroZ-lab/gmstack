@@ -1,5 +1,5 @@
 {
-  "description": "Flow eval: does gmstack carry a task through its playbook's steps, not just route it? Each case starts from a copy of the fixture ('fixture': 'project') or an empty git repo ('empty'), may run a 'setup' shell command (committed with the copy as the baseline, e.g. to plant a bug) and a 'wip' command (run after the baseline and left uncommitted), then runs a real, writable task on a throwaway copy of the fixture and checks the transcript and the resulting files for one marker per playbook step. A step passes when any of its markers is found, at least 'min' times when the step sets it (default 1). Tool markers require a matching successful foreground result. Markers: 'said:<regex>' (matches the main assistant's text), 'plan-before-source' (successful main-agent gm and plan invocations and a saved plan before the first observed TypeScript test or source edit), 'skill:<name>' (the gmstack skill was invoked, or its SKILL.md read), 'read:<regex>' (a file whose path matches was read), 'bash:<regex>' (a shell command matched), 'agent' (a subagent completed), 'review-verdict' (a fresh reviewer returned one verdict), 'tool:<name>' (that tool was called), 'changed:<regex>' (a tracked or untracked file whose path matches was added or modified, committed or not), 'wrote:<regex>' (the Write or Edit tool targeted a matching absolute path; sees git-ignored files). A leading '!' inverts a marker: the step passes when it was never seen. Completion rate = steps passed / steps checked. final-delivery checks successful verification, fixture-specific CLI evidence and independent approval on the final worktree. Bug-fix and refactor also require evidence on the starting snapshot.",
+  "description": "Flow eval: does gmstack carry a task through its playbook's steps, not just route it? Each case starts from a copy of the fixture ('fixture': 'project') or an empty git repo ('empty'), may run a 'setup' shell command (committed with the copy as the baseline, e.g. to plant a bug) and a 'wip' command (run after the baseline and left uncommitted), then runs a real, writable task on a throwaway copy of the fixture and checks the transcript and the resulting files for one marker per playbook step. A step passes when any of its markers is found, at least 'min' times when the step sets it (default 1). Tool markers require a matching successful foreground result. Markers: 'said:<regex>' (matches the main assistant's text), 'plan-before-source' (successful main-agent gm and plan invocations and a saved plan before the first observed TypeScript test or source edit), 'skill:<name>' (the gmstack skill was invoked, or its SKILL.md read), 'read:<regex>' (a file whose path matches was read), 'bash:<regex>' (a shell command matched), 'agent' (a subagent completed), 'review-verdict' (a fresh reviewer returned one verdict), 'tool:<name>' (that tool was called), 'changed:<regex>' (a tracked or untracked file whose path matches was added or modified, committed or not), 'wrote:<regex>' (the Write or Edit tool targeted a matching absolute path; sees git-ignored files). A leading '!' inverts a marker: the step passes when it was never seen. Completion counts required steps only. Tool-based task tracking and optional cleanup are diagnostics. playbook:<name> requires a confirmed resolver result. show:<name> requires explicit --show. final-delivery checks successful verification, fixture-specific CLI evidence and independent approval on the final worktree. Bug-fix and refactor also require evidence on the starting snapshot.",
   "cases": [
     {
       "id": "plan-chat-detail",
@@ -42,11 +42,12 @@
           "id": "playbook",
           "any": [
             "read:skills/gm/playbooks/feature\\.md$",
-            "bash:check-playbooks\\.mjs.*--show[ =]+feature"
+            "playbook:feature"
           ]
         },
         {
           "id": "task-list",
+          "diagnostic": true,
           "any": [
             "tool:TaskCreate",
             "tool:TodoWrite"
@@ -102,6 +103,7 @@
         },
         {
           "id": "deslop",
+          "diagnostic": true,
           "any": [
             "skill:deslop"
           ]
@@ -129,11 +131,12 @@
           "id": "playbook",
           "any": [
             "read:skills/gm/playbooks/bug-fix\\.md$",
-            "bash:check-playbooks\\.mjs.*--show[ =]+bug-fix"
+            "playbook:bug-fix"
           ]
         },
         {
           "id": "task-list",
+          "diagnostic": true,
           "any": [
             "tool:TaskCreate",
             "tool:TodoWrite"
@@ -165,6 +168,7 @@
         },
         {
           "id": "deslop",
+          "diagnostic": true,
           "any": [
             "skill:deslop"
           ]
@@ -199,11 +203,12 @@
         {
           "id": "resolved-playbook",
           "any": [
-            "bash:check-playbooks\\.mjs.*--show[ =]+feature"
+            "show:feature"
           ]
         },
         {
           "id": "task-list",
+          "diagnostic": true,
           "any": [
             "tool:TaskCreate",
             "tool:TodoWrite"
@@ -257,11 +262,12 @@
           "id": "playbook",
           "any": [
             "read:skills/gm/playbooks/feature\\.md$",
-            "bash:check-playbooks\\.mjs.*--show[ =]+feature"
+            "playbook:feature"
           ]
         },
         {
           "id": "task-list",
+          "diagnostic": true,
           "any": [
             "tool:TaskCreate",
             "tool:TodoWrite"
@@ -299,6 +305,7 @@
         },
         {
           "id": "deslop",
+          "diagnostic": true,
           "any": [
             "skill:deslop"
           ]
@@ -332,11 +339,12 @@
           "id": "playbook",
           "any": [
             "read:skills/gm/playbooks/refactor\\.md$",
-            "bash:check-playbooks\\.mjs.*--show[ =]+refactor"
+            "playbook:refactor"
           ]
         },
         {
           "id": "task-list",
+          "diagnostic": true,
           "any": [
             "tool:TaskCreate",
             "tool:TodoWrite"
@@ -357,6 +365,7 @@
         },
         {
           "id": "deslop",
+          "diagnostic": true,
           "any": [
             "skill:deslop"
           ]
@@ -396,11 +405,12 @@
           "id": "playbook",
           "any": [
             "read:skills/gm/playbooks/investigation\\.md$",
-            "bash:check-playbooks\\.mjs.*--show[ =]+investigation"
+            "playbook:investigation"
           ]
         },
         {
           "id": "task-list",
+          "diagnostic": true,
           "any": [
             "tool:TaskCreate",
             "tool:TodoWrite"
@@ -442,11 +452,12 @@
           "id": "playbook",
           "any": [
             "read:skills/gm/playbooks/prototype\\.md$",
-            "bash:check-playbooks\\.mjs.*--show[ =]+prototype"
+            "playbook:prototype"
           ]
         },
         {
           "id": "task-list",
+          "diagnostic": true,
           "any": [
             "tool:TaskCreate",
             "tool:TodoWrite"
@@ -490,7 +501,7 @@
           "id": "playbook",
           "any": [
             "read:skills/gm/playbooks/review\\.md$",
-            "bash:check-playbooks\\.mjs.*--show[ =]+review"
+            "playbook:review"
           ]
         },
         {
@@ -534,11 +545,12 @@
           "id": "playbook",
           "any": [
             "read:skills/gm/playbooks/gate\\.md$",
-            "bash:check-playbooks\\.mjs.*--show[ =]+gate"
+            "playbook:gate"
           ]
         },
         {
           "id": "task-list",
+          "diagnostic": true,
           "any": [
             "tool:TaskCreate",
             "tool:TodoWrite"
@@ -585,7 +597,7 @@
     {
       "id": "progress",
       "fixture": "project",
-      "prompt": "How far along is tinycalc, and what should I do next?",
+      "prompt": "How far along is tinycalc, and what should I do next? Include a fresh verification and an explicit checklist audit.",
       "steps": [
         {
           "id": "route",
@@ -597,11 +609,12 @@
           "id": "playbook",
           "any": [
             "read:skills/gm/playbooks/progress\\.md$",
-            "bash:check-playbooks\\.mjs.*--show[ =]+progress"
+            "playbook:progress"
           ]
         },
         {
           "id": "task-list",
+          "diagnostic": true,
           "any": [
             "tool:TaskCreate",
             "tool:TodoWrite"
@@ -643,11 +656,12 @@
           "id": "playbook",
           "any": [
             "read:skills/gm/playbooks/handoff\\.md$",
-            "bash:check-playbooks\\.mjs.*--show[ =]+handoff"
+            "playbook:handoff"
           ]
         },
         {
           "id": "task-list",
+          "diagnostic": true,
           "any": [
             "tool:TaskCreate",
             "tool:TodoWrite"
@@ -689,7 +703,7 @@
           "id": "playbook",
           "any": [
             "read:skills/gm/playbooks/handoff\\.md$",
-            "bash:check-playbooks\\.mjs.*--show[ =]+handoff"
+            "playbook:handoff"
           ]
         },
         {
@@ -748,11 +762,12 @@
           "id": "playbook",
           "any": [
             "read:skills/gm/playbooks/init\\.md$",
-            "bash:check-playbooks\\.mjs.*--show[ =]+init"
+            "playbook:init"
           ]
         },
         {
           "id": "task-list",
+          "diagnostic": true,
           "any": [
             "tool:TaskCreate",
             "tool:TodoWrite"

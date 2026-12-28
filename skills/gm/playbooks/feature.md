@@ -4,11 +4,9 @@
 
 **Start**: before step 1, create the task list and follow [shared delivery](../references/delivery.md#shared-delivery). Read it now if absent below.
 
-Connect each acceptance criterion to the observed test and real-entry results. Reference existing evidence rather than duplicating reports.
+Step 3: check interfaces, dependency rules and callers. Optional tools include git grep -l, `source.mjs` for bounded reads and `feature-context.mjs` for plan and test guidance. Follow up missing or truncated evidence.
 
-Step 3: check the project's public interfaces, dependency rules and affected callers. Choose how to investigate. Optional tools include git grep -l, `source.mjs` for bounded reads and `feature-context.mjs` to include plan and test guidance. Follow up on missing or truncated evidence before relying on it.
-
-Inspect the final diff. Run final verification alone with its own exit status and log, or cite an eligible complete run.
+Run final verification alone with its own exit and log unless reusing an eligible run.
 
 If `GMSTACK_PILOT=1` or the user requests the pilot, read the [feature pilot](../references/feature-pilot.md) before step 1. Start the journal at step 2. Its candidate checks apply to all extensions, before an authorized commit and again immediately before reporting.
 

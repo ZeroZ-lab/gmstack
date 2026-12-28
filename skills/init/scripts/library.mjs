@@ -1,17 +1,12 @@
 import { lstatSync, readFileSync } from "node:fs";
+import { safePath } from "./files.mjs";
+export { safePath };
 
 const builtin = new URL("../references/library.json", import.meta.url);
 const identifier = value => typeof value === "string" && /^[a-z][a-z0-9-]{0,62}$/.test(value);
 const slot = value => typeof value === "string" && /^[a-z][a-z0-9A-Z]{0,62}$/.test(value) &&
   !Object.hasOwn(Object.prototype, value);
 const nonempty = value => typeof value === "string" && value.trim().length > 0;
-
-export function safePath(value) {
-  if (typeof value !== "string" || !value.split("/").every(part => /^[A-Za-z0-9_][\w.-]*$/.test(part))) {
-    throw new Error("Expected a relative module path, got " + JSON.stringify(value));
-  }
-  return value;
-}
 
 export function record(object, label) {
   if (!object || Array.isArray(object) || typeof object !== "object") throw new Error("Expected " + label);

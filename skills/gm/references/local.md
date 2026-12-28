@@ -1,14 +1,13 @@
 ## Local delivery
 
-Use the workflow and these local plan, tdd and verify rules once. Keep tasks in session. No active checkpoint or root CHECKLIST.md. Note the gap once, skip checklist updates and Count, and make no release claim.
+Use these inline plan, tdd and verify rules for one bounded edit with one known check. Track tasks in session. Without CHECKLIST.md note the gap once, skip row updates and Count, and make no release claim.
 
-Use only for a bounded edit with one known check. Reading callers alone does not widen scope. Use full skills and required checkpoints for cross-module, delegated, multi-session, high-risk or shared contract changes. Escalate before edits for a plan document, reviewed design, pilot, uncertainty or scope growth.
+Reading callers alone is fine. Before editing, switch to full skills and required checkpoints for active tasks, managed projects, cross-module, delegated, multi-session, high-risk or shared contract changes, plan documents, reviewed designs, pilots, uncertainty or scope growth.
 
-- Plan inline. Use the paths below for one targeted read of relevant definitions, callers and test examples. Start with about 50 lines in total. Expand gaps. Avoid file dumps.
-- Prefer one compact public regression, often a dozen readable lines using a shared fixture and table of cases. Preserve boundaries and valid alternatives. Use an isolated negative control for retrospective tests.
-- Inspect the full diff including new files. Verify alone. Reuse each log for all outcomes it proves. Keep baselines, diagnostics, exits and independent review. Check scope and warnings. Missing tools and skipped requirements fail. Use full verify for pipelines and `check-report.mjs` for generated reports.
-- For standalone Node tests use the logging prefix below when wrapping is allowed. Append the exact command to retain the full log and failure details.
-- For a routine change aim for 4–6 shell calls and about 800 generated tokens including code and tools. Expand for evidence, clarity or correctness. Report the result and check in two short lines, plus any risks or gaps.
+- Read relevant definitions, callers and tests together where practical. Expand gaps.
+- Prefer a compact public regression covering boundaries and legal alternatives. Use an isolated negative control for retrospective tests.
+- Apply shared delivery. Verify alone. Inspect scope, warnings and diagnostics. Missing tools and skipped requirements fail. Use full verify for pipelines and `check-report.mjs` for generated reports.
+- For standalone Node tests, if wrapping is allowed append the exact command to the logging prefix below. Keep full failure details. Report briefly with risks and gaps.
 
 ### feature
 

@@ -443,3 +443,16 @@ test("asynchronous test-body assertions with runner evidence still qualify", t =
   assert.equal(r.status, 1, r.stderr);
   assert.match(r.stdout, /variant 1 exit 1[\s\S]*ERR_ASSERTION/);
 });
+
+test("the refactor probe can load without the project generator or architecture catalog", t => {
+  const { args, folder } = exerciseProbe(t);
+  const bundle = join(folder, "skills");
+  for (const file of ["gm/scripts/probe.mjs", "init/scripts/files.mjs", "init/scripts/inspect.mjs",
+    "init/scripts/verify-template.mjs", "verify/scripts/report.mjs"]) {
+    cpSync(join(gm, "..", file), join(bundle, file));
+  }
+  const result = spawnSync(process.execPath, [join(bundle, "gm/scripts/probe.mjs"), ...args, "--", "numbers.json"],
+    { cwd: folder, encoding: "utf8" });
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stdout, /original exit 0[\s\S]*variant 1 exit 1[\s\S]*ERR_ASSERTION/);
+});

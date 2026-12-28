@@ -1,0 +1,71 @@
+# Development and evaluation
+
+## Offline checks
+
+Run in a checkout. The published npm package contains plugin resources, while development scripts and study fixtures live in the repository.
+
+```sh
+for suite in grid real complex resilience; do
+  python3 -B -m unittest discover -s "evals/$suite" || exit 1
+done
+sh -n hooks/session-start.sh
+```
+
+Keep local release archives and install copies out of task snapshots. Prefer `npm pack --pack-destination <existing-directory-outside-the-repo>`. The narrow root ignore rules leave scripts and unrelated files under `dist/` visible. Preserve local journals before cleaning ignored files.
+
+
+```bash
+npm run validate
+npm test
+```
+
+`validate` checks the manifest, skill frontmatter, relative links in skills, that `gm` lists every playbook and principle, checklist item IDs, the hook config, that every bundled playbook has numbered steps, and the eval suites' shape. `npm test` runs all Node tests. CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs both on Node 20, 22, and 24, plus a syntax check of the hook scripts.
+
+## Live evaluations
+
+These commands use the configured host and consume quota. Use a disposable fixture.
+
+```bash
+node scripts/eval-routing.mjs --fixture /path/to/a/gmstack-managed/project
+```
+
+Routing eval: runs each prompt in [evals/routing.json](../evals/routing.json) through headless Claude Code with read-only tools and checks which skill and playbook it chose. English and Chinese cases cover both implicit routing and requests naming `plan` alongside implementation. The grader checks the first successfully selected skill or playbook after routing, in request order. For extensions, use a standalone `node <path>/check-playbooks.mjs --show <name>` command. The grader checks its output and rejects ambiguous shell commands. Failed routing attempts cannot earn credit or qualify as a direct answer. Compare the Chinese diagnosis and fix cases with `--only zh-diagnosis,zh-fix`. Some cases add project playbooks from [evals/overlays/](../evals/overlays/), including one with a broken anchor.
+
+```bash
+node scripts/eval-flow.mjs --fixture /path/to/a/gmstack-managed/git/repo
+```
+
+Use `--only plan-chat-detail,plan-then-build` to exercise planning. The first case checks for both JSON examples, a source path, a verification command and no writes. The second checks that a foreground plan invocation and saved plan precede the first observed TypeScript test or source edit. These markers cannot establish semantic quality. The [Plan study](../evals/plan-study.md) pairs model runs and checks the answers for compatibility, uncertain dependencies and replanning.
+
+Report optional task-tool use and manual cleanup separately. Required steps determine completion. Keep the final delivery, verification, regression and independent review checks. Compare only reports with the same required steps. The progress fixture requests verification and a checklist audit.
+
+Both runners reject invalid selections and numeric settings before launching. Exit 0 means the selected checks passed, 1 means a scored miss, 2 means invalid arguments and 3 means incomplete evidence. A discovery listing alone cannot earn a workflow step. A project override requires confirmed `--show`.
+
+Flow eval: runs whole tasks from [evals/flow.json](../evals/flow.json) on a throwaway copy of the fixture, with edits allowed, and checks required markers (tdd invoked, verify run, a reviewer subagent spawned, CHECKLIST.md changed, no source file touched, and so on). Every playbook has at least one case; `init` starts from an empty repo, and the handoff cases plant uncommitted work or a saved note. The handoff-resume case also requires a TypeScript implementation change under `src/`, numeric JSON and fixed-precision string output, successful verification and review on the same files. Feature, bug-fix and refactor cases also check that a successful verify run, CLI evidence and an independent APPROVE verdict cover the final worktree. The tinycalc fixture uses foreground calls. Feature checks exercise `--json` with integer operands. The bug-fix check observes `1.50` before the fix and `-1.50` on the final worktree for `--precision 2 -1.5`. The refactor check requires verification on both snapshots and compares exit status, stdout and stderr for ordinary output, precision formatting and invalid input. The eval reports missing or unrecognized evidence as a failed step. It prints each case's completion rate. Slow: several minutes and real tokens per case. The agent's Bash runs inside Claude Code's sandbox ([scripts/eval-sandbox.mjs](../scripts/eval-sandbox.mjs)): it can write only to the throwaway copy, a temp dir, and a per-eval npm cache, reach only the npm registry, and never retry outside the sandbox; `sudo`, `brew`, global installs, and `git push` are denied outright. The run fails at startup if the sandbox can't start. macOS needs nothing extra; Linux needs `bubblewrap` and `socat`. Both evals take `--unsandboxed` to turn it off (native Windows has no sandbox).
+
+```bash
+node scripts/probe-sandbox.mjs
+```
+
+Sandbox probe: one short headless run with the flow eval's exact permissions that tries to write outside the working copy (Write tool and Bash), reach a non-allowlisted host, reach the npm registry, and write inside the copy, then checks the filesystem for what actually happened. Run it after changing [scripts/eval-sandbox.mjs](../scripts/eval-sandbox.mjs).
+
+### Focused Codex evaluation
+
+The [real-project suite](../evals/real/README.md) compares native Codex and gmstack on historical changes, partial repairs and read-only impact analysis. The [results](evals/2026-12-26-real-impact.md) separate fixes, regression checks, test portability and file discovery.
+
+The [resilience suite](../evals/resilience/README.md) checks local recovery, single-consumer regressions, and continuity across fresh sessions. [Study results](evals/2026-12-26-resilience.md) distinguish working code, reproducible evidence and checkpoint continuity.
+
+The [0.20 complex engineering evaluation](../evals/complex/README.md) compares native Codex with automatic skill routing. It checks concurrency, migration, handoff, refactoring and review outcomes. It also tests whether submitted regression suites catch independent faults on a reference implementation. See the [paired results and limits](evals/2026-12-26-complex.md). Run the offline controls before spending quota on live comparisons.
+
+The [three-arm experiment](evals/2026-12-18-grid.md) compares native Codex, automatic routing and explicit skill requests on 12 tasks from this repository. All three groups passed every hidden implementation check. The shorter chat proposal format reduced output tokens by 58.8% across six paired runs on two design tasks. See the [per-run data](evals/2026-12-18-grid.json) and [reproduction guide](../evals/grid/README.md) for the scoring rules and limits.
+
+The [engineering suite](../evals/engineering.md) covers eight skills using repository slices and isolated Codex sessions. The [baseline and paired results](evals/2026-12-17-engineering.md) separate task outcomes, evidence collection and output size. Live trials consume quota. Hidden mutation checks currently require macOS and Node 24.
+
+
+The [cleanup experiment](../evals/cleanup.md) compares the base model, global instructions, the pinned deslop skill and a local revision on the same Git fixtures. It grades file contents, unrelated work, HEAD and index independently of the model's report. Run it separately from the Claude Code suites above. See the [v0.10.0 baseline and first comparison](evals/2026-12-17.md).
+
+The flow report distinguishes loading TDD from observing a red/green cycle. The diagnostic recognizes a foreground TypeScript test edit, a failed test command with assertion output, an implementation edit under src and the same command reporting a positive pass count. It cannot prove which assertion changed, and shell edits or unrecognized runners may leave the cycle unobserved. It does not change the step denominator. Review's no-fix step checks every path reported by Git and fails if that evidence is unavailable.
+
+For previously captured one-command-per-file Codex routing sessions, run `node scripts/replay-routing.mjs <session-directory>`. The directory must still contain each case's original folder, request (.prompt) and event stream (.jsonl). This regrades stored decisions without invoking a model.
+
+Original design and historical decisions in [docs/DESIGN.md](DESIGN.md).

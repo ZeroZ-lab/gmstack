@@ -145,3 +145,24 @@ test("TDD diagnostic needs an observed assertion failure before implementation a
   assert.equal(observed(spec, red, source, [...cmd, "0 passed"]), false);
   assert.equal(observed(spec, red, source, ["Bash", { ...cmd[1], run_in_background: true }, "1 passed"]), false);
 });
+
+test("only tool choices are diagnostic and discovery cannot stand in for the selected workflow", () => {
+  const observations = suite.cases.flatMap(c => c.steps).filter(s => s.diagnostic);
+  assert.equal(observations.filter(s => s.id === "deslop").length, 4);
+  assert.equal(observations.filter(s => s.id === "task-list").length, 11);
+  assert.equal(observations.length, 15);
+  const book = id => suite.cases.find(c => c.id === id).steps.find(s => s.id.endsWith("playbook"));
+  function pass(id, command, text) {
+    const ev = evidence([message("assistant", use(["Bash", { command }], 0)), message("user", result(0, text))]
+      .map(m => JSON.stringify(m)).join("\n"));
+    return stepPasses(book(id), ev, new Set());
+  }
+  const start = "node check-playbooks.mjs --start feature";
+  const output = "# Playbook: feature\n1. Write criteria";
+  assert.equal(pass("feature", start, output), true);
+  assert.equal(pass("feature", start, "Project playbooks:"), false);
+  assert.equal(pass("feature", "echo " + start, output), false);
+  const custom = "feature-with-project-playbook";
+  assert.equal(pass(custom, start, output), false);
+  assert.equal(pass(custom, start.replace("--start", "--show"), output), true);
+});
