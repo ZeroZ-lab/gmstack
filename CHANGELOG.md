@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.0
+
+- Reuse existing project files during init, defer empty configuration examples, changelogs and decision records, and keep their checklist obligations.
+- Recheck missing local logs and mismatched CI evidence during progress and release reviews.
+
 ## 1.5.0
 
 - Shorten day-to-day instructions and load [generated check guidance](skills/init/references/generated-checks.md) only when relevant. Keep all nine skills, ten workflows, 96 numbered steps and their extension anchors. Verification and independent review still cover the final delivery.

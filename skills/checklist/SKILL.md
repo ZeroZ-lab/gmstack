@@ -24,11 +24,13 @@ Complete v1.2 files use the same IDs. Before upgrading to v1.3 retain evidence, 
 
 ### Update
 
-For an authorized update, inspect the affected artifacts and catalog entries. Change only supported statuses, evidence and Last updated. For a status question, leave the file untouched.
+For an authorized update, inspect the affected artifacts and catalog entries. Revisit deferred rows when the change introduces environment settings (DEV-05), a changelog entry (GOV-02) or an architecture decision (ARC-03). Create the due document within scope or report the gap. Change only supported statuses, evidence and Last updated. For a status question, leave the file untouched.
 
 ### Recheck
 
 Before trusting PASS, inspect its source and approval. Compare covered inputs, tests and config from the tested commit to HEAD plus staged, unstaged and untracked changes. Rerun or reread on changes or uncertain order, including same-day edits with date-only evidence. Count cannot prove freshness or authenticity.
+
+In another checkout, a local log path may be inaccessible. Open the source and match the tested revision and inputs before relying on a log or shared CI result. For missing, inaccessible or mismatched evidence, preserve the old reference as history and rerun the relevant check or obtain a readable result covering the candidate. If neither is possible, report unsupported PASS as BLOCKED and update the row only when authorized and state what would clear it. Record observed failures as FAIL. A local rerun cannot prove CI execution.
 
 ### Count
 

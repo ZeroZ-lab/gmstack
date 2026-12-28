@@ -67,6 +67,14 @@ Diagnosis, status and standalone reviews stay read-only. A fix starts with a rep
 - **Project playbooks** can [extend a step](skills/gm/references/project-playbooks.md) or define a standalone workflow. Check anchors after upgrades.
 - **Release decisions** require current verification, independent review and a complete checklist. A successful [Count](skills/checklist/scripts/count.mjs) only confirms parsing. Without CHECKLIST.md, report available evidence and keep release closed.
 
+## Initializing a repository
+
+[Init](skills/init/SKILL.md) reuses existing commands and documents. On repeat runs it adds only missing content and reports conflicts. A conflicting root CHECKLIST.md stays intact until you agree on a mapping. Protected changes and new ignore rules require approval.
+
+Keep tier, tags and evidence in the root CHECKLIST.md. At M, README holds requirements and decisions, and the checklist holds risks. At S/C, [move the existing content and link to it](skills/init/references/templates.md#document-ownership-and-tier-upgrades). Create .env.example with the first environment setting, CHANGELOG.md with the first real change and ADRs with actual decisions at S/C. Deferred files still have checklist rows. Missing hosting blocks CI setup.
+
+For shared reviews, cite accessible results for the tested revision. If a local log is missing in another checkout, [recheck the evidence](skills/checklist/SKILL.md#recheck) before retaining PASS.
+
 ## Before the first feature
 
 Tell `gm` what users must be able to do and which dependencies must stay separate. For example, “Build a booking service. Customers can install the query package without write handlers. Rejecting an invalid change leaves the reservation intact.”

@@ -20,6 +20,8 @@ Record every step in order, continuing after failures. Avoid global `set -e`.
 
 Write full step output and the summary to a fresh log under `.gmstack/reports/`. Git-ignore the directory. The POSIX template uses `verify-<UTC timestamp>-<pid>.log`. Print a final `Step | Result | Exit | Time` table with every step, then `Log: <path>`. Consumers should read that path directly. Use PASS or FAIL with exit code and elapsed time, or `SKIPPED | - | -`. Exit nonzero on any FAIL, zero otherwise.
 
+For shared evidence prefer a readable CI run or retained artifact tied to the tested revision. Follow [Recheck](../../checklist/SKILL.md#recheck) when another checkout lacks the log.
+
 ## Generate a POSIX entry point
 
 If the project has a brief but no command list, first [generate the project checks](../../init/references/blueprint.md). The preview includes the architecture rules, shell entry and optional CI workflow. Run the project's executable rules and negative controls before treating the resulting report as evidence.

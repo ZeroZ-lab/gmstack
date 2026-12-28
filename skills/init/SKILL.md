@@ -9,7 +9,13 @@ If gm hasn't run, invoke `gmstack:gm`. Follow its init playbook including indepe
 
 ## Step 0 — Mode
 
-For single scripts or demos, follow the requested scope. Clarify only if onboarding intent is unclear. Missing or empty directory → new. Otherwise onboard. Inventory tools, docs, CI and satisfied items. Add only missing files. Preserve and report existing tools over defaults.
+For single scripts or demos, follow the requested scope. Clarify only if onboarding intent is unclear. Missing or empty directory → new. Otherwise onboard. Inventory tools, docs, CI and satisfied items. Prefer existing tools and paths. Get explicit approval before creating or modifying protected files or adding ignores, including on new projects. Classify each item before writing:
+
+- Missing and due → create it. Satisfied → reuse it unchanged.
+- Incomplete → show the smallest addition and preserve custom content. If denied, leave the file intact and report the blocked requirement.
+- Conflicting → preserve the original and explain the conflict. For an incompatible root CHECKLIST.md, stop checklist writes and Count until a mapping is agreed. Continue independent checks. Use the normal upgrade for recognized v1.2 files.
+
+Repeat runs must preserve user edits and avoid duplicate sections, rules and verify entries. Update only changed facts and evidence.
 
 ## Step 1 — Collect project decisions before scaffolding
 
@@ -27,21 +33,26 @@ Use [test helpers](references/bindings.md) for shared or undecided interfaces. F
 
 ## Step 2 — Skeleton
 
-For new projects run `git init`. Limit code to a sample module and test. Record the decisions in the [project templates](references/templates.md). Translate approved rules into stack-native checks before feature development. Prefer the project's existing tools. Keep general lint separate from architecture enforcement, even if both use the same tool.
+For new projects run `git init`. Add a sample module and test only for new projects. Record the decisions in the [project templates](references/templates.md). Translate approved rules into stack-native checks before feature development. Prefer the project's existing tools. Keep general lint separate from architecture enforcement, even if both use the same tool.
 
 Use the [verify contract](../verify/references/verify-contract.md) for local and CI runs. Adopt reviewed files from the preview. When all commands are already known, [render-verify.mjs](scripts/render-verify.mjs) can render just the shell entry. Onboarding preserves the project's existing entry point and stricter rules. Propose only missing checks. Obtain approval before installing dependencies or applying protected changes.
 
-- M — README.md, AGENTS.md, CHECKLIST.md with Open risks, CHANGELOG.md, placeholder-only .env.example, .gitignore, verify and host CI (BLOCKED without host).
-- S/C add CONTRIBUTING.md, CODEOWNERS for verify and CI, PR/MR template, `docs/product/PRD.md`, `docs/architecture/{overview.md,adr/0001-<decision>.md}`, `docs/risks.md` replacing inline risks, `docs/api/openapi.yaml` [API] and `docs/operations/runbook.md` [SVC].
+- All tiers — README.md, AGENTS.md, root CHECKLIST.md, .gitignore and one verify entry. Keep open risks in the M checklist. Configure CI for the known host, otherwise mark host-dependent work BLOCKED.
+- Create placeholder-only .env.example with the first environment setting (DEV-05) and CHANGELOG.md with the first change worth recording under Unreleased (scaffolding alone does not count) (GOV-02). Check for existing settings and history during onboarding. Record each deferral and its trigger in the checklist. Revisit on the first relevant change.
+- S/C add CONTRIBUTING.md, CODEOWNERS for verify and CI, PR/MR template, `docs/product/PRD.md`, `docs/architecture/overview.md`, `docs/risks.md` replacing inline risks, `docs/api/openapi.yaml` [API] and `docs/operations/runbook.md` [SVC].
+
+Record the first real architecture decision in README at M or an ADR at S/C. Apply catalog tags even at M (e.g. API-01 requires OpenAPI). Never invent a decision to populate a directory.
 
 Map secret scanning, dependency checks, upgrades and commit conventions to approved project tools. Use the [stack defaults](../verify/references/verify-contract.md#default-tools-by-stack) only for gaps. In a monorepo, aggregate package checks in the root pipeline and keep package evidence distinct.
 
 ## Step 3 — CHECKLIST.md
 
-Follow [checklist](../checklist/SKILL.md) v1.3 for catalog selection, upgrades, evidence and N/A or tier approvals. Templates earn IN PROGRESS. Assign each risk an owner and plan.
+Follow [checklist](../checklist/SKILL.md) v1.3 for catalog selection, upgrades, evidence and N/A or tier approvals. Keep every applicable ID and gate even for deferred files. Use NOT STARTED for pending work, BLOCKED for missing prerequisites and IN PROGRESS for templates. Preserve failures. Never infer N/A. Assign each risk an owner and plan.
 
 ## Step 4 — Verify and deliver
 
+For incompatible checklists, omit checklist updates and Count throughout delivery and report the blocker.
+
 Test each new automated boundary in a disposable copy using the same paths, config and command. An allowed example must pass. A forbidden dependency must fail for the named rule and fail the overall pipeline. Missing tools, unrelated errors and ignored fixtures prove nothing. Keep the diagnostics, then run [verify](../verify/SKILL.md) on the clean project and update evidence. Identify any remaining manual reviews. Run the approved secret scanner (default gitleaks) and confirm .env ignored before the [initial commit](references/templates.md#initial-commit-message). Require consent. Never push.
 
-Report project decisions, preserved tooling, generated files, positive and negative check results, Count and gaps needing approval. Link the verification log.
+Report project decisions, preserved tooling, added, updated, deferred and conflicting files with reasons, positive and negative check results, Count and gaps needing approval. Link the verification log.

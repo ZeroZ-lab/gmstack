@@ -8,8 +8,8 @@ Fill every template with the real information collected in step 1. Unknown conte
 # AGENTS.md
 
 ## Project
-<goal in one sentence> · Users: <users> · Tier: <M|S|C> · Tags: <tags or none>
-Managed by gmstack: progress and evidence live in CHECKLIST.md.
+<goal in one sentence> · Users: <users>
+See [CHECKLIST.md](CHECKLIST.md) for tier, tags, progress and evidence.
 
 ## Commands
 - Install: <command>
@@ -57,6 +57,12 @@ Goal · Scope / non-goals · Quick start · Commands · Architecture overview ·
 
 At tier M the README also carries the requirements (PRD-01): user stories with acceptance criteria, priority P0/P1/P2, edge cases.
 
+### Document ownership and tier upgrades
+
+AGENTS.md owns commands and agent permissions. Link to it from README. At S/C link from README to `docs/product/PRD.md`, `docs/architecture/overview.md` and the decision records in `docs/architecture/adr/` once present. Link Open risks from CHECKLIST.md to `docs/risks.md`.
+
+On upgrade, move existing requirements, decisions and risks with their dates, owners and plans intact. Check destinations for conflicts before moving anything. Verify content and links before replacing inline text with links. Keep existing evidence, update moved references and recheck affected rows. For custom layouts reuse equivalent documents and record their paths. If a required reader cannot follow them, report the mismatch before changing paths.
+
 ## PR / MR template
 
 ```markdown
@@ -91,6 +97,8 @@ At tier M the README also carries the requirements (PRD-01): user stories with a
 /.gmstack/trail/
 /.gmstack/tasks/
 ```
+
+Check effective rules with `git check-ignore -v --no-index` on sample paths under each local directory and on .env. Confirm .env.example, .gmstack/routing, playbooks and plans remain visible. Inspect tracked files separately. If a broad ignore hides shared files or local output is tracked, report the conflict and propose a minimal fix. Never untrack files automatically.
 
 ## Initial commit message
 
