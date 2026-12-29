@@ -63,6 +63,9 @@ try {
     /1  library\/client\/use\.go:2 <- library\/  Item:3/);
   assert.equal(cli("gm/scripts/source", 0, "library/item.go:2-2"), "library/item.go:2-2\nfunc Item() {}\n");
   const workspace = "verify/scripts/workspace", checker = "verify/scripts/check-report";
+  const preview = JSON.parse(cli(workspace, 0, "discover"));
+  assert.deepEqual(preview.added, []);
+  assert.deepEqual(preview.draft, JSON.parse(readFileSync(join(cwd, ".gmstack/workspace.json"))));
   const run = ["run", "--profile", "smoke-v1", "--jobs", "2"];
   const output = cli(workspace, 0, ...run);
   const report = join(temp, "report.json");

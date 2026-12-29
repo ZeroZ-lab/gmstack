@@ -2,6 +2,26 @@
 
 Use this opt-in coordinator for a Git worktree with reviewed, generated POSIX entries in the root and each package. Existing custom pipelines can keep their own orchestration. Review protected changes before adopting this contract.
 
+## Preview a workspace
+
+Set `workspace` to the absolute path of [workspace.mjs](../scripts/workspace.mjs). Run at the Git root or pass `--root`.
+
+~~~sh
+node "$workspace" discover
+~~~
+
+`discover` reads Git-visible `scripts/verify.sh` entries, package metadata and any existing workspace map. It writes nothing and never launches package commands. Its JSON is a proposal for review.
+
+| Field | What to review |
+|---|---|
+| `draft` | Only this object goes in `.gmstack/workspace.json` after review. It preserves existing package order and explicit dependencies. |
+| `added` | Newly discovered directories with a verification policy declaration. Inspect the commands and remove fixtures or examples before adoption. |
+| `dependencies` | Effective edges including local Node references. Inferred edges stay out of the draft. Check `unresolved` and add missing relationships. |
+| `unmapped` | Directories outside the draft with a Node, Python or Go manifest and no visible verification entry. Decide which need onboarding. |
+| `custom` and `unsupported` | Scripts without a policy declaration and directory names outside the supported path format. Keep custom pipelines intact. |
+
+Exit 1 identifies a missing package entry, a missing root entry or an ignored destination. Exit 2 identifies invalid input or an inspection error. A successful preview supplies no verification evidence. Check ignored directories, generated assets and dependencies that have no manifest separately. Run `discover` again when adding packages, then review the updated map with `plan`.
+
 ## Declare the packages
 
 Keep `.gmstack/workspace.json` visible to Git and share it with CI. The root is implicit. Declare every package, including packages without dependencies.
@@ -29,8 +49,6 @@ A lockfile or Go workspace can be intentionally ignored. At the root and every d
 The check covers the package directories themselves. Include other ignored files, nested configurations, environment variables and external tools in the verification profile. A local result cannot establish that another checkout uses identical settings.
 
 ## Choose a scope
-
-Set `workspace` to the absolute path of [workspace.mjs](../scripts/workspace.mjs). Run at the Git root or pass `--root`.
 
 ~~~sh
 node "$workspace" plan

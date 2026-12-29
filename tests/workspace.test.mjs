@@ -607,3 +607,139 @@ test("delivery rejects added, changed or removed local inputs, including changes
   assert.ok(updated.data.results.every(item => !item.problem));
   assert.match(updated.data.problem, /localInputs/);
 });
+
+test("discovery creates a reviewable draft without a config and never invokes package commands", t => {
+  const { git, file, entry, put, run, calls } = fixture(t);
+  rmSync(file(".gmstack/workspace.json"));
+  put(lib + "/package.json", JSON.stringify({ name: "@example/lib" }));
+  put(api + "/package.json", JSON.stringify({ name: "api", dependencies: { lib: "workspace:@example/lib@*" } }));
+  put(app + "/package.json", JSON.stringify({ dependencies: { api: "file:../../packages/api" } }));
+  put(other + "/go.mod", "module example.test/other");
+  entry("tools/示例 A");
+  put("fixtures/manifest/package.json", '{"name":"fixture"}');
+  put("manual/pyproject.toml", "[project]\n");
+  put("manual/scripts/verify.sh", 'echo "unexpected" >> "$CALLS"\n');
+  put("reports/archived/scripts/verify.sh", "old script");
+  put(".git/info/exclude", "/ignored/\n");
+  entry("ignored");
+  const before = git("status", "--porcelain=v1", "-uall");
+  assert.match(run("plan").stderr, /workspace\.mjs discover/);
+  const preview = run("discover");
+  assert.equal(preview.status, 0, preview.stderr + preview.stdout);
+  assert.equal(preview.data.mode, "discovery");
+  assert.equal(preview.data.configured, false);
+  assert.equal(preview.data.ok, undefined);
+  assert.deepEqual(preview.data.added, [other, app, api, lib, "tools/示例 A"]);
+  assert.deepEqual(preview.data.unmapped, ["fixtures/manifest"]);
+  assert.deepEqual(preview.data.custom, ["manual"]);
+  assert.deepEqual(preview.data.draft, { version: 1,
+    packages: preview.data.added.map(path => ({ path, dependsOn: [] })) });
+  assert.deepEqual(preview.data.dependencies[api], [lib]);
+  assert.deepEqual(preview.data.dependencies[app], [api]);
+  assert.equal(calls(), "");
+  assert.equal(git("status", "--porcelain=v1", "-uall"), before);
+  assert.equal(existsSync(file(".gmstack/workspace.json")), false);
+  assert.equal(existsSync(file(".gmstack/reports")), false);
+  put(".gmstack/workspace.json", JSON.stringify(preview.data.draft));
+  const plan = run("plan");
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.deepEqual(plan.data.dependencies, preview.data.dependencies);
+  assert.deepEqual(run("discover").data.added, []);
+});
+
+test("discovery keeps existing order, explicit edges and local inputs when adding a package", t => {
+  const { cwd, put, file, git, run, entry, calls } = fixture(t);
+  const existing = readFileSync(file(".gmstack/workspace.json"), "utf8");
+  entry("more/new");
+  put("more/new/package.json", '{"dependencies":{"x":"workspace:unknown@*"}}');
+  git("add", "more");
+  put(".git/info/exclude", "go.work\n");
+  put("go.work", "local setting");
+  const r = run("discover", "--root", cwd);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.data.configured, true);
+  assert.deepEqual(r.data.draft.packages, [...config.packages, { path: "more/new", dependsOn: [] }]);
+  assert.deepEqual(r.data.dependencies[app], [api]);
+  assert.equal(r.data.unresolved, true);
+  assert.deepEqual(r.data.localInputs.paths, ["go.work"]);
+  assert.equal(readFileSync(file(".gmstack/workspace.json"), "utf8"), existing);
+  assert.equal(calls(), "");
+  for (const args of [["--since", "HEAD"], ["--jobs", "1"], ["--profile", "ci"], ["--reuse"]]) {
+    assert.equal(run("discover", ...args).status, 2);
+  }
+});
+
+test("discovery distinguishes missing onboarding steps from invalid or unsafe inputs", t => {
+  const { cwd, file, entry, put, run, calls } = fixture(t);
+  rmSync(file(".gmstack/workspace.json"));
+  for (const { path } of config.packages) rmSync(file(path + "/scripts/verify.sh"));
+  put(other + "/go.mod", "module example.org/test");
+  const empty = run("discover");
+  assert.equal(empty.status, 1, empty.stderr);
+  assert.deepEqual(empty.data.unmapped, [other]);
+  assert.equal(empty.data.draft, null);
+  assert.match(empty.data.problem, /package/i);
+  entry(app);
+  rmSync(file("scripts/verify.sh"));
+  const missing = run("discover");
+  assert.equal(missing.status, 1, missing.stderr);
+  assert.match(missing.data.problem, /root.*verify\.sh/i);
+  entry(".");
+  symlinkSync(file("scripts/verify.sh"), file(lib + "/scripts/verify.sh"));
+  const linked = run("discover");
+  assert.equal(linked.status, 2);
+  assert.match(linked.stderr, /symlink/i);
+  assert.equal(linked.stdout, "");
+  rmSync(file(lib + "/scripts/verify.sh"));
+  entry(app + "/nested");
+  assert.match(run("discover").stderr, /Overlapping/);
+  rmSync(file(app + "/nested"), { recursive: true });
+  put(".gmstack/workspace.json", '{"version":1,"packages":[],"private":"must-not-echo"}');
+  const malformed = run("discover");
+  assert.equal(malformed.status, 2);
+  assert.equal(malformed.stdout, "");
+  assert.doesNotMatch(malformed.stderr, /must-not-echo/);
+  assert.equal(run("discover", "--root", join(cwd, app)).status, 2);
+  assert.equal(calls(), "");
+});
+
+test("discovery surfaces unsupported names and ignored or tracked workspace storage", t => {
+  const { entry, run, git, put, file, calls } = fixture(t);
+  entry(".private/sample");
+  const preview = run("discover");
+  assert.equal(preview.status, 0, preview.stderr);
+  assert.deepEqual(preview.data.unsupported, [".private/sample"]);
+  assert.deepEqual(preview.data.draft, config);
+  git("rm", "-q", ".gmstack/workspace.json");
+  put(".gitignore", "/.gmstack/\n");
+  const ignored = run("discover");
+  assert.equal(ignored.status, 1, ignored.stderr);
+  assert.match(ignored.data.problem, /ignored.*workspace\.json/i);
+  assert.equal(existsSync(file(".gmstack/workspace.json")), false);
+  put(".gitignore", "");
+  put(".gmstack/reports/workspace-latest.json", "{}");
+  git("add", ".gmstack/reports/workspace-latest.json");
+  const tracked = run("discover");
+  assert.equal(tracked.status, 2);
+  assert.match(tracked.stderr, /untracked/);
+  assert.equal(calls(), "");
+});
+
+test("discovery validates generated policies, graph boundaries and cycles before returning a draft", t => {
+  const { run, put, entry, file, calls } = fixture(t);
+  entry("new");
+  put("new/package.json", '{"name":"unit","dependencies":{"client":"workspace:app@*"}}');
+  put(app + "/package.json", '{"name":"app","dependencies":{"unit":"workspace:*"}}');
+  assert.match(run("discover").stderr, /Workspace cycle/);
+  put("new/package.json", '{"name":"unit"}');
+  const path = "new/scripts/verify.sh";
+  put(path, readFileSync(file(path), "utf8").replace("gmstack-verify/v1", "gmstack-verify/v99"));
+  const invalid = run("discover");
+  assert.equal(invalid.status, 2);
+  assert.match(invalid.stderr, /Invalid verification policy/);
+  assert.equal(invalid.stdout, "");
+  entry("new");
+  put("new/.git", "gitdir: outside\n");
+  assert.match(run("discover").stderr, /same worktree/);
+  assert.equal(calls(), "");
+});

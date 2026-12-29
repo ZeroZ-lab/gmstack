@@ -33,14 +33,18 @@ function localImport(path, name, spec, names, packages) {
   return names.get(name);
 }
 
+function checkDirectory(root, repo, path) {
+  if (!repo.directory(path)) throw Error("Missing workspace package: " + path);
+  if (repositoryRoot(join(root, path)) !== root) throw Error("Not in the same worktree: " + path);
+}
+
 // Preserve explicit edges for every stack. Supplement them with local package
 // names, including test and peer consumers that may be absent from a production graph.
 function addLocalImports(root, repo, packages) {
   const names = new Map(), manifests = new Map();
   let unresolved = false;
   for (const path of packages.keys()) {
-    if (!repo.directory(path)) throw Error("Missing workspace package: " + path);
-    if (repositoryRoot(join(root, path)) !== root) throw Error("Not in the same worktree: " + path);
+    checkDirectory(root, repo, path);
     const file = path + "/package.json";
     if (!repo.file(file)) continue;
     const manifest = JSON.parse(repo.read(file));
@@ -77,21 +81,27 @@ function owner(packages, file) {
   }
 }
 
-function graph(config, root, repo) {
+function packagePath(path) {
+  return typeof path === "string" && path.split("/").every(part =>
+    /^[\p{L}\p{N}_@][\p{L}\p{N}\p{M}_.@+ -]*$/u.test(part) && part === part.trimEnd());
+}
+
+function declarations(config) {
   if (config?.version !== 1 || !Array.isArray(config.packages) || !config.packages.length ||
       Object.keys(config).some(k => !["version", "packages"].includes(k))) throw Error("Expected version 1 workspace packages");
   const packages = new Map();
   for (const item of config.packages) {
     const path = item?.path;
-    if (typeof path !== "string" || !path.split("/").every(part =>
-      /^[\p{L}\p{N}_@][\p{L}\p{N}\p{M}_.@+ -]*$/u.test(part) && part === part.trimEnd())) {
-      throw Error("Expected a relative workspace package path");
-    }
+    if (!packagePath(path)) throw Error("Expected a relative workspace package path");
     if (Object.keys(item).some(k => !["path", "dependsOn"].includes(k)) || !Array.isArray(item.dependsOn) ||
         item.dependsOn.some(name => typeof name !== "string")) throw Error("Declare dependsOn for " + path);
     if (packages.has(path)) throw Error("Duplicate workspace package: " + path);
     packages.set(path, item.dependsOn);
   }
+  return packages;
+}
+
+function graph(packages, root, repo) {
   for (const path of packages.keys()) {
     const parent = owner(packages, path);
     if (parent) throw Error("Overlapping packages: " + parent + " and " + path);
@@ -197,16 +207,18 @@ function sharedScan(dir, source, { template, contract }) {
   return scanContract(source) === contract;
 }
 
-function verificationInputs(root, packages) {
+function visibleFiles(root) {
   // Keep Git argument count independent of package count. Check exact paths
   // below, including tracked files that also match an ignore rule.
   const names = ["scripts/verify.sh", "CHECKLIST.md", ...metadata, ...scanSettings, "requirements*.txt"];
-  const visible = new Set(decode(git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
+  return new Set(decode(git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
     configFile, ...names.map(name => ":(glob)**/" + name))).split("\0"));
+}
+
+function verificationInputs(root, packages, visible) {
   function requireVisible(name) {
     if (!visible.has(name)) throw Error("Missing or ignored workspace input: " + name);
   }
-  requireVisible(configFile);
   const paths = [];
   for (const path of [...packages.keys(), "."]) {
     const prefix = path === "." ? "" : path + "/";
@@ -246,14 +258,85 @@ function entry(root, path, features) {
   return { path, policy, tier, central, script: digest(source), builtin };
 }
 
-export function workspacePlan(directory, since, jobs = 1) {
-  if (!Number.isSafeInteger(jobs) || jobs < 1) throw Error("Expected a positive --jobs count");
+function inspectWorkspace(directory) {
   const root = realpathSync(directory);
   const repo = inspectPackage(root);
   if (decode(git(root, "rev-parse", "--show-toplevel")) !== root + "\n") throw Error("Run at the Git root");
+  if (git(root, "ls-files", "-z", "--", ".gmstack/reports/workspace-latest.json").length) {
+    throw Error("Workspace evidence must be untracked");
+  }
+  const visible = visibleFiles(root);
+  const configured = repo.has(configFile);
+  if (configured && !visible.has(configFile)) throw Error("Missing or ignored workspace input: " + configFile);
+  return { root, repo, visible, configured };
+}
+
+function wouldIgnoreConfig(root) {
+  try {
+    git(root, "check-ignore", "-q", "--", configFile);
+    return true;
+  } catch (error) {
+    if (error.status === 1) return false;
+    throw error;
+  }
+}
+
+// Preview only. A manifest by itself could be a fixture, example or generated
+// copy. Add only packages with their own verification policy declaration.
+export function discoverWorkspace(directory) {
+  const { root, repo, visible, configured } = inspectWorkspace(directory);
+  const declared = configured ? declarations(JSON.parse(repo.read(configFile))) : new Map();
+  const manifests = new Set(["package.json", "pyproject.toml", "setup.py", "setup.cfg", "Pipfile", "go.mod"]);
+  const candidates = new Set(), hints = new Set();
+  for (const file of visible) {
+    // A cached path can have been deleted from the current checkout.
+    if (!file.includes("/") || isLocalOutput(file)) continue;
+    if (file.endsWith("/scripts/verify.sh") && repo.has(file)) candidates.add(posix.dirname(posix.dirname(file)));
+    if (manifests.has(posix.basename(file)) && repo.has(file)) hints.add(posix.dirname(file));
+  }
+  const added = [], custom = [], unsupported = [];
+  for (const path of [...candidates].sort()) {
+    if (declared.has(path)) continue;
+    if (!packagePath(path)) {
+      unsupported.push(path);
+      continue;
+    }
+    checkDirectory(root, repo, path);
+    if (!scriptPolicy(repo.read(path + "/scripts/verify.sh"))) {
+      custom.push(path);
+      continue;
+    }
+    added.push(path);
+    declared.set(path, []);
+  }
+  const unmapped = [...hints].filter(path => !candidates.has(path) && !declared.has(path) && !owner(declared, path)).sort();
+  // Keep the hand-written order and edges. Node-derived edges are displayed
+  // separately so a stale inferred dependency is never copied into the draft.
+  const draft = declared.size ? {
+    version: 1, packages: [...declared].map(([path, dependsOn]) => ({ path, dependsOn })),
+  } : null;
+  const result = { mode: "discovery", configured, draft, added, custom, unsupported, unmapped };
+  if (!draft) return { ...result, ok: false, problem: "No package with a verification entry" };
+  const { packages, unresolved } = graph(declared, root, repo);
+  if (!visible.has("scripts/verify.sh") || !repo.file("scripts/verify.sh")) {
+    return { ...result, ok: false, problem: "Missing or ignored root scripts/verify.sh" };
+  }
+  if (!configured && wouldIgnoreConfig(root)) {
+    return { ...result, ok: false, problem: "Ignored workspace configuration path: " + configFile };
+  }
+  const localInputs = verificationInputs(root, packages, visible);
+  const features = capabilities();
+  for (const path of [...packages.keys(), "."]) entry(root, path, features);
+  return { ...result, dependencies: Object.fromEntries(packages), unresolved, ...(localInputs && { localInputs }) };
+}
+
+export function workspacePlan(directory, since, jobs = 1) {
+  if (!Number.isSafeInteger(jobs) || jobs < 1) throw Error("Expected a positive --jobs count");
+  const { root, repo, visible, configured } = inspectWorkspace(directory);
+  if (!configured) throw Error("Missing " + configFile + ". Preview a draft with workspace.mjs discover.");
   const raw = repo.read(configFile);
-  const { packages, unresolved } = graph(JSON.parse(raw), root, repo);
-  const localInputs = verificationInputs(root, packages);
+  const { packages, unresolved } = graph(declarations(JSON.parse(raw)), root, repo);
+  const localInputs = verificationInputs(root, packages, visible);
   const mode = since === undefined ? "full" : "incremental";
   const base = since === undefined ? null :
     decode(git(root, "rev-parse", "--verify", "--end-of-options", since + "^{commit}")).trim();
@@ -263,9 +346,6 @@ export function workspacePlan(directory, since, jobs = 1) {
   const features = capabilities();
   const entries = selected.map(path => entry(root, path, features));
   const shared = entries.at(-1).builtin;
-  if (git(root, "ls-files", "-z", "--", ".gmstack/reports/workspace-latest.json").length) {
-    throw Error("Workspace evidence must be untracked");
-  }
   for (const item of entries) item.deferred = item.central && shared && item.builtin;
   // Preserve the serial v1 identity. A change in concurrency invalidates reuse.
   return { mode, base, selected, reason, ...(jobs > 1 && { jobs }),

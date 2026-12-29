@@ -83,7 +83,7 @@ Run the [read-only doctor](skills/init/references/doctor.md) from the plugin che
 node skills/init/scripts/doctor.mjs --root /path/to/package --json
 ~~~
 
-For a monorepo with generated entries, [declare package dependencies](skills/verify/references/workspaces.md) and preview the affected checks with `workspace.mjs plan --since origin/main`. Use a full run for delivery. When independent checks can safely overlap, `workspace.mjs run --jobs 4` runs up to four packages together and the root last. The default is serial.
+For a monorepo with generated entries, run `workspace.mjs discover` to [preview the package map](skills/verify/references/workspaces.md). Review the draft and declare missing dependencies. Use `workspace.mjs plan --since origin/main` to see the affected checks. Use a full run for delivery. When independent checks can safely overlap, `workspace.mjs run --jobs 4` runs up to four packages together and the root last. The default is serial.
 
 [Compare detailed logs](skills/verify/references/verify-contract.md#compare-two-runs) to separate new failures from baseline failures. [Recheck PASS citations](skills/checklist/references/recheck.md) when resuming a review.
 

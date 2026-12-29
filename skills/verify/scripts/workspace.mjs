@@ -9,9 +9,9 @@ import { command, latest, latestRecord, logName, recheck, reports, review, snaps
 import { inspectPackage } from "../../init/scripts/files.mjs";
 import { readReport, workspaceReportLimit } from "./log-reader.mjs";
 import { pendingPackageProblem, reportProblem } from "./report.mjs";
-import { digest, workspacePlan } from "./workspace-plan.mjs";
+import { digest, discoverWorkspace, workspacePlan } from "./workspace-plan.mjs";
 
-const usage = "workspace.mjs plan|run|check [--root dir] [--since commit] [--jobs N] [--profile id] [--reuse]";
+const usage = "workspace.mjs discover [--root dir] | plan|run|check [--root dir] [--since commit] [--jobs N] [--profile id] [--reuse]";
 function store(file, data) {
   const json = JSON.stringify(data, null, 2) + "\n";
   // Do not claim success for a record that check and --reuse cannot read.
@@ -127,12 +127,20 @@ async function execute(root, current, options) {
 
 function main() {
   const [action, ...args] = process.argv.slice(2);
-  if (action === "--help") return { usage };
+  if (action === "--help") return {
+    usage,
+    discover: "Preview a workspace draft from Git-visible verification entries. Review unmapped and custom paths.",
+    plan: "Show affected checks without running them. Use --since for incremental planning.",
+    run: "Run reviewed entries and the root scan. Reuse requires an explicit verification profile.",
+    check: "Validate the latest matching attempt and its logs without launching project commands.",
+  };
   const { values } = parseArgs({ args, options: {
     root: { type: "string" }, since: { type: "string" }, jobs: { type: "string" },
     profile: { type: "string" }, reuse: { type: "boolean" },
   } });
-  if (!["plan", "run", "check"].includes(action) || values.root === "" || values.since === "" ||
+  if (!["discover", "plan", "run", "check"].includes(action) ||
+      (action === "discover" && Object.keys(values).some(key => key !== "root")) ||
+      values.root === "" || values.since === "" ||
       (values.profile !== undefined && !values.profile.trim()) || (values.reuse && (action !== "run" || !values.profile))) {
     throw Error(usage);
   }
@@ -142,6 +150,7 @@ function main() {
   }
   if (process.env.GMSTACK_WORKSPACE_RUNNING) throw Error("Recursive workspace invocation");
   const root = realpathSync(values.root ?? ".");
+  if (action === "discover") return discoverWorkspace(root);
   if (action === "plan") return workspacePlan(root, values.since, values.jobs);
   const current = snapshot(root, values);
   if (action === "check" || values.reuse) {

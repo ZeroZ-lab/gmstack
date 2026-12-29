@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.0
+
+- Preview a workspace with `workspace.mjs discover`. Review Git-visible verification entries, unconfigured packages and custom scripts without writing files or executing package commands.
+- Preserve the existing package order and manual dependencies in the draft. Show inferred Node edges separately, validate policy and graph constraints and report ignored destinations before adoption.
+
 ## 1.9.1
 
 - Include ignored dependency metadata and Gitleaks settings at workspace and package roots in verification identity. Store only relative paths and an aggregate digest. Changes invalidate checks, reuse and delivery evidence, including changes made during a run.
