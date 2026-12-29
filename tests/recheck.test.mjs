@@ -2,7 +2,7 @@ import test from "node:test";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync, chmodSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -127,3 +127,15 @@ test("source citations respect byte boundaries, reversed ranges and the last unt
     [], [], ["missing_line"], [], ["missing_line"], ["missing_line"],
   ]);
 });
+
+test("recheck detects executable changes with core.filemode disabled",
+  { skip: process.platform === "win32" }, t => {
+    const { cwd, git, run } = fixture(t);
+    git("config", "core.filemode", "false");
+    assert.equal(run([]).status, 0);
+    chmodSync(join(cwd, "README.md"), 0o755);
+    const changed = run([]);
+    assert.equal(changed.status, 1);
+    assert.ok(changed.data.rows.every(row => row.reasons.includes("inputs_changed")));
+    assert.equal(git("config", "core.filemode"), "false");
+  });

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { gitReadOptions } from "./git-read.mjs";
 import { isLocalOutput } from "./local-output.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -39,7 +40,7 @@ export function candidateId(root = process.cwd(), { profile } = {}) {
   }
   const cwd = realpathSync(root);
   const options = { cwd, maxBuffer: 128 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] };
-  const git = (...args) => execFileSync("git", args, options);
+  const git = (...args) => execFileSync("git", [...gitReadOptions, ...args], options);
   if (git("rev-parse", "--show-prefix").toString() !== "\n") {
     throw new Error("run from the Git worktree root");
   }

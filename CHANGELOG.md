@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.2
+
+- Stop checkpoint decisions when assume-unchanged or skip-worktree flags can hide edits. Keep the active revision and Git settings intact so the owner can review the worktree.
+- Count POSIX executable changes in task scope, incremental workspace selection and checklist evidence, even when local Git ignores file modes. Disable the Git file monitor and optional index refresh for these reads and candidate checks.
+
 ## 1.8.1
 
 - Keep source selection within a small heap even with a million symbol matches. Merge matching lines as they are found, validate range-only requests up to the last requested line and skip unnecessary content hashes.

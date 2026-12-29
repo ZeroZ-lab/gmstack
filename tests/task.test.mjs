@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, renameSync, symlinkSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, renameSync, symlinkSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, chmodSync } from "node:fs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -368,3 +368,55 @@ test("a renamed revision cannot conceal a gap in a checkpoint journal", t => {
   renameSync(join(dir, "0000000001.json"), join(dir, "0000000003.json"));
   assert.match(cli(["check"], undefined, 2).message, /invalid checkpoint history/);
 });
+
+test("hidden tracked paths cannot start, advance or close an unverified task", t => {
+  const { cli, git, write } = fixture(t);
+  const one = { ...plan, steps: plan.steps.slice(0, 1) };
+  git("update-index", "--assume-unchanged", "user");
+  assert.match(cli(["start", "calc"], one, 2).message, /assume-unchanged/);
+  assert.equal(cli(["check"]).status, "inactive");
+  git("update-index", "--no-assume-unchanged", "user");
+  cli(["start", "calc"], one);
+  cli(["run", "calc", "0", "json", "--", process.execPath, "-e", ""]);
+  for (const flag of ["assume-unchanged", "skip-worktree"]) {
+    git("update-index", "--" + flag, "user");
+    write("user", "outside edit");
+    assert.match(cli(["check"], undefined, 2).message, /skip-worktree/);
+    cli(["close", "calc", "1"], undefined, 2);
+    assert.match(git("ls-files", "-v", "user"), /^[a-zS] /);
+    git("update-index", "--no-" + flag, "user");
+    const changed = cli(["check"], undefined, 1);
+    assert.equal(changed.revision, 1);
+    assert.deepEqual(changed.outside, ["user"]);
+    assert.deepEqual(changed.pending, ["json"]);
+    write("user", "original");
+  }
+  assert.equal(cli(["close", "calc", "1"]).status, "closed");
+});
+
+test("task scope and reconciliation see executable changes even with core.filemode off",
+  { skip: process.platform === "win32" }, t => {
+    const { cwd, git, cli } = fixture(t);
+    git("config", "core.filemode", "false");
+    cli(["start", "calc"], plan);
+    chmodSync(join(cwd, "user"), 0o755);
+    const state = cli(["check"], undefined, 1);
+    assert.deepEqual(state.outside, ["user"]);
+    cli(["reconcile", "calc", "0"], { paths: state.outside, fingerprint: state.fingerprint, reason: "Reviewed" }, 1);
+    assert.equal(git("config", "core.filemode"), "false");
+  });
+
+test("checkpoint and candidate reads do not invoke the configured Git file monitor",
+  { skip: process.platform === "win32" }, t => {
+    const { cwd, git, cli } = fixture(t);
+    const monitor = join(cwd, ".git", "monitor");
+    writeFileSync(monitor, '#!/bin/sh\n: > "$0.log"\nexit 1\n', { mode: 0o700 });
+    git("config", "core.fsmonitor", monitor);
+    cli(["start", "calc"], plan);
+    cli(["check"]);
+    execFileSync(process.execPath, [script, "context"], { cwd });
+    const candidate = fileURLToPath(new URL("../skills/gm/scripts/candidate.mjs", import.meta.url));
+    execFileSync(process.execPath, [candidate], { cwd });
+    assert.equal(existsSync(monitor + ".log"), false);
+    assert.equal(git("config", "core.fsmonitor"), monitor);
+  });

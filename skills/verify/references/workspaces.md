@@ -32,7 +32,7 @@ node "$workspace" plan --since origin/main
 node "$workspace" run --since origin/main
 ~~~
 
-Planning reads configuration and Git state without running project checks. A run executes the selected scripts and needs a trusted checkout and toolchain. The supplied revision is the comparison point. Use a merge base when that matches the intended scope. Changes include committed, staged, unstaged and non-ignored new paths. A change to `packages/lib` selects the library, API and store in dependency order, followed by the root. Shared or unmapped changes, recognized dependency metadata and no visible changes select all packages. Hidden index paths stop incremental planning. Every `--since` result stays incremental, even when every package ran.
+Planning reads configuration and Git state without running project checks. A run executes the selected scripts and needs a trusted checkout and toolchain. The supplied revision is the comparison point. Use a merge base when that matches the intended scope. Changes include committed, staged, unstaged and non-ignored new paths. A change to `packages/lib` selects the library, API and store in dependency order, followed by the root. Shared or unmapped changes, recognized dependency metadata and no visible changes select all packages. Hidden index paths stop incremental planning. On POSIX, executable changes count even when the local Git configuration ignores file modes. Every `--since` result stays incremental, even when every package ran.
 
 ## Run independent packages together
 

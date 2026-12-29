@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Read-only citation triage. Never execute cited commands or fetch remote links.
+import { gitReadOptions, hiddenIndexEntry } from "../../gm/scripts/git-read.mjs";
 import { execFileSync } from "node:child_process";
 import { closeSync, lstatSync, openSync, readFileSync, readSync, realpathSync } from "node:fs";
 import { join } from "node:path";
@@ -26,7 +27,7 @@ function fileAt(root, relative) {
 }
 
 function revisions(root, days) {
-  const git = (...args) => execFileSync("git", ["--no-optional-locks", "-c", "core.fsmonitor=false", ...args],
+  const git = (...args) => execFileSync("git", [...gitReadOptions, ...args],
     { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
   const cache = new Map();
   const cutoff = days === undefined ? null : Date.now() - Number(days) * 86400000;
@@ -41,7 +42,7 @@ function revisions(root, days) {
       inputs(git("ls-files", "--others", "--exclude-standard", "-z").split("\0").filter(p => !isLocalOutput(p)).join("\0"));
     uncertain = false;
     for (const line of git("ls-files", "-v", "-z").split("\0")) {
-      if (/^[a-zS] /.test(line)) uncertain = true;
+      if (hiddenIndexEntry(line)) uncertain = true;
       if (line) tracked.add(line.slice(2));
     }
   } catch { uncertain = true; }

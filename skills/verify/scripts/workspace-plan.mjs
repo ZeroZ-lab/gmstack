@@ -1,3 +1,4 @@
+import { gitReadOptions, hiddenIndexEntry } from "../../gm/scripts/git-read.mjs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
@@ -10,7 +11,7 @@ import { policyProblem, scriptPolicy } from "./report.mjs";
 
 export const digest = value => createHash("sha256").update(value).digest("hex");
 export const configFile = ".gmstack/workspace.json";
-const git = (cwd, ...args) => execFileSync("git", ["--no-optional-locks", "-c", "core.fsmonitor=false", ...args],
+const git = (cwd, ...args) => execFileSync("git", [...gitReadOptions, ...args],
   { cwd, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 128 * 1024 * 1024 });
 const decode = data => new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(data);
 
@@ -129,7 +130,7 @@ function changes(root, base) {
   const names = (...args) => decode(git(root, ...args)).split("\0").slice(0, -1);
   const diff = ["diff", "--name-only", "-z", "--no-ext-diff", "--no-textconv", "--no-renames", "--ignore-submodules=none"];
   const flags = names("ls-files", "-v", "-z");
-  if (flags.some(line => /^[a-zS] /.test(line))) throw Error("Index flags hide paths. Run full verification.");
+  if (flags.some(hiddenIndexEntry)) throw Error("Index flags hide paths. Run full verification.");
   return new Set([
     ...names(...diff, base, "HEAD", "--"),
     ...names(...diff, "--cached", "HEAD", "--"),

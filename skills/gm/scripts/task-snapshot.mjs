@@ -1,3 +1,4 @@
+import { gitReadOptions, hiddenIndexEntry } from "./git-read.mjs";
 import { isLocalOutput } from "./local-output.mjs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -27,7 +28,7 @@ function content(root, path) {
 
 // Inspect Git deltas, not the contents of every tracked file on every checkpoint.
 export function snapshot(root, start) {
-  const git = (...args) => execFileSync("git", args, {
+  const git = (...args) => execFileSync("git", [...gitReadOptions, ...args], {
     cwd: root, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 128 * 1024 * 1024,
   });
   const paths = (...args) => new TextDecoder("utf-8", { fatal: true, ignoreBOM: true })
@@ -35,6 +36,9 @@ export function snapshot(root, start) {
   const branch = git("branch", "--show-current").toString().trimEnd();
   const head = git("rev-parse", "--verify", "HEAD").toString().trim();
   const base = start?.base ?? head;
+  if (paths("ls-files", "-v", "-z").some(hiddenIndexEntry)) {
+    throw Error("Cannot verify the task with assume-unchanged or skip-worktree paths. Inspect git ls-files -v.");
+  }
   const files = new Map();
   const diff = ["diff", "--no-renames", "--no-ext-diff", "--no-textconv", "--ignore-submodules=none", "-z"];
   for (const [kind, args] of [["commit", [base, head]], ["index", ["--cached", base]]]) {
@@ -65,7 +69,7 @@ export function snapshot(root, start) {
 export function pinExternal(root, previous, paths, fingerprint) {
   const now = snapshot(root);
   if (now.base !== previous.initial.base || now.fingerprint !== fingerprint) return;
-  const index = execFileSync("git", ["--literal-pathspecs", "ls-files", "--stage", "-z", "--", ...paths],
+  const index = execFileSync("git", [...gitReadOptions, "--literal-pathspecs", "ls-files", "--stage", "-z", "--", ...paths],
     { cwd: root, encoding: "utf8" });
   const modes = new Map();
   for (const record of index.split("\0")) {

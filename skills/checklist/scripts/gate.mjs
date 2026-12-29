@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { gitReadOptions, hiddenIndexEntry } from "../../gm/scripts/git-read.mjs";
 import { isLocalOutput } from "../../gm/scripts/local-output.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { lstatSync, readFileSync, statSync } from "node:fs";
@@ -105,11 +106,10 @@ function readHead(gitOptions) {
 }
 
 function cleanReleaseCheckout(gitOptions) {
-  const git = (...args) => execFileSync("git", args, gitOptions).toString("utf8");
+  const git = (...args) => execFileSync("git", [...gitReadOptions, ...args], gitOptions).toString("utf8");
   const indexFlags = git("ls-files", "-v", "-z").split("\0");
-  if (indexFlags.some((entry) => /^[a-zS] /.test(entry))) return false;
-  const fileMode = process.platform === "win32" ? [] : ["-c", "core.filemode=true"];
-  if (git("--no-optional-locks", "-c", "core.fsmonitor=false", ...fileMode, "status", "--porcelain=v1", "-z",
+  if (indexFlags.some(hiddenIndexEntry)) return false;
+  if (git("status", "--porcelain=v1", "-z",
     "--untracked-files=no", "--ignore-submodules=none")) return false;
   return git("ls-files", "--others", "--exclude-standard", "-z").split("\0")
     .every((path) => !path || isLocalOutput(path));
@@ -153,7 +153,7 @@ function evaluate(root, evidencePath, profile, reviewContext) {
       block("CANDIDATE", "A portable release requires a clean checkout of the release commit");
     }
   }
-  const listed = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", "CHECKLIST.md"], gitOptions);
+  const listed = execFileSync("git", [...gitReadOptions, "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", "CHECKLIST.md"], gitOptions);
   if (!listed.length) block("CHECKLIST", "An ignored, untracked CHECKLIST.md is outside the candidate");
 
   checkVerification(evidence.verify, result.candidate, dirname(evidencePath), block, { profile, root, tier });

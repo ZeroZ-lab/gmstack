@@ -1,3 +1,4 @@
+import { gitReadOptions } from "./git-read.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { closeSync, mkdirSync, readFileSync, linkSync, lstatSync, openSync, readSync, unlinkSync, writeFileSync } from "node:fs";
@@ -13,7 +14,7 @@ export function taskDirectory(root, ...parts) {
       throw new Error(".gmstack/tasks is reserved for journals. Preserve the existing file. Write manual notes under .gmstack/reports/.");
     if (stat && !stat.isDirectory()) throw new Error("invalid task directory: " + dir);
   }
-  if (execFileSync("git", ["ls-files", "--", ".gmstack/tasks"], { cwd: root }).length)
+  if (execFileSync("git", [...gitReadOptions, "ls-files", "--", ".gmstack/tasks"], { cwd: root }).length)
     throw new Error("task storage must be untracked");
   return dir;
 }

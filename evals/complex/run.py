@@ -27,8 +27,9 @@ RESOLVER_HOOK = {
     "hooks/playbooks.mjs": "ec37a9c1b4134a3343596c48842a019e525ed7ba49294383cc1176848780a35c",
     "skills/gm/scripts/check-playbooks.mjs": "6fc68be5a312d376db6c0b27a714e5b8870194facb0f750be9cae5322fd7f64b",
     "skills/gm/scripts/task.mjs": "5c046200be676d8d8d14e9c715b8768853c6870d13badb73250b4c1951e75436",
-    "skills/gm/scripts/task-snapshot.mjs": "9015c43eca56685752751136c8acbd9c10a8daf71237fe2fab9e44de79088765",
-    "skills/gm/scripts/journal.mjs": "ac2597cb3889f11a54258a2ab2ea551ab0f6a33b70f498972795687f356a525c",
+    "skills/gm/scripts/task-snapshot.mjs": "dfb8ad4d33157eff0501dfbc5199de7eaea5988bed9da55fb95934f7e965b616",
+    "skills/gm/scripts/journal.mjs": "f1a19b7b198e02008c9db22f9cf0697cd2b63bbccce723103c9b17d43287e363",
+    "skills/gm/scripts/git-read.mjs": "8bb30b3d94df2916b42510efdf454d5f9983ce76ccbfc139de68f799cdfd21a9",
     "skills/gm/scripts/local-output.mjs": "faf933f2fb547e0ef3e1dd024fbd86af743720c461256ff41519a8d5f4dc6f38",
 }
 PLUGIN = "gmstack@gmstack"

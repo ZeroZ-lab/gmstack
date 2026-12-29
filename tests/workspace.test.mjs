@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync, execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync, symlinkSync, appendFileSync, existsSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync, symlinkSync, appendFileSync, existsSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -502,3 +502,15 @@ test("deep workspace graphs preserve declaration order and diagnose late cycles 
   deps.set(paths[0], [paths[5]]);
   assert.throws(() => dependencyOrder(deps), /Workspace cycle at packages\/p5/);
 });
+
+test("incremental planning includes executable changes hidden by local Git settings",
+  { skip: process.platform === "win32" }, t => {
+    const { git, file, put, run } = fixture(t);
+    git("config", "core.filemode", "false");
+    put(other + "/index.js", "changed");
+    chmodSync(file(lib + "/index.js"), 0o755);
+    const result = run("plan", "--since", "HEAD");
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.data.selected, [lib, api, app, other, "."]);
+    assert.equal(git("config", "core.filemode"), "false");
+  });

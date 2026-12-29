@@ -67,4 +67,6 @@ SessionStart hints may be stale or truncated. Use the CLI at stage boundaries wi
 
 Each update adds a revision in worktree-local, ignored `.gmstack/tasks/`. Back up before cleaning. Finish active legacy tasks in `git rev-parse --git-path gmstack/tasks`. Keep secrets out of goals, arguments and output. Never save raw source or chats. Exit 1 means blocked or failed, 2 invalid input or tool error. Pending alone leaves `check` at 0.
 
+Checkpoints need a visible worktree. The CLI stops if `git ls-files -v` reports assume-unchanged or skip-worktree paths, including sparse checkouts. Inspect the flags with the owner or use a full checkout. Keep existing edits and settings intact. On POSIX, a change to a tracked file’s executable bit counts even when local Git settings hide it.
+
 Scope uses literal repo-relative files or directory prefixes. Track commits since start, staged, unstaged and non-ignored new files except untracked `.gmstack/tasks/`, `.gmstack/trail/`, `.gmstack/reports/`, `reports/` and `.gm/trail/`. Check ignored inputs, external dependencies and generated outputs separately. Local records cannot replace trusted verification.
