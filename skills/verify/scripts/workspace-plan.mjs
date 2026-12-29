@@ -1,11 +1,12 @@
 import { gitReadOptions, hiddenIndexEntry } from "../../gm/scripts/git-read.mjs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { lstatSync, readFileSync, realpathSync } from "node:fs";
+import { lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { join, posix } from "node:path";
 import { inspectPackage, repositoryRoot } from "../../init/scripts/files.mjs";
 import { guard } from "../../init/scripts/verify-template.mjs";
 import { checklistTier } from "../../checklist/scripts/checklist.mjs";
+import { scanLog } from "../../gm/scripts/journal.mjs";
 import { isLocalOutput } from "../../gm/scripts/local-output.mjs";
 import { policyProblem, scriptPolicy } from "./report.mjs";
 
@@ -139,17 +140,29 @@ function changes(root, base) {
   ]);
 }
 
-function select(packages, files, unresolved) {
+const metadata = new Set([
+  "package.json", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "pnpm-workspace.yaml",
+  "yarn.lock", "bun.lock", "bun.lockb", "go.mod", "go.sum", "go.work", "go.work.sum",
+  "pyproject.toml", "setup.cfg", "setup.py", "Pipfile", "Pipfile.lock", "poetry.lock", "pdm.lock", "uv.lock",
+]);
+const scanSettings = new Set([".gitleaks.toml", ".gitleaksignore"]);
+const dependencyInput = name => metadata.has(name) || /^requirements[^/]*\.txt$/.test(name);
+
+function select(packages, files, unresolved, localInputs) {
   if (unresolved) return { selected: [...packages.keys()], reason: "unresolved local dependency" };
+  if (localInputs) return { selected: [...packages.keys()], reason: "ignored verification inputs" };
   const selected = new Set();
+  let shared = false;
   for (const file of files) {
-    if (/(^|\/)(package\.json|go\.(?:mod|sum|work|work\.sum)|pyproject\.toml|setup\.(?:cfg|py)|requirements[^/]*\.txt|[^/]+\.lock|Pipfile|bun\.lockb|pnpm-(?:lock|workspace)\.yaml|(?:package-lock|npm-shrinkwrap)\.json)$/.test(file)) {
+    const name = posix.basename(file);
+    if (dependencyInput(name) || /^[^/]+\.lock$/.test(name)) {
       return { selected: [...packages.keys()], reason: "dependency metadata changed" };
     }
     const path = owner(packages, file);
-    if (!path) return { selected: [...packages.keys()], reason: "shared or unmapped change" };
-    selected.add(path);
+    if (path) selected.add(path);
+    else shared = true;
   }
+  if (shared) return { selected: [...packages.keys()], reason: "shared or unmapped change" };
   if (!selected.size) return { selected: [...packages.keys()], reason: "no visible changes" };
   // Topological order guarantees every affected dependency precedes its consumers.
   for (const [path, dependencies] of packages) {
@@ -184,23 +197,38 @@ function sharedScan(dir, source, { template, contract }) {
   return scanContract(source) === contract;
 }
 
-function visibleInputs(root, repo, packages) {
-  const required = [configFile];
+function verificationInputs(root, packages) {
+  // Keep Git argument count independent of package count. Check exact paths
+  // below, including tracked files that also match an ignore rule.
+  const names = ["scripts/verify.sh", "CHECKLIST.md", ...metadata, ...scanSettings, "requirements*.txt"];
+  const visible = new Set(decode(git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
+    configFile, ...names.map(name => ":(glob)**/" + name))).split("\0"));
+  function requireVisible(name) {
+    if (!visible.has(name)) throw Error("Missing or ignored workspace input: " + name);
+  }
+  requireVisible(configFile);
+  const paths = [];
   for (const path of [...packages.keys(), "."]) {
     const prefix = path === "." ? "" : path + "/";
     if (isLocalOutput(prefix)) throw Error("Workspace package under local output: " + path);
-    required.push(prefix + "scripts/verify.sh");
-    for (const name of ["CHECKLIST.md", "package.json"]) {
-      if (repo.has(prefix + name)) required.push(prefix + name);
+    requireVisible(prefix + "scripts/verify.sh");
+    for (const entry of readdirSync(join(root, path), { withFileTypes: true })) {
+      const name = entry.name, file = prefix + name;
+      if (name !== "CHECKLIST.md" && !dependencyInput(name) && !scanSettings.has(name)) continue;
+      if (!entry.isFile()) throw Error("Expected a regular workspace input: " + file);
+      if (name === "CHECKLIST.md" || name === "package.json") requireVisible(file);
+      else if (!visible.has(file)) paths.push(file);
     }
   }
-  // A pathspec per package can exceed the OS argument limit. Filter with
-  // a fixed set of patterns, then check the exact required paths below.
-  const visible = new Set(decode(git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
-    configFile, ":(glob)**/scripts/verify.sh", ":(glob)**/package.json", ":(glob)**/CHECKLIST.md")).split("\0"));
-  for (const name of required) {
-    if (!visible.has(name)) throw Error("Missing or ignored workspace input: " + name);
-  }
+  // Local go.work and lockfiles can legitimately be ignored. Git cannot
+  // compare them to a base commit. Bind reuse to their exact current bytes.
+  if (!paths.length) return;
+  paths.sort();
+  const inputs = paths.map(path => {
+    const file = join(root, path);
+    return [path, lstatSync(file).mode & 0o111, scanLog(file).hash];
+  });
+  return { paths, digest: digest(JSON.stringify(inputs)) };
 }
 
 function entry(root, path, features) {
@@ -225,11 +253,11 @@ export function workspacePlan(directory, since, jobs = 1) {
   if (decode(git(root, "rev-parse", "--show-toplevel")) !== root + "\n") throw Error("Run at the Git root");
   const raw = repo.read(configFile);
   const { packages, unresolved } = graph(JSON.parse(raw), root, repo);
-  visibleInputs(root, repo, packages);
+  const localInputs = verificationInputs(root, packages);
   const mode = since === undefined ? "full" : "incremental";
   const base = since === undefined ? null :
     decode(git(root, "rev-parse", "--verify", "--end-of-options", since + "^{commit}")).trim();
-  const { selected, reason } = base ? select(packages, changes(root, base), unresolved) :
+  const { selected, reason } = base ? select(packages, changes(root, base), unresolved, localInputs) :
     { selected: [...packages.keys()], reason: "full verification" };
   selected.push(".");
   const features = capabilities();
@@ -241,5 +269,5 @@ export function workspacePlan(directory, since, jobs = 1) {
   for (const item of entries) item.deferred = item.central && shared && item.builtin;
   // Preserve the serial v1 identity. A change in concurrency invalidates reuse.
   return { mode, base, selected, reason, ...(jobs > 1 && { jobs }),
-    config: digest(raw), dependencies: Object.fromEntries(packages), entries };
+    ...(localInputs && { localInputs }), config: digest(raw), dependencies: Object.fromEntries(packages), entries };
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.1
+
+- Include ignored dependency metadata and Gitleaks settings at workspace and package roots in verification identity. Store only relative paths and an aggregate digest. Changes invalidate checks, reuse and delivery evidence, including changes made during a run.
+- Select all packages for incremental checks when these files have no Git baseline. Preserve existing report identities for worktrees without ignored inputs in this set.
+
 ## 1.9.0
 
 - Trace Go imports from a source file to local package consumers and direct dependencies. Resolve nested modules from the supplied inventory, report the import line and avoid propagating test-only changes. The helper runs without a Go installation or project execution.

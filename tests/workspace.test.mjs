@@ -514,3 +514,96 @@ test("incremental planning includes executable changes hidden by local Git setti
     assert.deepEqual(result.data.selected, [lib, api, app, other, "."]);
     assert.equal(git("config", "core.filemode"), "false");
   });
+
+test("ignored dependency files invalidate reuse even when the tracked candidate is unchanged", t => {
+  const { file, put, run, calls } = fixture(t);
+  put(".git/info/exclude", "go.mod\n");
+  put(lib + "/go.mod", "module example.test/lib\n");
+  const script = lib + "/scripts/verify.sh";
+  const text = readFileSync(file(script), "utf8").replace("test ! -e fail", "grep -q example.test/lib go.mod");
+  assert.match(text, /grep -q/);
+  put(script, text);
+  const args = ["--profile", "toolset-v1"];
+  const first = run("run", ...args);
+  assert.equal(first.status, 0, first.stderr + first.stdout);
+  assert.equal(run("run", ...args, "--reuse").data.reused, true);
+  const before = calls();
+  put(lib + "/go.mod", "module private-change\n");
+  const checked = run("check", ...args);
+  assert.equal(calls(), before);
+  const retry = run("run", ...args, "--reuse");
+  assert.notEqual(calls(), before);
+  const fresh = run("run", ...args);
+  assert.equal(fresh.status, 1, fresh.stdout);
+  assert.equal(checked.status, 1, "changed ignored manifest must invalidate the old report");
+  assert.match(checked.data.problem, /localInputs/);
+  assert.equal(retry.status, 1, "the command must observe the same failure as a fresh run");
+  assert.ok(!retry.data.reused);
+  assert.deepEqual(retry.data.results.map(r => r.exit), fresh.data.results.map(r => r.exit));
+  assert.doesNotMatch(retry.stdout + retry.stderr, /private-change/);
+});
+
+test("incremental checks expand for ignored metadata, preserving visible changes and profile identity", t => {
+  const { run, put, file, git, calls } = fixture(t);
+  put(".git/info/exclude", "pyproject.toml\nrequirements*.txt\npnpm-lock.yaml\ngo.work\nPipfile.lock\n.gitleaks.toml\n");
+  put(other + "/index.js", "local");
+  const baseline = run("plan", "--since", "HEAD");
+  assert.deepEqual(baseline.data.selected, [other, "."]);
+  assert.equal(baseline.data.localInputs, undefined);
+  const names = ["go.work", ".gitleaks.toml", lib + "/pyproject.toml", app + "/requirements-dev.txt",
+    api + "/Pipfile.lock", app + "/pnpm-lock.yaml"];
+  for (const name of names) put(name, name.includes("lock") ? "x".repeat(1200000) : "ignored input");
+  const full = run("plan", "--since", "HEAD");
+  assert.equal(full.status, 0, full.stderr);
+  assert.deepEqual(full.data.selected, [lib, api, app, other, "."]);
+  assert.match(full.data.reason, /ignored/);
+  assert.deepEqual(full.data.localInputs.paths, [...names].sort());
+  assert.match(full.data.localInputs.digest, /^[a-f0-9]{64}$/);
+  assert.doesNotMatch(full.stdout, /ignored input/);
+  put("go.work", "changed");
+  assert.notEqual(run("plan").data.localInputs.digest, full.data.localInputs.digest);
+  git("add", "-f", "--", ...names);
+  const tracked = run("plan", "--since", "HEAD");
+  assert.equal(tracked.data.localInputs, undefined);
+  assert.equal(tracked.data.reason, "dependency metadata changed");
+  assert.equal(calls(), "");
+  for (const path of names) assert.ok(existsSync(file(path)));
+});
+
+test("local dependency inputs reject linked files before starting a workspace command", t => {
+  const { run, put, file, calls } = fixture(t);
+  put(".git/info/exclude", "go.work\n");
+  symlinkSync("index.js", file("go.work"));
+  const result = run("run");
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /go\.work/);
+  assert.equal(calls(), "");
+});
+
+test("delivery rejects added, changed or removed local inputs, including changes during a run", t => {
+  const { cwd, env, run, put, file } = fixture(t);
+  put(".git/info/exclude", "go.work\n.gitleaksignore\n");
+  const checker = join(dirname(script), "check-report.mjs");
+  const output = ".gmstack/reports/observed.json";
+  const check = status => {
+    const result = spawnSync(process.execPath, [checker, output], { cwd, env, encoding: "utf8" });
+    assert.equal(result.status, status, result.stdout + result.stderr);
+  };
+  put(output, run("run").stdout);
+  check(0);
+  put(".gitleaksignore", "fixture\n");
+  check(1);
+  put(output, run("run").stdout);
+  check(0);
+  put(".gitleaksignore", "changed\n");
+  check(1);
+  rmSync(file(".gitleaksignore"));
+  check(1);
+  assert.match(run("check").data.problem, /localInputs/);
+  const entry = "scripts/verify.sh";
+  put(entry, readFileSync(file(entry), "utf8").replace("test ! -e fail", "echo changed > go.work"));
+  const updated = run("run");
+  assert.equal(updated.status, 1, updated.stdout);
+  assert.ok(updated.data.results.every(item => !item.problem));
+  assert.match(updated.data.problem, /localInputs/);
+});

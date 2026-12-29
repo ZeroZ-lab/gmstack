@@ -42,9 +42,11 @@ export function review(root, current, data) {
   if (ok !== true) return "Latest verification did not pass";
   if (!isDeepStrictEqual(identity, current)) {
     const changes = Object.keys(current).filter(key => !isDeepStrictEqual(identity[key], current[key]));
-    // Serial v1 records omit jobs. Report the mismatch in both directions
-    // without echoing arbitrary extra keys from an untrusted record.
-    if (identity.jobs !== undefined && current.jobs === undefined) changes.push("jobs");
+    // Also explain optional fields that disappeared, without printing
+    // arbitrary extra keys from an untrusted record.
+    for (const key of ["jobs", "localInputs"]) {
+      if (identity[key] !== undefined && current[key] === undefined) changes.push(key);
+    }
     if (!changes.length) return "Unexpected fields in workspace record";
     return "Changed verification inputs: " + changes.join(", ");
   }

@@ -22,6 +22,12 @@ Use non-overlapping paths from the Git root, with simple directory names separat
 
 Keep `scripts/verify.sh`, project manifests and any CHECKLIST.md files visible to Git. Review the [seven-stage contract](verify-contract.md) for each entry. Reserve `.gmstack/reports/` for untracked logs and records. Never ignore the entire `.gmstack/` directory. Keep the root entry independent of the coordinator to avoid recursion.
 
+### Local verification inputs
+
+A lockfile or Go workspace can be intentionally ignored. At the root and every declared package, the coordinator checks common Go, Python and Node dependency files, `requirements*.txt`, `.gitleaks.toml` and `.gitleaksignore`. Ignored files in this set appear in `localInputs` as relative paths and one digest. Their contents stay local. Added, removed or edited files invalidate reuse. An incremental plan selects all packages when Git has no baseline for these inputs. Linked inputs are rejected. Keep `package.json`, `CHECKLIST.md` and the verification entries visible to Git.
+
+The check covers the package directories themselves. Include other ignored files, nested configurations, environment variables and external tools in the verification profile. A local result cannot establish that another checkout uses identical settings.
+
 ## Choose a scope
 
 Set `workspace` to the absolute path of [workspace.mjs](../scripts/workspace.mjs). Run at the Git root or pass `--root`.
