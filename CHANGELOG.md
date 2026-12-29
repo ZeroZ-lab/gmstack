@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.4
+
+- Update the npm, Claude Code and Codex version metadata. Plugin behavior is unchanged from 1.13.3.
+
 ## 1.13.3
 
 - Scan the installed npm files before importing the plugin in the package smoke test. Start inside the installation to avoid default archive and node_modules exclusions.
