@@ -6,12 +6,13 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { isolateFixtureGit } from "./fixture-git.mjs";
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), "gmstack install-"));
 try {
   const prefix = join(temp, "consumer"), cwd = join(temp, "project");
-  const env = { PATH: process.env.PATH, HOME: temp, TMPDIR: temp, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" };
+  const env = isolateFixtureGit({ PATH: process.env.PATH, HOME: temp, TMPDIR: temp });
   const npm = (...args) => execFileSync("npm", [...args, "--offline", "--ignore-scripts", "--no-audit", "--no-fund"],
     { cwd: repo, env, encoding: "utf8" });
   const archive = process.argv[2] ? resolve(process.argv[2]) :

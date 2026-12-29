@@ -5,6 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { performance } from "node:perf_hooks";
+import { isolateFixtureGit } from "./fixture-git.mjs";
 
 const count = Number(process.argv[2] ?? 3000);
 const trials = Number(process.argv[3] ?? 3);
@@ -27,8 +28,7 @@ if [ "$1" = dir ]; then
   echo complete >>"$GMSTACK_BENCH_RECEIPT" || exit 1
 fi
 `, { mode: 0o700 });
-  const env = { PATH: temp + ":" + process.env.PATH, TMPDIR: temp, HOME: temp, GMSTACK_BENCH_RECEIPT: receipt,
-    GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" };
+  const env = isolateFixtureGit({ PATH: temp + ":" + process.env.PATH, TMPDIR: temp, HOME: temp, GMSTACK_BENCH_RECEIPT: receipt });
   execFileSync("git", ["init", "-q"], { cwd, env });
   for (let i = 0; i < count; i++) writeFileSync(join(cwd, i + ".sample"), "small test file\n");
   const samples = [];

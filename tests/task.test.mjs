@@ -1,3 +1,4 @@
+import "./git-env.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, renameSync, symlinkSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, chmodSync } from "node:fs";

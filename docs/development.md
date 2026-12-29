@@ -27,6 +27,8 @@ npm test
 
 `validate` checks the manifest, skill frontmatter, relative links in skills, that `gm` lists every playbook and principle, checklist item IDs, the hook config, that every bundled playbook has numbered steps, and the eval suites' shape. `npm test` runs all Node tests. CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs both on Node 20, 22, 24 and 26, plus shell syntax checks. New commits to the same pull request cancel superseded runs. Main branch pushes run independently. A second matrix runs offline controls and saved evidence checks on Linux and macOS. The Linux job downloads a checksum-pinned Gitleaks, runs synthetic controls and tests the installed npm archive. The macOS job also exercises the generated entry and workspace with BSD tar.
 
+Import [the Git test setup](../tests/git-env.mjs) in suites that create disposable repositories. It clears inherited Git variables in the test process, ignores personal Git settings and disables background maintenance for fixtures. Use the [fixture helper](../scripts/fixture-git.mjs) with a private environment object in standalone checks. Neither changes the developer’s Git configuration.
+
 ### Scanner controls and benchmarks
 
 The [scanner control](../scripts/check-scan.mjs) uses an installed Gitleaks supporting `detect`, `git --staged` and `dir`. It initializes a temporary repository, configures a synthetic rule and checks redaction, ignored files, untracked files, sibling package coverage, staged-only changes, current files and history.

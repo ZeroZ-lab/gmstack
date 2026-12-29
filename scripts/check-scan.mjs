@@ -6,11 +6,12 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { render } from "../skills/init/scripts/verify-template.mjs";
+import { isolateFixtureGit } from "./fixture-git.mjs";
 
 const root = mkdtempSync(join(tmpdir(), "gmstack-scan-test-"));
 try {
-  const env = { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" };
-  for (const key of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GITLEAKS_CONFIG", "GITLEAKS_CONFIG_TOML"]) delete env[key];
+  const env = isolateFixtureGit({ ...process.env });
+  for (const key of ["GITLEAKS_CONFIG", "GITLEAKS_CONFIG_TOML"]) delete env[key];
   const git = (...args) => execFileSync("git", ["-c", "core.hooksPath=/dev/null", ...args], { cwd: root, env });
   const put = (name, data) => writeFileSync(join(root, name), data);
   git("init", "-q");

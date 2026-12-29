@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.2
+
+- Isolate disposable test repositories from parent Git hooks, inherited index paths, global ignore rules and background maintenance. Apply the same settings to local package checks, scan controls and benchmarks.
+- Clean up playbook test directories after each suite, including the bundled copies used to test upgrades.
+
 ## 1.11.1
 
 - Reconcile large sets of reviewed task edits without passing filenames on the Git command line. Read the index mode from each worktree diff record, preserving exact filenames and the checks on HEAD, scope, ownership, file type and permissions.

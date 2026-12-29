@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { render } from "../skills/init/scripts/verify-template.mjs";
+import { isolateFixtureGit } from "./fixture-git.mjs";
 
 const workspace = fileURLToPath(new URL("../skills/verify/scripts/workspace.mjs", import.meta.url));
 const trials = Number(process.argv[2] ?? 3), delayMs = Number(process.argv[3] ?? 100);
@@ -17,8 +18,8 @@ if (!Number.isSafeInteger(trials) || trials < 1 || trials > 20 ||
 const temp = mkdtempSync(join(tmpdir(), "gm-workspace-bench-"));
 try {
   const cwd = join(temp, "project"), scans = join(temp, "scans");
-  const env = { HOME: temp, TMPDIR: temp, PATH: temp + ":" + process.env.PATH, ORIGINAL_PATH: process.env.PATH,
-    SCANS: scans, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" };
+  const env = isolateFixtureGit({ HOME: temp, TMPDIR: temp, PATH: temp + ":" + process.env.PATH, ORIGINAL_PATH: process.env.PATH,
+    SCANS: scans });
   const put = (name, data) => {
     const file = join(cwd, name);
     mkdirSync(dirname(file), { recursive: true });

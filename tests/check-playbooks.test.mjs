@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, realpathSync, rmSync, rmdirSync, cpSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,10 +10,12 @@ import { check, resolvePlaybook, loadBundled } from "../skills/gm/scripts/check-
 const here = dirname(fileURLToPath(import.meta.url));
 const BUNDLED = resolve(here, "../skills/gm/playbooks");
 const SCRIPT = resolve(here, "../skills/gm/scripts/check-playbooks.mjs");
+const fixtures = mkdtempSync(join(tmpdir(), "gm-playbooks-"));
+after(() => rmSync(fixtures, { recursive: true, force: true }));
 
 // A temp repo root plus an isolated XDG config dir, so the real ~/.config is never read.
 function setup(project = {}, user = {}) {
-  const root = mkdtempSync(join(tmpdir(), "gm-pb-"));
+  const root = mkdtempSync(join(fixtures, "gm-pb-"));
   const config = join(root, ".cfg");
   mkdirSync(join(root, ".gm/playbooks"), { recursive: true });
   mkdirSync(join(config, "gmstack/playbooks"), { recursive: true });
@@ -150,7 +152,7 @@ test("an anchor the bundled playbook no longer has is a problem, not a guess", (
 });
 
 test("an upgrade that rewords a step breaks the anchor", () => {
-  const bundledDir = mkdtempSync(join(tmpdir(), "gm-bundled-"));
+  const bundledDir = mkdtempSync(join(fixtures, "gm-bundled-"));
   cpSync(BUNDLED, bundledDir, { recursive: true });
   const f = join(bundledDir, "feature.md");
   writeFileSync(f, readFileSync(f, "utf8").replace("Run the `verify` skill.", "Run verification."));
@@ -361,9 +363,8 @@ test("feature uses bounded symbol and range source reads with a safe fallback", 
   assert.match(flow, /Run final verification alone/);
 });
 
-test("the bundled source CLI reports both incomplete selections and refused paths", t => {
+test("the bundled source CLI reports both incomplete selections and refused paths", () => {
   const { root } = setup();
-  t.after(() => rmSync(root, { recursive: true, force: true }));
   const source = resolve(BUNDLED, "../scripts/source.mjs");
   const select = path => spawnSync(process.execPath, [source, "--max-bytes", "1", "-s", "item,absent", path],
     { cwd: root, encoding: "utf8" });

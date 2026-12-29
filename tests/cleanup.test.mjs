@@ -1,3 +1,4 @@
+import "./git-env.mjs";
 import { compare } from "../scripts/compare-cleanup.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
