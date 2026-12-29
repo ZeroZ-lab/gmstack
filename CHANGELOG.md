@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.3
+
+- Read feature journal revisions in order and retain only the necessary evidence, matching retry and latest verification. Avoid loading every historical command or searching the entire history once per criterion.
+- Reject gaps in revision filenames and recheck the candidate and revision after reading logs for approval, completion and verification reuse. Keep local and legacy journals compatible.
+
 ## 1.11.2
 
 - Isolate disposable test repositories from parent Git hooks, inherited index paths, global ignore rules and background maintenance. Apply the same settings to local package checks, scan controls and benchmarks.

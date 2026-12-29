@@ -346,3 +346,93 @@ test("feature rejects an otherwise green generated report after tier upgrade", t
   assert.match(run.reportProblem, /tier differs/);
   flow(1, "reuse", "test-flow", "--request", "old", "--", ...cmd);
 });
+
+test("large journals retain candidate evidence and replay the original request under a small heap", t => {
+  const { flow, root } = fixture(t, { ...process.env, NODE_OPTIONS: "--max-old-space-size=32" });
+  const start = ["start", "test-flow", "--author", "dev", "--ac", "A:probe:output"];
+  flow(0, ...start);
+  const command = node('require("node:fs").appendFileSync(".git/runs", "x"); console.log("ok")');
+  const args = runArgs("verify", 0, "original", [], command);
+  const original = flow(0, ...args);
+  const surface = flow(0, ...runArgs("surface", 1, "surface", ["--ac", "A"], node('console.log("ok")')));
+  const { journal, candidate } = flow(1, "check", "test-flow");
+  const review = reviewArgs(2, "approved", candidate, "reviewer");
+  flow(0, ...review);
+  // Simulate many failed attempts on a different candidate. Each record
+  // stores the command both as argv and in its replay fingerprint.
+  const payload = { kind: "surface", ac: "A", command: node("// " + "x".repeat(64 * 1024)) };
+  const other = { ...surface.evidence, ...payload, fingerprint: JSON.stringify(payload),
+    candidate: "sha256:" + "0".repeat(64), accepted: false, exitCode: 1 };
+  for (let revision = 4; revision <= 387; revision++) {
+    const file = join(journal, String(revision).padStart(10, "0") + ".json");
+    writeFileSync(file, JSON.stringify({ ...other, revision, request: "other-" + revision }));
+  }
+  assert.equal(flow(0, ...start).replayed, true);
+  assert.equal(flow(0, "check", "test-flow").revision, 387);
+  assert.deepEqual(flow(0, ...args), { ...original, replayed: true });
+  assert.equal(flow(0, ...review).replayed, true);
+  const reuse = flow(0, "reuse", "test-flow", "--request", "original", "--", ...command);
+  assert.equal(reuse.evidenceRevision, 1);
+  assert.equal(reuse.revision, 387);
+  assert.equal(readFileSync(join(root, ".git/runs"), "utf8"), "x");
+});
+
+test("feature retries validate all revisions and cannot skip a misnamed or damaged tail", t => {
+  const { flow } = fixture(t);
+  const start = ["start", "test-flow", "--author", "dev", "--ac", "A:probe:output"];
+  flow(0, ...start);
+  const verify = runArgs("verify", 0, "first", [], node("process.exit(0)"));
+  flow(0, ...verify);
+  flow(0, ...runArgs("surface", 1, "second", ["--ac", "A"], node("process.exit(0)")));
+  const { journal } = flow(1, "check", "test-flow");
+  const last = join(journal, "0000000002.json");
+  const gap = join(journal, "0000000005.json");
+  renameSync(last, gap);
+  for (const args of [start, verify, ["check", "test-flow"]]) {
+    assert.match(flow(2, ...args).message, /history/);
+  }
+  renameSync(gap, last);
+  writeFileSync(last, '{"revision":42}');
+  for (const args of [start, verify, ["check", "test-flow"]]) {
+    assert.match(flow(2, ...args).message, /history/);
+  }
+});
+
+test("approval, completion and reuse refuse changes while reading the verification log", t => {
+  const env = { ...process.env };
+  const { flow, root, write } = fixture(t, env);
+  flow(0, "start", "test-flow", "--author", "dev", "--ac", "A:probe:output");
+  const command = node('console.log("ok")');
+  const verify = flow(0, ...runArgs("verify", 0, "verified", [], command)).evidence;
+  flow(0, ...runArgs("surface", 1, "surface", ["--ac", "A"], command));
+  const { journal, candidate } = flow(1, "check", "test-flow");
+  flow(0, ...reviewArgs(2, "approved", candidate, "reviewer"));
+  const reuse = ["reuse", "test-flow", "--request", "verified", "--", ...command];
+  const pending = join(journal, "0000000004.json");
+  // Interleave a change at the actual read, without racing a timer.
+  write(".git/during-read.cjs", [
+    'const fs = require("node:fs"), open = fs.openSync;',
+    'fs.openSync = function (file, ...args) {',
+    '  const fd = open(file, ...args);',
+    '  if (file === process.env.OBSERVED_LOG) {',
+    '    if (process.env.NEW_EVENT) fs.writeFileSync(process.env.NEXT_FILE, process.env.NEW_EVENT, { flag: "wx" });',
+    '    else fs.appendFileSync("cli.js", "// concurrent change");',
+    '  }',
+    '  return fd;',
+    '};',
+    'require("node:module").syncBuiltinESMExports();',
+  ].join("\n"));
+  env.NODE_OPTIONS = "--require " + JSON.stringify(join(root, ".git/during-read.cjs"));
+  env.OBSERVED_LOG = verify.log;
+  env.NEXT_FILE = pending;
+  for (const args of [["check", "test-flow"], reuse, reviewArgs(3, "again", candidate, "other")]) {
+    assert.match(flow(1, ...args).message, /candidate changed/i);
+    write("cli.js", 'console.log("old")\n');
+    env.NEW_EVENT = JSON.stringify({ ...verify, revision: 4, request: "retry", accepted: false, exitCode: 1 });
+    assert.match(flow(1, ...args).message, /history changed/i);
+    delete env.NEW_EVENT;
+    rmSync(pending);
+  }
+  delete env.NODE_OPTIONS;
+  flow(0, "check", "test-flow");
+});

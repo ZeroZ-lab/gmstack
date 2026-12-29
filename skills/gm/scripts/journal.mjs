@@ -1,7 +1,7 @@
 import { gitReadOptions } from "./git-read.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
-import { closeSync, mkdirSync, readFileSync, linkSync, lstatSync, openSync, readSync, unlinkSync, writeFileSync } from "node:fs";
+import { closeSync, mkdirSync, readFileSync, linkSync, lstatSync, openSync, opendirSync, readSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // Resolve only real, untracked directories in this worktree. Reads create nothing.
@@ -32,9 +32,39 @@ export function prepareTasks(root) {
     throw new Error("expected a single * in .gmstack/tasks/.gitignore");
 }
 
+// Only complete, atomically published revision names participate. A
+// contiguous set of N distinct nonnegative numbers ends at N - 1.
+export function lastRevision(dir) {
+  let handle;
+  try {
+    handle = opendirSync(dir);
+  } catch (error) {
+    if (error.code === "ENOENT") return -1;
+    throw error;
+  }
+  let count = 0, last = -1;
+  try {
+    while (true) {
+      const entry = handle.readSync();
+      if (!entry) break;
+      if (!/^\d{10}\.json$/.test(entry.name)) continue;
+      count++;
+      last = Math.max(last, Number(entry.name.slice(0, 10)));
+    }
+  } finally {
+    handle.closeSync();
+  }
+  if (last !== count - 1) throw Error("invalid checkpoint history: missing revision");
+  return last;
+}
+
+export function revisionFile(dir, revision) {
+  return join(dir, String(revision).padStart(10, "0") + ".json");
+}
+
 export function append(dir, event) {
   const temporary = join(dir, `.pending-${randomUUID()}`);
-  const path = join(dir, `${String(event.revision).padStart(10, "0")}.json`);
+  const path = revisionFile(dir, event.revision);
   writeFileSync(temporary, JSON.stringify(event), { flag: "wx", mode: 0o600 });
   try {
     // Publishing a fully written revision never replaces an earlier writer's record.

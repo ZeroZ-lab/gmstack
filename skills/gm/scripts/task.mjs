@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
-import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { snapshot, pinExternal } from "./task-snapshot.mjs";
-import { taskDirectory, prepareTasks, append, runLogged, scanLog, validLog } from "./journal.mjs";
+import { taskDirectory, prepareTasks, lastRevision, revisionFile, append, runLogged, scanLog, validLog } from "./journal.mjs";
 
 const usage = "task.mjs start ID | context | check | save ID REV | reconcile ID REV | run ID REV STEP -- command | close ID REV | archive ID REV";
 const ready = "Verify and review delivery";
@@ -38,20 +38,12 @@ function definition(plan) {
 }
 
 function latest(dir) {
-  if (!existsSync(dir)) return;
-  // Unique fixed-width names form 0..N-1 exactly when the maximum is N-1.
-  let count = 0, last = "";
-  for (const name of readdirSync(dir)) {
-    if (!/^\d{10}\.json$/.test(name)) continue;
-    count++;
-    if (name > last) last = name;
-  }
-  if (!count) return;
-  if (Number(last.slice(0, 10)) !== count - 1) reject("invalid checkpoint history");
-  const file = join(dir, last);
+  const revision = lastRevision(dir);
+  if (revision < 0) return;
+  const file = revisionFile(dir, revision);
   if (!lstatSync(file).isFile()) reject("invalid checkpoint file");
   const state = JSON.parse(readFileSync(file, "utf8"));
-  if (state.version !== 1 || state.revision !== count - 1 ||
+  if (state.version !== 1 || state.revision !== revision ||
       !["active", "closed", "archived"].includes(state.status)) reject("invalid checkpoint history");
   definition(state.plan);
   return state;

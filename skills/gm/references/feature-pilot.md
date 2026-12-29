@@ -28,6 +28,8 @@ Use the declared verify command as the `verify` run. On an ungated project witho
 
 On resuming or after a revision conflict, run `check` to get the current candidate and revision. Retry the same request ID and payload to recover its original result. Use a new request ID for a new attempt. Candidate drift or a run that changes the worktree leaves the affected evidence unaccepted. Use the report's journal path to read the logs and earlier attempts.
 
+The reader checks numbered revisions in order and keeps only the evidence needed for this request. Missing revisions or a filename that disagrees with the record block continuation. If the candidate or journal changes during approval, completion or a reuse check, inspect the latest state and retry only if it still applies.
+
 ## Cleanup evidence
 
 When the caller permits reuse, confirm the [delivery conditions](delivery.md#reusing-the-cleanup-run), including a complete run and unchanged toolchain, dependencies, environment, runner and external inputs. Without a profile these conditions require manual confirmation. With a profile the launcher must keep it current. If uncertain, rerun full verification.

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Local feature evidence. The runner observes command results; review is supplied by the host caller.
 import { execFileSync, spawnSync } from "node:child_process";
-import { taskDirectory, prepareTasks, append, runLogged, scanLog, validLog } from "./journal.mjs";
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { taskDirectory, prepareTasks, lastRevision, revisionFile, append, runLogged, scanLog, validLog } from "./journal.mjs";
+import { existsSync, lstatSync, mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { candidateId, verificationRuntime } from "./candidate.mjs";
@@ -45,23 +45,52 @@ function git(cwd, args) {
   return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trimEnd();
 }
 
+// Validate every event in revision order. Retain full command payloads only
+// for a requested retry and the latest verification. A check or review
+// needs just the last matching evidence for each criterion on its candidate.
 function readHistory(dir) {
-  let names;
-  try {
-    names = readdirSync(dir);
-  } catch (error) {
-    if (error.code === "ENOENT") return [];
-    throw error;
-  }
-  return names.filter((name) => /^\d{10}\.json$/.test(name)).sort().map((name, revision) => {
-    const file = join(dir, name);
+  const revision = lastRevision(dir);
+  if (revision < 0) return;
+  function read(index) {
+    const file = revisionFile(dir, index);
     if (!lstatSync(file).isFile()) reject("invalid feature record");
     const event = JSON.parse(readFileSync(file, "utf8"));
-    if (event.revision !== revision || (revision === 0 && ![1, 2].includes(event.schemaVersion))) {
+    if (event?.revision !== index || (index === 0 && ![1, 2].includes(event.schemaVersion))) {
       reject("feature history is incomplete or uses a different schema version");
     }
     return event;
-  });
+  }
+  const definition = read(0);
+  function scan({ request, candidate } = {}) {
+    const matches = new Map();
+    let retry, verify;
+    for (let index = 1; index <= revision; index++) {
+      const event = read(index);
+      if (request !== undefined && event.request === request) retry ??= event;
+      if (event.kind === "verify") verify = event;
+      if (!candidate) continue;
+      const { kind, ac, accepted, log, logSha256, verdict, head } = event;
+      if (!matches.has(kind)) matches.set(kind, new Map());
+      const criteria = matches.get(kind);
+      const target = kind === "baseline" ? definition.candidate : candidate;
+      // Red is historical. Later successful runs on other candidates do
+      // not replace an attempt made on the candidate under review.
+      if (kind === "red" ? accepted : event.candidate === target) {
+        criteria.set(ac, { revision: index, accepted, log, logSha256, verdict, head });
+      } else if (!criteria.has(ac)) criteria.set(ac, null);
+    }
+    // null means evidence exists only for a different candidate.
+    const latest = (kind, ac) => matches.get(kind)?.get(ac);
+    return { definition, revision, retry, verify, latest };
+  }
+  // Reading a long history or validating a large log can overlap an edit or
+  // another writer. Recheck the inputs before reporting positive evidence.
+  function confirm(root, candidate, head) {
+    if (candidate !== candidateId(root, definition)) reject("verification candidate changed", 1);
+    if (head !== undefined && head !== reviewHead(root)) reject("review HEAD changed", 1);
+    if (lastRevision(dir) !== revision) reject("feature history changed, run check again", 1);
+  }
+  return { definition, scan, confirm };
 }
 
 function start(dir, root, args, local) {
@@ -80,12 +109,12 @@ function start(dir, root, args, local) {
   const definition = { authors, criteria, profile, runtime };
   if (local) prepareTasks(root);
   mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const prior = readHistory(dir)[0];
+  const prior = readHistory(dir)?.scan().definition;
   if (!prior) {
     const event = { schemaVersion: profile ? 2 : 1, revision: 0, ...definition, candidate: candidateId(root, { profile }) };
     if (append(dir, event)) return { exitCode: 0, body: { ...event, replayed: false } };
   }
-  const first = prior ?? readHistory(dir)[0];
+  const first = prior ?? readHistory(dir).scan().definition;
   if (JSON.stringify(definition) !== JSON.stringify({ authors: first.authors, criteria: first.criteria, profile: first.profile, runtime: first.runtime })) {
     reject("task ID already has a different definition", 1);
   }
@@ -101,16 +130,13 @@ function verifyLog(root, event, profile) {
   }
 }
 
-function blockersFor(root, history, candidate, includeReview, head) {
-  const [definition, ...events] = history;
+function blockersFor(root, { definition, latest }, includeReview, head) {
   const blockers = [];
   let lastEvidenceRevision = 0;
-  const latest = (kind, ac, version) => events.findLast((event) =>
-    event.kind === kind && event.ac === ac && (version === undefined || event.candidate === version));
-  const checkRun = (kind, ac, version) => {
-    const current = latest(kind, ac, version);
+  const checkRun = (kind, ac) => {
+    const current = latest(kind, ac);
     if (!current?.accepted) {
-      const why = current ? "failed" : latest(kind, ac) ? "stale" : "missing";
+      const why = current ? "failed" : current === null ? "stale" : "missing";
       blockers.push({ code: `${kind}_${why}`, ...(ac ? { ac } : {}) });
     } else if (kind === "verify") {
       const { valid, problem } = verifyLog(root, current, definition.profile);
@@ -122,28 +148,28 @@ function blockersFor(root, history, candidate, includeReview, head) {
     if (current) lastEvidenceRevision = Math.max(lastEvidenceRevision, current.revision);
     return current;
   };
-  checkRun("verify", undefined, candidate);
+  checkRun("verify");
   for (const { id, mode } of definition.criteria) {
     if (mode === "tdd") {
-      const red = events.findLast((event) => event.kind === "red" && event.ac === id && event.accepted);
+      const red = latest("red", id);
       if (!red) blockers.push({ code: "red_missing", ac: id });
       else {
         if (!validLog(red)) blockers.push({ code: "red_log_invalid", ac: id });
         lastEvidenceRevision = Math.max(lastEvidenceRevision, red.revision);
       }
-      const green = checkRun("green", id, candidate);
+      const green = checkRun("green", id);
       if (red && green && green.revision < red.revision) blockers.push({ code: "green_before_red", ac: id });
     }
     if (mode === "baseline") {
-      const baseline = checkRun("baseline", id, definition.candidate);
-      const green = checkRun("green", id, candidate);
+      const baseline = checkRun("baseline", id);
+      const green = checkRun("green", id);
       if (baseline && green && green.revision < baseline.revision) blockers.push({ code: "green_before_baseline", ac: id });
     }
-    checkRun("surface", id, candidate);
+    checkRun("surface", id);
   }
   if (includeReview) {
-    const review = latest("review", undefined, candidate);
-    if (!review) blockers.push({ code: latest("review") ? "review_stale" : "review_missing" });
+    const review = latest("review");
+    if (!review) blockers.push({ code: review === null ? "review_stale" : "review_missing" });
     else if (review.verdict !== "approve") blockers.push({ code: "review_blocked" });
     else if (review.head !== head || review.revision < lastEvidenceRevision) blockers.push({ code: "review_stale" });
   }
@@ -171,19 +197,19 @@ function record(dir, history, values, payload, create) {
     exitCode: event.accepted === false ? 1 : 0,
     body: { revision: event.revision, replayed, evidence: event },
   });
-  const replay = (records) => {
-    const old = records.find((event) => event.request === request);
+  const replay = old => {
     if (!old) return;
     if (old.fingerprint !== fingerprint) reject(`request ${request} already recorded with a different payload`, 1);
     return response(old, true);
   };
-  const previous = replay(history);
+  const state = history.scan({ request, candidate: payload.candidate });
+  const previous = replay(state.retry);
   if (previous) return previous;
   const revision = Number(values.revision);
-  if (revision !== history.at(-1).revision) reject("revision conflict; run check and retry if still applicable", 1);
-  const event = { ...create(), revision: revision + 1, request, fingerprint };
+  if (revision !== state.revision) reject("revision conflict; run check and retry if still applicable", 1);
+  const event = { ...create(state), revision: revision + 1, request, fingerprint };
   if (!append(dir, event)) {
-    const retry = replay(readHistory(dir));
+    const retry = replay(readHistory(dir).scan({ request }).retry);
     if (retry) return retry;
     reject("revision conflict; run check and retry if still applicable", 1);
   }
@@ -205,19 +231,18 @@ function reuseVerify(root, history, args) {
   const { values, payload } = commandArgs(args, "verify");
   const { command } = payload;
   const request = identifier(values.request, "--request");
-  const event = history.findLast(item => item.kind === "verify");
+  const { verify: event, revision } = history.scan();
   if (!event) reject("verification missing", 1);
   if (event.request !== request) reject("request is not the latest verification", 1);
   if (!event.accepted || !event.stable || event.exitCode !== 0) reject("verification failed or changed the candidate", 1);
   if (event.fingerprint !== JSON.stringify(payload) || JSON.stringify(event.command) !== JSON.stringify(command)) {
     reject("verification command or --expect changed", 1);
   }
-  if (event.candidate !== candidateId(root, history[0])) reject("verification candidate changed", 1);
-  const { valid, problem } = verifyLog(root, event, history[0].profile);
+  const { valid, problem } = verifyLog(root, event, history.definition.profile);
   if (!valid) reject("verification log missing or changed", 1);
   if (problem) reject(problem, 1);
+  history.confirm(root, event.candidate);
   const { candidate, log, exitCode, revision: evidenceRevision } = event;
-  const revision = history.at(-1).revision;
   return { exitCode: 0, body: { candidate, command, exitCode, log, request, evidenceRevision, revision } };
 }
 
@@ -225,16 +250,16 @@ function runCommand(dir, root, history, kind, args) {
   if (!RUNS.has(kind)) reject("run kind must be verify, surface, red, green, or baseline");
   const { values, payload } = commandArgs(args, kind, { revision: STRING, ac: STRING });
   const { ac, command } = payload;
-  const criterion = history[0].criteria.find(({ id }) => id === ac);
+  const criterion = history.definition.criteria.find(({ id }) => id === ac);
   if (kind === "verify" && ac !== undefined) reject("verify applies to the whole candidate; omit --ac");
   if (kind !== "verify" && !criterion) reject("--ac must name a configured acceptance criterion");
   if (kind === "red" && criterion.mode !== "tdd") reject("red requires a tdd criterion");
   if (kind === "green" && criterion.mode === "probe") reject("green requires a tdd or baseline criterion");
   if (kind === "baseline" && criterion.mode !== "baseline") reject("baseline requires a baseline criterion");
   return record(dir, history, values, payload, () => {
-    const candidate = candidateId(root, history[0]);
-    if (kind === "baseline" && candidate !== history[0].candidate) reject("baseline must run against the original candidate", 1);
-    return run(root, dir, candidate, kind, ac, values.expect, command, history[0].profile);
+    const candidate = candidateId(root, history.definition);
+    if (kind === "baseline" && candidate !== history.definition.candidate) reject("baseline must run against the original candidate", 1);
+    return run(root, dir, candidate, kind, ac, values.expect, command, history.definition.profile);
   });
 }
 
@@ -247,16 +272,19 @@ function reviewCommand(dir, root, history, args) {
   const reference = required(values.reference, "--reference");
   const verdict = values.verdict;
   if (!["approve", "block"].includes(verdict)) reject("--verdict must be approve or block");
-  const portable = history[0].schemaVersion === 2;
+  const portable = history.definition.schemaVersion === 2;
   const head = portable ? required(values.head, "--head from feature check") : undefined;
   if (!portable && values.head !== undefined) reject("--head applies only to portable reviews");
   const review = { kind: "review", candidate, head, reviewer, reference, verdict, source: "caller-supplied" };
-  return record(dir, history, values, review, () => {
-    if (candidate !== candidateId(root, history[0])) reject("candidate changed since review", 1);
+  return record(dir, history, values, review, state => {
+    if (candidate !== candidateId(root, history.definition)) reject("candidate changed since review", 1);
     if (portable && head !== reviewHead(root)) reject("HEAD changed since review", 1);
-    if (history[0].authors.some((author) => author.toLowerCase() === reviewer.toLowerCase())) reject("reviewer must differ from all authors", 1);
-    if (verdict === "approve" && blockersFor(root, history, candidate, false).length) {
-      reject("approval requires the candidate's behavior evidence, surface runs and verify first; run check", 1);
+    if (history.definition.authors.some((author) => author.toLowerCase() === reviewer.toLowerCase())) reject("reviewer must differ from all authors", 1);
+    if (verdict === "approve") {
+      if (blockersFor(root, state, false).length) {
+        reject("approval requires the candidate's behavior evidence, surface runs and verify first; run check", 1);
+      }
+      history.confirm(root, candidate, head);
     }
     return review;
   });
@@ -273,10 +301,10 @@ function main(argv) {
   if (dir === legacy && existsSync(local)) reject("conflicting feature journals");
   if (command === "start") return start(dir, root, args, dir === local);
   const history = readHistory(dir);
-  if (!history.length) reject(`no feature task ${id}; run start first`, 1);
-  if (history[0].schemaVersion === 2) {
-    checkProfile(required(history[0].profile, "recorded profile"));
-    if (history[0].runtime !== verificationRuntime().join("/")) {
+  if (!history) reject(`no feature task ${id}; run start first`, 1);
+  if (history.definition.schemaVersion === 2) {
+    checkProfile(required(history.definition.profile, "recorded profile"));
+    if (history.definition.runtime !== verificationRuntime().join("/")) {
       reject("The task runtime changed. Start a new task to record evidence under the current runtime.", 1);
     }
   }
@@ -284,14 +312,16 @@ function main(argv) {
   if (command === "run") return runCommand(dir, root, history, args[0], args.slice(1));
   if (command === "review") return reviewCommand(dir, root, history, args);
   if (args.length) reject("check takes only a task ID");
-  const candidate = candidateId(root, history[0]);
-  const head = history[0].profile ? reviewHead(root) : undefined;
-  const blockers = blockersFor(root, history, candidate, true, head);
+  const candidate = candidateId(root, history.definition);
+  const head = history.definition.profile ? reviewHead(root) : undefined;
+  const state = history.scan({ candidate });
+  const blockers = blockersFor(root, state, true, head);
+  if (!blockers.length) history.confirm(root, candidate, head);
   return {
     exitCode: blockers.length ? 1 : 0,
     body: {
       task: id, status: blockers.length ? "blocked" : "complete", scope: "local",
-      candidate, reviewHead: head, revision: history.at(-1).revision, criteria: history[0].criteria, blockers, journal: dir,
+      candidate, reviewHead: head, revision: state.revision, criteria: history.definition.criteria, blockers, journal: dir,
     },
   };
 }
