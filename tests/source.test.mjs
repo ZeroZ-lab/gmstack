@@ -112,3 +112,54 @@ test("feature context suppresses only matching guides while refreshing source an
   assert.match(partial.stderr, /unknown/);
   assert.equal(batch("--seen-context", "invalid").status, 2);
 });
+
+test("dense matches stay within the heap budget and do not suppress later small ranges", t => {
+  const { cwd } = fixture(t, "x\n".repeat(1000000) + "\n最后()\r\n");
+  const r = spawnSync(process.execPath, ["--max-old-space-size=32", script, "-s", "x", "-C", "0",
+    "a.js", "a.js:1000002-1000002"], { cwd, encoding: "utf8" });
+  assert.equal(r.status, 1, r.stderr.slice(-200));
+  assert.equal(r.stdout, "a.js:1000002-1000002\n最后()\n");
+  assert.match(r.stderr, /Omitted 1 ranges starting at a.js:1-1000000/);
+});
+
+test("ranges and symbol windows merge in either order and keep exact normalized block IDs", async t => {
+  const { createHash } = await import("node:crypto");
+  const { run, put } = fixture(t, "\ufefffoo\r\n2\r\n3\r\n4\r\n5\r\n6\r\n7\r\nfoo\r\n9\r\n10\r\n11\r\n12\r\n\r\n14\r");
+  const body = "foo\n2\n3\n4\n5\n6\n7\nfoo\n9\n10\n11\n12";
+  const id = createHash("sha256").update(body).digest("hex").slice(0, 32);
+  const args = ["--ids", "-s", "foo", "-C", "2", "a.js:14-14", "a.js:11-12", "a.js", "a.js:4-5"];
+  put("b.js", body);
+  const first = run(...args, "b.js:1-12");
+  assert.equal(first.status, 0, first.stderr);
+  assert.ok(first.stdout.startsWith("a.js:1-12 #" + id + "\n" + body + "\na.js:14-14 #"));
+  assert.ok(first.stdout.endsWith("\n14\r\nb.js:1-12 = a.js:1-12\n"));
+  assert.match(run("--seen", id, ...args).stdout, /a\.js:1-12 = seen #/);
+  const invalid = run(...args, "a.js:1-15");
+  assert.equal(invalid.status, 2);
+  assert.equal(invalid.stdout, "");
+  assert.match(invalid.stderr, /14 lines/);
+});
+
+test("an early valid match does not bypass the aggregate input cap or file validation", t => {
+  const { run, put } = fixture(t, "x\r\n".repeat(1000000));
+  put("b.js", "a\n".repeat(650000));
+  put("bad.js", Buffer.from([0xf0, 0x9f]));
+  for (const path of ["b.js", "bad.js", ".Git/HEAD"]) {
+    const result = run("a.js:1-1", path + ":1-1");
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, "");
+  }
+  assert.match(run(".Git/HEAD:1-1").stderr, /Invalid path/);
+});
+
+test("range-only reads validate EOF even after the output budget runs out", t => {
+  const { run, put } = fixture(t, "\r\n\r\r\nz");
+  assert.equal(run("a.js:3-3", "a.js:1-2").stdout, "a.js:1-3\n\n\r\nz\n");
+  for (const [content, count] of [["", 0], ["\ufeff", 0], ["x", 1], ["x\n", 1], ["\n\n", 2]]) {
+    put("end", content);
+    const result = run("--max-bytes", "1", "a.js:1-1", "end:9007199254740991-9007199254740991");
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, "");
+    assert.equal(result.stderr, "end has " + count + " lines\n");
+  }
+});

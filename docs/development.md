@@ -38,6 +38,7 @@ node scripts/bench-scan.mjs 3000 5
 node scripts/bench-workspace.mjs 5 100
 node scripts/bench-workspace.mjs 5 0
 node scripts/bench-logs.mjs 96 5
+node scripts/bench-source.mjs 5
 ~~~
 
 The [package smoke test](../scripts/check-package.mjs) packs and installs the plugin offline in a disposable path with spaces. It exercises skill discovery, routing, workspace evidence, reuse and a synthetic finding under a child package. Pass the path to a trusted local npm archive to check an existing build.
@@ -45,6 +46,8 @@ The [package smoke test](../scripts/check-package.mjs) packs and installs the pl
 The [scan preparation benchmark](../scripts/bench-scan.mjs) requires one fixture scan of all sample files on every trial and times the whole shell entry with other commands stubbed. Pass an older trusted template as the third argument to compare on the same machine. Keep timing comparisons separate from scan coverage. Performance depends on filesystem, process startup cost, file size and cache state.
 
 The [workspace benchmark](../scripts/bench-workspace.mjs) needs Gitleaks. It alternates serial and four-worker runs of twelve packages in four dependency chains, with a separate root scan. Each sample checks the stage outcomes, result order, scan count and reuse state. The second argument sets a simulated wait in milliseconds per package. Use zero to measure the fixture without that delay. Results include process startup, Git and the scanner.
+
+The [source benchmark](../scripts/bench-source.mjs) measures a range after four million blank lines, a million adjacent matches and one import after 1.8 million blank lines. It checks stdout, stderr and exit status for every fresh process, including the expected omission warning. The first argument sets the trial count. Pass a trusted checkout’s `skills/gm/scripts` directory as the second argument for a comparison. Compare median elapsed and CPU time in milliseconds and peak resident memory in KiB on the same Node version and machine.
 
 The [log benchmark](../scripts/bench-logs.mjs) generates a passing report with a single long diagnostic line. It measures standalone validation, detailed comparison and a whole-file digest with a marker near the end. Each sample starts a fresh Node process and reports elapsed time and CPU time in milliseconds and peak resident memory in KiB. The first argument sets the diagnostic size in MiB, the second sets the trial count. Pass the `skills/verify/scripts` directory of a trusted older checkout as the third argument to compare two implementations. This runs the checkers and the sibling `skills/gm/scripts/journal.mjs` from that checkout. Keep the runtime and machine consistent across the two measurements.
 

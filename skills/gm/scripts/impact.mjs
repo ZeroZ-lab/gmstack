@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // File-level dependency hints. Never load the target project's modules.
 import { execFileSync } from "node:child_process";
-import { lstatSync, readFileSync } from "node:fs";
+import { readSource, sourceLines } from "./source-file.mjs";
 import { posix } from "node:path";
 import { isLocalOutput } from "./local-output.mjs";
 
@@ -90,22 +90,12 @@ async function inventory(files0) {
   return paths;
 }
 
-function safeSource(path, remaining) {
-  let file = ".", stat;
-  for (const part of path.split("/")) {
-    file = posix.join(file, part);
-    stat = lstatSync(file);
-    if (stat.isSymbolicLink()) throw Error("symlink");
-  }
-  if (!stat.isFile() || stat.size > Math.min(remaining, 2 * 1024 * 1024)) throw Error("unsafe file or input limit");
-  const bytes = readFileSync(file);
-  if (bytes.includes(0)) throw Error("binary");
-  return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes), size: bytes.length };
-}
-
 function jsImports(path, lines, edge) {
   let prefix = "";
-  for (const [i, raw] of lines.entries()) {
+  let i = -1;
+  for (const raw of lines) {
+    i++;
+    if (!raw) continue;
     const line = prefix + raw.replace(/(?:^|\s)\/\/.*$/, "");
     if (/^\s*(?:\/\*|\*)/.test(line)) continue;
     prefix = line.trimEnd().match(/\b(?:from|(?:import|require)(?:\s*\()?)$/)?.[0] || "";
@@ -152,14 +142,22 @@ function pyImports(path, lines, edge) {
       if (!children.length || resolved.includes(false)) link(base);
     }
   }
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].split("#", 1)[0];
+  let i = -1;
+  for (const raw of lines) {
+    i++;
+    if (!raw) continue;
+    const line = raw.split("#", 1)[0];
     const from = line.match(/^\s*from\s+([\w.]+)\s+import\s+(.+)/);
     if (from) {
       const start = i;
       let list = from[2];
       if (list.startsWith("(")) {
-        while (!list.includes(")") && i + 1 < lines.length && i - start < 200) list += " " + lines[++i].split("#", 1)[0];
+        while (!list.includes(")") && i - start < 200) {
+          const next = lines.next();
+          if (next.done) break;
+          i++;
+          list += " " + next.value.split("#", 1)[0];
+        }
       }
       resolve(from[1], start, list.replace(/[()]/g, "").split(",").map(p => p.trim().split(/\s/)[0]).filter(Boolean));
     } else if (/^\s*import\s+/.test(line)) {
@@ -176,7 +174,7 @@ async function main({ files, symbols, literals, depth, limit, files0, callersOnl
   let remaining = 64 * 1024 * 1024, skipped = 0;
   const visit = path => {
     if (!paths.has(path)) throw Error("missing or unsupported source: " + path);
-    const { text, size } = safeSource(path, remaining);
+    const { text, size } = readSource(path, Math.min(remaining, 2 * 1024 * 1024));
     remaining -= size;
     function edge(target, index) {
       if (!paths.has(target)) return false;
@@ -188,8 +186,7 @@ async function main({ files, symbols, literals, depth, limit, files0, callersOnl
       if (target !== path && !consumers.has(path)) consumers.set(path, index + 1);
       return true;
     }
-    const lines = text.split(/\r?\n/);
-    (python.test(path) ? pyImports : jsImports)(path, lines, edge);
+    (python.test(path) ? pyImports : jsImports)(path, sourceLines(text), edge);
     if ((symbols.size || literals.size) && !files.has(path)) {
       const names = new Map();
       function record(key, n) {
@@ -200,7 +197,10 @@ async function main({ files, symbols, literals, depth, limit, files0, callersOnl
           positions.push(positions.length < 6 ? n : "...");
         }
       }
-      for (const [i, line] of lines.entries()) {
+      let i = -1;
+      for (const line of sourceLines(text)) {
+        i++;
+        if (!line) continue;
         if (symbols.size) {
           for (const [token] of line.matchAll(/[$\p{ID_Continue}]+/gu)) {
             if (symbols.has(token)) record(token, i + 1);

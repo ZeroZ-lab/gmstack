@@ -314,3 +314,19 @@ test("strip query strings on the import specifier only", t => {
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /parts#1\/main\.ts:1/);
 });
+
+test("dense sources keep exact import and text lines without retaining a line array", t => {
+  const { root } = project(t, {
+    "core.py": "pass",
+    "bridge.py": "\n".repeat(1800000) + "from core import (\n    reader,\n    item,\n)\n",
+    "consumer.py": "import bridge\n",
+    "entry.js": "export const ok = 1",
+    "entry-client.ts": "\r\n".repeat(850000) + "import(\r\n  './entry.js'\r\n)",
+  });
+  const result = spawnSync(process.execPath, ["--max-old-space-size=32", script, "-s", "item", "core.py", "entry.js"],
+    { cwd: root, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr.slice(-200));
+  assert.match(result.stdout, /1  bridge\.py:1800001 <- core\.py  item:1800003/);
+  assert.match(result.stdout, /2  consumer\.py:1 <- bridge\.py/);
+  assert.match(result.stdout, /1  entry-client\.ts:850002 <- entry\.js/);
+});

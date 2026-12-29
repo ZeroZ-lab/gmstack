@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.1
+
+- Keep source selection within a small heap even with a million symbol matches. Merge matching lines as they are found, validate range-only requests up to the last requested line and skip unnecessary content hashes.
+- Share bounded file reads and line iteration with impact analysis. Preserve original byte accounting, line numbers, content IDs and incomplete-output warnings. Reject case variants of Git metadata paths in source requests.
+- Add a repeatable benchmark for dense source files and regression tests under a 32 MiB V8 old-space limit.
+
 ## 1.8.0
 
 - Run independent workspace packages concurrently with `--jobs`. Keep serial execution by default, wait for dependencies, report every failure in plan order and run the root scan last. Changing the worker count invalidates reuse.

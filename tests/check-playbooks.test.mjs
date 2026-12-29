@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, realpathSync, rmdirSync, cpSync, symlinkSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, realpathSync, rmSync, rmdirSync, cpSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -361,11 +361,22 @@ test("feature uses bounded symbol and range source reads with a safe fallback", 
   assert.match(flow, /Run final verification alone/);
 });
 
-test("source CLI serves explicit symbols, ranges and bounded incomplete results", () => {
-  const source = readFileSync(resolve(BUNDLED, "../scripts/source.mjs"), "utf8");
-  assert.match(source, /--max-bytes/);
-  assert.match(source, /Refusing symlink/);
-  assert.match(source, /No match/);
+test("the bundled source CLI reports both incomplete selections and refused paths", t => {
+  const { root } = setup();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const source = resolve(BUNDLED, "../scripts/source.mjs");
+  const select = path => spawnSync(process.execPath, [source, "--max-bytes", "1", "-s", "item,absent", path],
+    { cwd: root, encoding: "utf8" });
+  writeFileSync(join(root, "sample.js"), "const item = 0;\n");
+  const partial = select("sample.js");
+  assert.equal(partial.status, 1, partial.stderr);
+  assert.equal(partial.stdout, "");
+  assert.match(partial.stderr, /No match: absent/);
+  assert.match(partial.stderr, /--max-bytes/);
+  symlinkSync("sample.js", join(root, "link"));
+  const refused = select("link");
+  assert.equal(refused.status, 2);
+  assert.match(refused.stderr, /Refusing symlink/);
 });
 
 test("feature context packet makes the source command explicit", () => {
