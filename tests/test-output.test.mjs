@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -59,4 +61,95 @@ test("a failed command cannot hide passing lines behind a successful-looking sum
   if (process.platform !== "win32") {
     run(t, [process.execPath, "-e", 'process.kill(process.pid, "SIGTERM")'], 143);
   }
+});
+
+function large(t, program) {
+  const result = spawnSync(process.execPath, ["--max-old-space-size=32", cli, "--", process.execPath, "-e", program],
+    { maxBuffer: 32 * 1024 * 1024 });
+  assert.equal(result.status, 0, result.stderr.toString().slice(-250));
+  const info = JSON.parse(result.stderr);
+  t.after(() => rmSync(info.log, { force: true }));
+  assert.equal(info.exit, 0);
+  return { output: result.stdout, log: info.log };
+}
+
+test("large successful spec and TAP logs keep warnings and exact originals within a small heap", t => {
+  for (const tap of [false, true]) {
+    const prefix = tap ? "#" : "ℹ";
+    const head = tap ? "TAP version 13\r\n" : "";
+    const pass = tap ? "# Subtest: café\r\nok 1 - café\r\n  ---\r\n  duration_ms: 0.3\r\n  type: 'test'\r\n  ...\r\n"
+      : "✔ 计算总数 🧮 (2.125ms)\r\n";
+    const count = tap ? 120000 : 360000;
+    const alert = "warning: 慢\r\n";
+    const totals = ["tests " + count, "pass " + count, "fail 0", "cancelled 0", "skipped 0", "todo 0", "duration_ms 2"]
+      .map(line => prefix + " " + line).join("\r\n");
+    const program = [
+      'const write = text => require("node:fs").writeFileSync(1, text);',
+      "write(" + JSON.stringify(head) + ");",
+      "const batch = " + JSON.stringify(pass) + ".repeat(" + count / 200 + ");",
+      "for (let i=0; i<100; i++) write(batch);",
+      "write(" + JSON.stringify(alert) + ");",
+      "for (let i=0; i<100; i++) write(batch);",
+      "write(" + JSON.stringify(totals) + ");",
+    ].join("\n");
+    const { output, log } = large(t, program);
+    assert.equal(statSync(log).size, Buffer.byteLength(head + alert + totals) + count * Buffer.byteLength(pass));
+    assert.ok(statSync(log).size > 8 * 1024 * 1024);
+    assert.ok(output.length < 512, "expected a compact result, got " + output.length + " bytes");
+    assert.equal(output.toString(), head + alert + totals);
+  }
+});
+
+test("an invalid byte at the end of a large run preserves every original byte", t => {
+  const { output, log } = large(t, [
+    'const fs = require("node:fs");',
+    'fs.writeFileSync(1, "✔ a passing test (1.1ms)\\n".repeat(360000));',
+    'fs.writeFileSync(1, Buffer.from([0xed, 0xa0, 0x80, 0x0a]));',
+    'fs.writeFileSync(1, "ℹ pass 360000\\nℹ fail 0\\nℹ cancelled 0\\nℹ skipped 0\\nℹ todo 0\\nℹ duration_ms 1\\n");',
+  ].join("\n"));
+  assert.ok(output.length > 8 * 1024 * 1024);
+  assert.ok(output.equals(readFileSync(log)));
+});
+
+test("conflicting outcomes, extra summaries and TAP directives remain visible", t => {
+  const passing = "✔ initial case (0.7ms)\n";
+  const totals = "ℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 1\n";
+  const tap = "TAP version 13\n# Subtest: case # SKIP\nok 1 - case # SKIP\n  ---\n  duration_ms: 0.1\n  ...\n";
+  for (const text of ["✖ broken (1ms)\n" + passing + totals, passing + totals + totals,
+    "not ok 1 - failed\n" + passing + totals, tap + totals.replaceAll("ℹ", "#")]) {
+    assert.equal(run(t, print(text)).output, text);
+  }
+});
+
+test("sparse warnings and long diagnostics replay in order without restarting the child", t => {
+  const cwd = mkdtempSync(join(tmpdir(), "gm-output-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const path = join(cwd, "runs");
+  const warning = "warning: retained text 警告\n";
+  const totals = "ℹ tests 1200000\nℹ pass 1200000\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 1.2\n";
+  const { output } = large(t, [
+    'const fs = require("node:fs");',
+    'fs.appendFileSync(' + JSON.stringify(path) + ', "run\\n");',
+    'const batch = "✔ a passing test (1.1ms)\\n".repeat(2400);',
+    'for (let i = 0; i < 500; i++) {',
+    '  fs.writeFileSync(1, batch);',
+    '  fs.writeFileSync(1, ' + JSON.stringify(warning) + ');',
+    '}',
+    'fs.writeFileSync(1, "x".repeat(1000000) + "✔ inside a warning (1ms)\\r\\n");',
+    'fs.writeFileSync(1, ' + JSON.stringify(totals) + ');',
+  ].join("\n"));
+  assert.equal(readFileSync(path, "utf8"), "run\n");
+  assert.ok(output.equals(Buffer.from(warning.repeat(500) + "x".repeat(1000000) + "✔ inside a warning (1ms)\r\n" + totals)));
+});
+
+test("inconsistent test totals and a late TAP bailout force raw output", t => {
+  const spec = "✔ test (1.2ms)\nℹ tests 2\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 3\n";
+  const tap = "TAP version 13\n# Subtest: simple\nok 1 - simple\n  ---\n  duration_ms: 1.1\n  ...\nBail out! unexpected\n" +
+    "# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 3\n";
+  for (const text of [spec, tap]) assert.equal(run(t, print(text)).output, text);
+});
+
+test("large non-Node output is passed through byte for byte", t => {
+  const { log, output } = large(t, 'process.stdout.write("✔ keep (1.2ms)\\n".repeat(90000) + "completed")');
+  assert.ok(output.equals(readFileSync(log)));
 });

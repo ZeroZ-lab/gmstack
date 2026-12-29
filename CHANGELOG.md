@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.1
+
+- Compact successful Node spec and TAP output beyond 8 MiB with bounded memory. Retain warnings, long diagnostics, skips and TODOs, preserve the full private log and never rerun the child command.
+- Keep raw output for invalid UTF-8, conflicting outcomes, duplicate summaries, inconsistent totals and failures. Check for a possible Node summary before decoding large logs.
+
 ## 1.10.0
 
 - Preview a workspace with `workspace.mjs discover`. Review Git-visible verification entries, unconfigured packages and custom scripts without writing files or executing package commands.
