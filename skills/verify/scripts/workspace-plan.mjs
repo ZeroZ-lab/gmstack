@@ -13,8 +13,9 @@ import { policyProblem, scriptPolicy } from "./report.mjs";
 
 export const digest = value => createHash("sha256").update(value).digest("hex");
 export const configFile = ".gmstack/workspace.json";
-const git = (cwd, ...args) => execFileSync("git", [...gitReadOptions, ...args],
-  { cwd, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 128 * 1024 * 1024 });
+const gitOutput = (cwd, args, maxBuffer) => execFileSync("git", [...gitReadOptions, ...args],
+  { cwd, stdio: ["ignore", "pipe", "pipe"], maxBuffer });
+const git = (cwd, ...args) => gitOutput(cwd, args, 128 * 1024 * 1024);
 const decode = data => new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(data);
 
 // Resolve against the declared map only. A manifest must never cause reads
@@ -102,13 +103,24 @@ function declarations(config) {
   return packages;
 }
 
+// Lazy so repositories without a multi-module Go workspace pay no extra
+// Git or source-reading cost. Bound the inventory separately from metadata.
+function* goSources(root, packages) {
+  const args = ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ":(glob)**/*.go"];
+  const names = decode(gitOutput(root, args, 4 * 1024 * 1024));
+  for (const [file] of names.matchAll(/[^\0]+/g)) {
+    const path = owner(packages, file);
+    if (path) yield { path, file };
+  }
+}
+
 function graph(packages, root, repo, visible) {
   for (const path of packages.keys()) {
     const parent = owner(packages, path);
     if (parent) throw Error("Overlapping packages: " + parent + " and " + path);
   }
   const unknownNode = addNodeImports(root, repo, packages);
-  const unknownGo = addGoImports(repo, visible, packages);
+  const unknownGo = addGoImports(root, repo, visible, packages, goSources(root, packages));
   return { packages: dependencyOrder(packages), unresolved: unknownNode || unknownGo };
 }
 
@@ -328,7 +340,7 @@ export function discoverWorkspace(directory) {
     declared.set(path, []);
   }
   const unmapped = [...hints].filter(path => !candidates.has(path) && !declared.has(path) && !owner(declared, path)).sort();
-  // Keep the hand-written order and edges. Node-derived edges are displayed
+  // Keep the hand-written order and edges. Inferred edges are displayed
   // separately so a stale inferred dependency is never copied into the draft.
   const draft = declared.size ? {
     version: 1, packages: [...declared].map(([path, dependsOn]) => ({ path, dependsOn })),

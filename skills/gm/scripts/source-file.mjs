@@ -3,8 +3,8 @@ import { join } from "node:path";
 
 // Callers validate the project-relative path. Charge the original byte count,
 // including a UTF-8 BOM and CRLFs, even when the caller selects just one line.
-export function readSource(file, remaining) {
-  let path = ".", stat;
+export function readSource(file, remaining, root = ".") {
+  let path = root, stat;
   for (const part of file.split("/")) {
     path = join(path, part);
     stat = lstatSync(path);

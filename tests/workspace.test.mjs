@@ -899,3 +899,70 @@ test("ignored go.work files above a package invalidate evidence and expand the s
   symlinkSync("go.work.sum", file("packages/go.work"));
   assert.match(run("discover").stderr, /regular workspace input/);
 });
+
+function implicitGoWorkspace(t) {
+  const data = goWorkspace(t);
+  data.put(api + "/go.mod", "module example.test/api\ngo 1.21\n");
+  data.put("go.work", "go 1.21\nuse (\n ./packages/api\n ./packages/lib\n)\n");
+  return data;
+}
+
+test("Go workspace imports select a member and its consumers without a require directive", t => {
+  const { run, put, baseline, calls, draft, cwd, env } = implicitGoWorkspace(t);
+  put(api + "/client/use.go", 'package client\nimport (\n x "example.test/lib/inner"\n)\n');
+  put(lib + "/inner/value.go", "package inner\n");
+  baseline();
+  const preview = run("discover");
+  assert.equal(preview.status, 0, preview.stderr);
+  assert.deepEqual(preview.data.draft, draft);
+  assert.equal(preview.data.unresolved, false);
+  assert.deepEqual(preview.data.dependencies[api], [lib]);
+  const plan = spawnSync(process.execPath, [script, "plan", "--root", cwd, "--since", "HEAD", "--jobs", "2"],
+    { cwd: dirname(cwd), encoding: "utf8", env });
+  assert.equal(plan.status, 0, plan.stderr);
+  const data = JSON.parse(plan.stdout);
+  assert.deepEqual(data.selected, [lib, api, app, "."]);
+  assert.deepEqual(data.dependencies, preview.data.dependencies);
+  assert.equal(calls(), "");
+});
+
+test("Go workspace imports include untracked and test files but skip separate modules and non-package trees", t => {
+  const { run, put, baseline, calls, file } = implicitGoWorkspace(t);
+  const consumer = "package api_test\nimport _ `example.test/lib`\n";
+  put(api + "/client.go", 'package api\n// import "example.test/lib"\nimport "example.test/library"\n');
+  for (const folder of ["vendor", "testdata", ".cache", "_generated", "sub"]) put(api + "/" + folder + "/lib.go", consumer);
+  put(api + "/sub/go.mod", "module example.test/sub\n");
+  put(api + "/_local.go", consumer);
+  put(".git/info/exclude", api + "/ignored.go\n");
+  put(api + "/ignored.go", consumer);
+  baseline();
+  assert.deepEqual(run("discover").data.dependencies[api], []);
+  assert.deepEqual(run("plan", "--since", "HEAD").data.selected, [lib, "."]);
+  put(api + "/pending_test.go", consumer);
+  assert.deepEqual(run("discover").data.dependencies[api], [lib]);
+  baseline();
+  put(lib + "/value.go", "package lib\nconst Value = 43\n");
+  assert.deepEqual(run("plan", "--since", "HEAD").data.selected, [lib, api, app, "."]);
+  rmSync(file(api + "/pending_test.go"));
+  assert.deepEqual(run("discover").data.dependencies[api], []);
+  assert.equal(calls(), "");
+});
+
+test("Go workspace source inference treats unreadable imports conservatively and respects module boundaries", t => {
+  const { run, put, baseline, file, calls } = implicitGoWorkspace(t);
+  put(api + "/use.go", "package api\nimport (\n");
+  baseline();
+  const plan = run("plan", "--since", "HEAD");
+  assert.equal(plan.data.reason, "unresolved local dependency");
+  assert.equal(plan.data.selected.length, 5);
+  for (const code of [Buffer.from([0xff]), " ".repeat(2 * 1024 * 1024 + 1)]) {
+    put(api + "/use.go", code);
+    assert.equal(run("discover").data.unresolved, true);
+  }
+  rmSync(file(api + "/use.go"));
+  symlinkSync("../lib/value.go", file(api + "/use.go"));
+  assert.equal(run("discover").data.unresolved, true);
+  put("go.work", "go 1.21\nuse ./packages/api\n");
+  assert.equal(run("discover").data.unresolved, false);
+  assert.equal(calls(), "");
+});

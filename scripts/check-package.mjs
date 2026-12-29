@@ -50,8 +50,10 @@ try {
   ] }));
   put(".gmstack/playbooks/trace.md", "---\nextends:\nwhen: trace this fixture for gmstack:trace\n---\n1. Inspect logs.\n");
   put(".gitleaks.toml", '[[rules]]\nid="synthetic"\ndescription="fixture"\nregex="GMSTACK_TEST_[0-9]{8}"\n');
-  put("app/go.mod", "module example.test/app\nrequire example.test/library v0.1.0\nreplace example.test/library => ../library\n");
-  put("library/go.mod", "module example.test/library\n");
+  put("go.work", "go 1.21\nuse (\n ./app\n ./library\n)\n");
+  put("app/go.mod", "module example.test/app\ngo 1.21\n");
+  put("app/use.go", 'package app\nimport "example.test/library/client"\nfunc Check() { client.Use() }\n');
+  put("library/go.mod", "module example.test/library\ngo 1.21\n");
   put("library/item.go", "package library\nfunc Item() {}\n");
   put("library/client/use.go", 'package client\nimport "example.test/library"\nfunc Use() { library.Item() }\n');
   put(".gitignore", ".gmstack/reports/\n");
@@ -65,7 +67,8 @@ try {
     /1  library\/client\/use\.go:2 <- library\/  Item:3/);
   const hints = JSON.parse(cli("gm/scripts/impact", 0, "--json", "library/item.go"));
   assert.equal(hints.complete, true);
-  assert.deepEqual(hints.candidates.map(item => item.file), ["library/client/use.go"]);
+  assert.deepEqual(hints.candidates.map(({ file, distance }) => [file, distance]),
+    [["library/client/use.go", 1], ["app/use.go", 2]]);
   assert.equal(cli("gm/scripts/source", 0, "library/item.go:2-2"), "library/item.go:2-2\nfunc Item() {}\n");
   const workspace = "verify/scripts/workspace", checker = "verify/scripts/check-report";
   const preview = JSON.parse(cli(workspace, 0, "discover"));

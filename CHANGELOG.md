@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.0
+
+- Include workspace consumers that import a listed Go module without a matching require directive. Check visible imports, including tests and subpackages, within the active go.work. Keep manual edges, skip separate modules and avoid launching Go.
+- Read source only for unresolved member relationships. Bound the path inventory and source reads, and select all packages when the imports cannot be inspected reliably.
+
 ## 1.12.1
 
 - Limit DSH skill name conversion to the built-in routing guidance. Keep project playbook descriptions, checklist labels and resumed task data intact, including literal references to Claude skills.

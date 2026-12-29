@@ -10,7 +10,7 @@ Set `workspace` to the absolute path of [workspace.mjs](../scripts/workspace.mjs
 node "$workspace" discover
 ~~~
 
-`discover` reads Git-visible `scripts/verify.sh` entries, package metadata and any existing workspace map. It writes nothing and never launches package commands. Its JSON is a proposal for review.
+`discover` reads Git-visible `scripts/verify.sh` entries, package metadata, Go import declarations in multi-module workspaces and any existing workspace map. It writes nothing and never launches package commands. Its JSON is a proposal for review.
 
 | Field | What to review |
 |---|---|
@@ -48,7 +48,11 @@ For each declared package with a Git-visible `go.mod`, the coordinator matches `
 
 For example, if `packages/api/go.mod` requires `example.test/lib` and contains `replace example.test/lib => ../lib`, an edit in `packages/lib` selects the library, API and their declared consumers. The root runs last. Review `discover` before applying the draft. Inferred dependencies do not overwrite `dependsOn`.
 
-The planner runs no Go commands and never opens replacement targets outside the declared packages. It does not select module versions. Possible version-specific targets may add extra checks. Unsupported local paths, ambiguous modules and unrecognized replacement syntax expand the incremental run to all packages. Declare imports without a matching `require`, nested modules and custom `GOWORK` behavior explicitly. Check the graph for cycles before running in parallel.
+Members of the same `go.work` can import each other without a `require` directive. The coordinator checks Git-visible `.go` imports for those edges, including tests and platform-specific files. It skips separate modules, `vendor`, `testdata` and files or directories starting with a dot or underscore. A new untracked source counts unless Git ignores it. The coordinator skips source discovery when there are no other workspace members to resolve.
+
+The planner runs no Go commands and never opens replacement targets outside the declared packages. It does not evaluate build tags or select module versions. Possible version-specific targets may add extra checks. Declare generated or ignored imports, dependencies across separate workspaces and custom `GOWORK` behavior explicitly. Check the graph for cycles before running in parallel.
+
+Unsupported local paths, ambiguous modules, unreadable import declarations and source limits expand incremental selection to all packages. The Go source budget is 10,000 files, 2 MiB per file and 64 MiB total. The Git list of Go paths is limited to 4 MiB. Check `unresolved` in the preview and review the dependency order before running checks concurrently.
 
 ### Local verification inputs
 

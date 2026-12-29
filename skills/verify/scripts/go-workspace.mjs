@@ -1,6 +1,6 @@
 import { posix } from "node:path";
-import { goModuleName } from "../../gm/scripts/go-impact.mjs";
-import { sourceLines } from "../../gm/scripts/source-file.mjs";
+import { goImports, goModuleName } from "../../gm/scripts/go-impact.mjs";
+import { readSource, sourceLines } from "../../gm/scripts/source-file.mjs";
 
 // Read one directive at a time. Local paths can be double-quoted. Do not
 // guess at string escapes, native path separators or incomplete groups.
@@ -62,7 +62,44 @@ function target(dir, name) {
   return posix.join(dir, name).replace(/\/$/, "");
 }
 
-export function addGoImports(repo, visible, packages) {
+// All modules listed in go.work are main modules. Their imports need not
+// appear in require directives. Match the longest module prefix, including
+// test imports, without attempting to evaluate platform or build constraints.
+function sourceImports(root, repo, visible, consumers, sources) {
+  let remaining = 64 * 1024 * 1024, files = 0;
+  for (const { path, file } of sources) {
+    const entry = consumers.get(path);
+    if (!entry) continue;
+    const parts = file.slice(path.length + 1).split("/");
+    if (parts.some(name => /^[._]/.test(name) || name === "vendor" || name === "testdata")) continue;
+    let dir = path, nested = false;
+    for (const name of parts.slice(0, -1)) {
+      dir += "/" + name;
+      if (visible.has(dir + "/go.mod") && repo.file(dir + "/go.mod")) {
+        nested = true;
+        break;
+      }
+    }
+    // The index can still list a file removed from the worktree.
+    if (nested || !repo.has(file)) continue;
+    if (++files > 10000) return false;
+    const source = readSource(file, Math.min(remaining, 2 * 1024 * 1024), root);
+    remaining -= source.size;
+    for (const name of goImports(source.text).keys()) {
+      if (name.length > 4096) return false;
+      for (let end = name.length; end > 0; end = name.lastIndexOf("/", end - 1)) {
+        const target = entry.members.get(name.slice(0, end));
+        if (!target) continue;
+        if (target === ".") return false;
+        if (target !== path) entry.inferred.add(target);
+        break;
+      }
+    }
+  }
+  return true;
+}
+
+export function addGoImports(root, repo, visible, packages, sources) {
   const modules = new Map(), workspaces = new Map();
   let unresolved = false;
   function moduleAt(path) {
@@ -120,6 +157,7 @@ export function addGoImports(repo, visible, packages) {
     }
   }
 
+  const consumers = new Map();
   for (const [path, mod] of modules) {
     const edges = new Set(packages.get(path));
     const work = nearest(path);
@@ -130,13 +168,33 @@ export function addGoImports(repo, visible, packages) {
       if (packages.has(dir)) edges.add(dir);
       else unresolved = true;
     }
+    // No source scan is needed when every other member is already required.
+    let otherMembers = active ? work.members.size - 1 : 0;
     for (const name of mod.required) {
-      if (active && work.members.has(name)) add(work.members.get(name));
+      if (active && work.members.has(name) && name !== mod.name) {
+        add(work.members.get(name));
+        otherMembers--;
+      }
       // Include possible version-specific targets conservatively. The
       // planner has no module cache and does not perform version selection.
       for (const dir of replacements.get(name) ?? []) add(dir);
     }
     packages.set(path, [...edges]);
+    if (otherMembers) consumers.set(path, { members: work.members, inferred: new Set() });
+  }
+  if (consumers.size) {
+    try {
+      if (!sourceImports(root, repo, visible, consumers, sources)) return true;
+    } catch {
+      // Invalid source, links and inventory limits must not hide consumers.
+      return true;
+    }
+    for (const [path, { inferred }] of consumers) {
+      if (!inferred.size) continue;
+      const edges = new Set(packages.get(path));
+      for (const target of [...inferred].sort()) edges.add(target);
+      packages.set(path, [...edges]);
+    }
   }
   return unresolved;
 }
