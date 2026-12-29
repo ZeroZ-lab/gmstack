@@ -1,4 +1,5 @@
-import { lstatSync, readFileSync } from "node:fs";
+import { readJson } from "../../gm/scripts/json-input.mjs";
+import { lstatSync } from "node:fs";
 import { safePath } from "./files.mjs";
 export { safePath };
 
@@ -23,7 +24,7 @@ export function keys(object, allowed, label) {
 function load(path, ids) {
   const stat = lstatSync(path);
   if (!stat.isFile() || stat.size > 1024 * 1024) throw new Error("Expected a regular catalog file up to 1 MiB");
-  const data = JSON.parse(readFileSync(path, "utf8"));
+  const data = readJson(path, "team library");
   keys(data, ["version", "rules", "aliases"], "library");
   const { rules: templates = [], aliases } = data;
   if (data.version !== 1 || !Array.isArray(templates) || (!templates.length && !Object.keys(aliases ?? {}).length)) {

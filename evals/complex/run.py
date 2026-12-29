@@ -26,9 +26,10 @@ RESOLVER_HOOK = {
     "hooks/session-start.sh": "2712a269a6ccb3b6282e5a28092192375890744f64d8a476bb7fb298f4917608",
     "hooks/playbooks.mjs": "ec37a9c1b4134a3343596c48842a019e525ed7ba49294383cc1176848780a35c",
     "skills/gm/scripts/check-playbooks.mjs": "6fc68be5a312d376db6c0b27a714e5b8870194facb0f750be9cae5322fd7f64b",
-    "skills/gm/scripts/task.mjs": "fd9fb7f97bad8a5f77c6ac04f941a524db6382eef00d02dcecca6bd79d3fdfe4",
+    "skills/gm/scripts/task.mjs": "dbf5369d9991505662076983e67c5d26b967ae1b66adba5b715bb9f0e13d29d8",
     "skills/gm/scripts/task-snapshot.mjs": "aa9b15980f28439a5de68b43098a27c2f11bacb1c73250864fa545fce1a5a454",
     "skills/gm/scripts/journal.mjs": "038e4813df39470db55d2820ae78e1db0c5ab89b67eb4dbb411b2394cf16384f",
+    "skills/gm/scripts/json-input.mjs": "a4b700e7c5b7a6f537ead9b992ab4bc48d2a327780eb8107dc0c00adb5f3f3ac",
     "skills/gm/scripts/git-read.mjs": "8bb30b3d94df2916b42510efdf454d5f9983ce76ccbfc139de68f799cdfd21a9",
     "skills/gm/scripts/local-output.mjs": "faf933f2fb547e0ef3e1dd024fbd86af743720c461256ff41519a8d5f4dc6f38",
 }

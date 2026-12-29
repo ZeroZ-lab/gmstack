@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.4
+
+- Report the source and available position of malformed JSON without echoing input fragments in task, feature, gate and setup diagnostics. Reject invalid UTF-8 in commands, previews, journals, supplied evidence, bindings, catalogs and challenge cases.
+- Enforce the same 16 MiB preview limit for doctor input from files and pipes. Stop reading oversized streams before JSON parsing.
+
 ## 1.11.3
 
 - Read feature journal revisions in order and retain only the necessary evidence, matching retry and latest verification. Avoid loading every historical command or searching the entire history once per criterion.

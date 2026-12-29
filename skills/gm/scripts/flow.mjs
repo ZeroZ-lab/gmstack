@@ -1,8 +1,9 @@
 #!/usr/bin/env node
+import { readJson } from "./json-input.mjs";
 // Local feature evidence. The runner observes command results; review is supplied by the host caller.
 import { execFileSync, spawnSync } from "node:child_process";
 import { taskDirectory, prepareTasks, lastRevision, revisionFile, append, runLogged, scanLog, validLog } from "./journal.mjs";
-import { existsSync, lstatSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { candidateId, verificationRuntime } from "./candidate.mjs";
@@ -54,7 +55,7 @@ function readHistory(dir) {
   function read(index) {
     const file = revisionFile(dir, index);
     if (!lstatSync(file).isFile()) reject("invalid feature record");
-    const event = JSON.parse(readFileSync(file, "utf8"));
+    const event = readJson(file, "feature journal");
     if (event?.revision !== index || (index === 0 && ![1, 2].includes(event.schemaVersion))) {
       reject("feature history is incomplete or uses a different schema version");
     }

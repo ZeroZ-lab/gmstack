@@ -28,6 +28,8 @@ node "$gm/scripts/task.mjs" start calc <<'JSON'
 JSON
 ```
 
+Supply UTF-8 JSON for task plans, updates and reconciliations. Malformed input stops the operation before a new revision is written.
+
 Keep one active task per worktree. Never replace it to bypass failure. If the user explicitly cancels or changes the contract, reconcile edits against both scopes, then `archive ID REV`. Start replacements with all remaining requirements.
 
 ## External edits on resume

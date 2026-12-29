@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readJson } from "../../gm/scripts/json-input.mjs";
 // Inventory metadata and executable locations. Do not invoke inspected tools.
 import { accessSync, constants, existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { delimiter, dirname, isAbsolute, join, relative, resolve } from "node:path";
@@ -221,7 +222,24 @@ function inheritedPins(root, top, local, stacks, runtime, review) {
   return sources;
 }
 
-function doctor({ root = ".", plan }) {
+async function readPreview(path) {
+  const limit = 16 * 1024 * 1024;
+  if (path !== "-") {
+    const info = lstatSync(path);
+    if (!info.isFile() || info.size > limit) throw Error("Expected a regular preview up to 16 MiB");
+    return readJson(path, "blueprint preview");
+  }
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of process.stdin) {
+    size += chunk.length;
+    if (size > limit) throw Error("Expected a preview up to 16 MiB");
+    chunks.push(chunk);
+  }
+  return readJson(Buffer.concat(chunks, size), "blueprint preview");
+}
+
+async function doctor({ root = ".", plan }) {
   const repo = inspectPackage(root);
   root = realpathSync(root);
   const problems = [], review = [], detected = new Set(), runtime = {};
@@ -284,11 +302,7 @@ function doctor({ root = ".", plan }) {
   } else review.push("No generated policy. Inspect the existing verification entry.");
   if (scope === "nested") review.push("Use the Git root for workspace CI and the shared scan.");
   if (scope === "export") review.push("Source export. No local Git history or staging evidence.");
-  if (plan && plan !== "-") {
-    const info = lstatSync(plan);
-    if (!info.isFile() || info.size > 16 * 1024 * 1024) throw Error("Expected a regular preview up to 16 MiB");
-  }
-  const preview = plan === undefined ? undefined : JSON.parse(readFileSync(plan === "-" ? 0 : plan, "utf8"));
+  const preview = plan === undefined ? undefined : await readPreview(plan);
   const required = preview === undefined ? new Set(["node", "git"]) : planRequirements(preview, manifest, root, problems, review);
   if (preview?.project?.tier && tier && preview.project.tier !== tier) problems.push("Preview tier differs from CHECKLIST.md");
   if (preview?.project?.stack && !stacks.includes(preview.project.stack)) review.push("Confirm the preview stack against package metadata.");
@@ -311,7 +325,7 @@ try {
   } });
   if (values.help) console.log(usage);
   else {
-    const data = doctor(values);
+    const data = await doctor(values);
     if (values.json) console.log(JSON.stringify(data));
     else {
       console.log("gmstack " + data.version + " · Node " + data.node + " · " + data.scope + " · " + data.stacks.join(", "));

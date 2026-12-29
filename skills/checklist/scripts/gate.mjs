@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readJson } from "../../gm/scripts/json-input.mjs";
 import { gitReadOptions, hiddenIndexEntry } from "../../gm/scripts/git-read.mjs";
 import { isLocalOutput } from "../../gm/scripts/local-output.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -21,7 +22,7 @@ function readEvidence(evidencePath) {
   const stat = lstatSync(evidencePath, { throwIfNoEntry: false });
   if (!stat) return undefined;
   if (!stat.isFile()) throw new Error("The supplied evidence path must be a regular file");
-  const evidence = JSON.parse(readFileSync(evidencePath, "utf8"));
+  const evidence = readJson(evidencePath, "gate evidence");
   if (!record(evidence) || evidence.version !== 1) throw new Error("Expected a version 1 gate evidence object");
   return evidence;
 }

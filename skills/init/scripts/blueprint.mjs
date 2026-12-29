@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { jsonMessage, readJson } from "../../gm/scripts/json-input.mjs";
+import { mkdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { blueprint, inspectPackage, suggest } from "./project.mjs";
@@ -48,7 +49,7 @@ function preview(files, destination, root) {
   }
 }
 
-let comparisonInput;
+let jsonSource = "project metadata, binding or team library";
 try {
   const { values } = parseArgs({ options: {
     evolve: { type: "string" }, log: { type: "string" }, changed: { type: "string", multiple: true },
@@ -68,29 +69,23 @@ try {
     console.log(JSON.stringify(catalog(values.library), null, 2));
   } else if (values.suggest) {
     if (values.out !== undefined || values.check !== undefined) throw new Error(usage);
-    const data = process.stdin.isTTY ? "" : readFileSync(0, "utf8").trim();
-    const input = JSON.parse(data || "{}");
+    const input = process.stdin.isTTY ? {} : readJson(0, "suggestion input", { allowEmpty: true });
     console.log(JSON.stringify(values.design ? adapt(input, values) : suggest(input, values.root, values.library), null, 2));
   } else {
     if (values.out !== undefined && values.check !== undefined) throw new Error(usage);
-    if (values.evolve !== undefined) comparisonInput = "proposed design";
-    const input = JSON.parse(readFileSync(0, "utf8"));
-    if (comparisonInput) comparisonInput = "project metadata, binding or team library";
-    const gofmt = comparisonInput && values.gofmt ? { redact: true } : values.gofmt;
+    const evolving = values.evolve !== undefined;
+    const input = readJson(0, evolving ? "proposed design" : "blueprint input");
+    const gofmt = evolving && values.gofmt ? { redact: true } : values.gofmt;
     const plan = !values.design ? blueprint(input, values.root, values.library)
       : values.root === undefined ? design(input, values.library, gofmt) : adapt(input, { ...values, gofmt });
     if (values.out !== undefined) preview(plan.files, values.out, values.root);
-    if (comparisonInput) comparisonInput = "approved preview or embedded record";
-    const result = values.evolve !== undefined ? evolve(plan, values)
+    if (evolving) jsonSource = "approved preview or embedded record";
+    const result = evolving ? evolve(plan, values)
       : values.check === undefined ? plan : compare(plan.files, values.check);
-    if (values.evolve !== undefined && result.needsAttention) process.exitCode = 1;
+    if (evolving && result.needsAttention) process.exitCode = 1;
     console.log(JSON.stringify(result, null, 2));
   }
 } catch (error) {
-  // JSON.parse can quote command arguments or test source on malformed input.
-  if (comparisonInput && error instanceof SyntaxError) {
-    const location = error.message.match(/ at position \d+(?: \(line \d+ column \d+\))?$/)?.[0] ?? "";
-    console.error("Invalid JSON in " + comparisonInput + location);
-  } else console.error(error.message);
+  console.error(jsonMessage(error, jsonSource));
   process.exitCode = 2;
 }

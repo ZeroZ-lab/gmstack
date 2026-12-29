@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync } from "node:fs";
+import { readJson } from "../../gm/scripts/json-input.mjs";
 import { parseArgs } from "node:util";
 import { prepare } from "./challenge-plan.mjs";
 import { challenge } from "./challenge-run.mjs";
@@ -19,7 +19,7 @@ async function main() {
   if ((values.timeout !== undefined && !values.run) || !Number.isInteger(timeout) || timeout < 100 || timeout > 120000) {
     throw new Error("Use --timeout 100..120000 only with --run");
   }
-  const work = prepare(JSON.parse(readFileSync(0, "utf8")), values);
+  const work = prepare(readJson(0, "challenge design"), values);
   const trials = values.run ? await challenge(work, values.root, timeout)
     : work.trials.map(({ probe, rule, ...info }) => ({ ...info, outcome: "planned" }));
   const report = { ...work.summary, mode: values.run ? "run" : "plan", trials };

@@ -273,6 +273,10 @@ test("an otherwise eligible candidate with no baseline is blocked", (t) => {
 
 test("a supplied evidence file with invalid JSON and invalid CLI arguments return 2", (t) => {
   const { root, path } = withEvidence(t);
+  writeFileSync(path, "PRIVATE_SAMPLE invalid");
+  const invalid = gate(root, "--evidence", path);
+  assert.match(invalid.blockers[0].reason, /Invalid JSON.*evidence/);
+  assert.doesNotMatch(JSON.stringify(invalid), /PRIVATE/);
   writeFileSync(path, "{");
   for (const judged of [gate(root, "--evidence", path), gate(root, "--unknown")]) {
     assert.equal(judged.status, 2);

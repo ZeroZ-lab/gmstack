@@ -1,3 +1,4 @@
+import { readJson } from "../../gm/scripts/json-input.mjs";
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -97,7 +98,7 @@ function behavior(spec, root, stack, checks) {
   if (spec === undefined) return { files: new Map(), probes: [] };
   const stat = lstatSync(spec);
   if (!stat.isFile() || stat.size > 1024 * 1024) throw new Error("Expected a regular cases file up to 1 MiB");
-  const data = JSON.parse(readFileSync(spec, "utf8"));
+  const data = readJson(spec, "challenge cases");
   keys(data, ["version", "files", "probes"], "cases");
   if (data.version !== 1 || !Array.isArray(data.probes) || !data.probes.length) {
     throw new Error("Expected version 1 and non-empty probes");

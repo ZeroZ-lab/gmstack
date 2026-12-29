@@ -1,5 +1,6 @@
+import { readJson } from "../../gm/scripts/json-input.mjs";
 import { createHash } from "node:crypto";
-import { lstatSync, readFileSync } from "node:fs";
+import { lstatSync } from "node:fs";
 import { basename } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { design } from "./design.mjs";
@@ -13,7 +14,7 @@ function readBindings(file) {
   if (file === undefined) return {};
   const info = lstatSync(file);
   if (!info.isFile() || info.size > 1024 * 1024) throw new Error("Expected a regular binding file up to 1 MiB");
-  const value = JSON.parse(readFileSync(file, "utf8"));
+  const value = readJson(file, "binding");
   keys(value, ["source", "modules", "testApi", "commands"], "binding");
   if (value.modules !== undefined) record(value.modules, "module binding");
   return value;

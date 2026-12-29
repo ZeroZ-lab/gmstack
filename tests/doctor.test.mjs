@@ -272,3 +272,25 @@ test("doctor recognizes source entry types without conflating declarations or Ja
   const checked = JSON.parse(run(null, "--root", "pkg").stdout);
   assert.deepEqual(checked.stacks, ["javascript"]);
 });
+
+test("doctor enforces the same UTF-8 byte budget for a preview file and a pipe", t => {
+  const { cwd, put } = fixture(t);
+  const source = '{"tools":[],"commands":{},"name":"界"}';
+  const exact = Buffer.alloc(16 * 1024 * 1024, 32);
+  exact.write(source);
+  const tooLarge = Buffer.concat([exact, Buffer.from(" ")]);
+  const invalid = Buffer.from(source);
+  invalid[invalid.indexOf("界")] = 0xff;
+  for (const [input, status] of [[exact, 0], [tooLarge, 2], [invalid, 2]]) {
+    put("plan.json", input);
+    for (const path of ["plan.json", "-"]) {
+      const result = spawnSync(process.execPath, [script, "--json", "--plan", path],
+        { cwd, encoding: "utf8", input: path === "-" ? input : undefined });
+      assert.equal(result.status, status, result.stderr);
+      if (status) {
+        assert.equal(result.stdout, "");
+        assert.match(result.stderr, input === tooLarge ? /16 MiB/ : /UTF-8/);
+      } else assert.deepEqual(JSON.parse(result.stdout).problems, []);
+    }
+  }
+});

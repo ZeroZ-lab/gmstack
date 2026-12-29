@@ -1,6 +1,7 @@
 #!/usr/bin/env node
+import { readJson } from "./json-input.mjs";
 import { execFileSync } from "node:child_process";
-import { lstatSync, readFileSync } from "node:fs";
+import { lstatSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { snapshot, pinExternal } from "./task-snapshot.mjs";
 import { taskDirectory, prepareTasks, lastRevision, revisionFile, append, runLogged, scanLog, validLog } from "./journal.mjs";
@@ -42,7 +43,7 @@ function latest(dir) {
   if (revision < 0) return;
   const file = revisionFile(dir, revision);
   if (!lstatSync(file).isFile()) reject("invalid checkpoint file");
-  const state = JSON.parse(readFileSync(file, "utf8"));
+  const state = readJson(file, "task checkpoint");
   if (state.version !== 1 || state.revision !== revision ||
       !["active", "closed", "archived"].includes(state.status)) reject("invalid checkpoint history");
   definition(state.plan);
@@ -133,7 +134,7 @@ function main([action, id, revision, ...args]) {
   if (action === "start") {
     if (!idPattern.test(id ?? "") || revision !== undefined) reject(usage);
     if (active) reject("active task already exists, run check", 1);
-    const plan = definition(JSON.parse(readFileSync(0, "utf8")));
+    const plan = definition(readJson(0, "task plan"));
     const initial = snapshot(root);
     return publish({ initial, evidence: {}, saved: initial.fingerprint, version: 1, status: "active", id, plan, next: plan.steps[0].acceptance, blocker: "" });
   }
@@ -147,10 +148,10 @@ function main([action, id, revision, ...args]) {
   if (!active || id !== previous.id || revision !== String(previous.revision)) reject("task or revision mismatch, run check", 1);
   if (action === "archive") return publish({ ...previous, status: "archived" });
   const state = inspect(previous);
-  if (action === "reconcile") return publish(reconcile(root, previous, state, JSON.parse(readFileSync(0, "utf8"))));
+  if (action === "reconcile") return publish(reconcile(root, previous, state, readJson(0, "reconciliation input")));
   if (state.branchChanged || state.outside.length) reject("branch or scope drift, run check", 1);
   if (action === "save") {
-    const input = JSON.parse(readFileSync(0, "utf8"));
+    const input = readJson(0, "task update");
     if (!keys(input, ["next", "blocker"]) || !text(input.next) ||
         (input.blocker !== undefined && typeof input.blocker !== "string")) reject("save requires next and optional blocker");
     return publish({ ...previous, ...input, saved: state.fingerprint });
