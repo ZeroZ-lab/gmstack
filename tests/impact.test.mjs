@@ -259,7 +259,7 @@ test("files0 accepts chunked input from a slow inventory without racing the writ
 test("help works outside a checkout and describes hint types and incomplete scans", () => {
   const r = spawnSync(process.execPath, [script, "--help"], { cwd: tmpdir(), encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
-  for (const flag of ["-s", "-t", "--files0", "--callers-only", "--depth", "--limit"]) {
+  for (const flag of ["-s", "-t", "--json", "--files0", "--callers-only", "--depth", "--limit"]) {
     assert.ok(r.stdout.includes(flag));
   }
   assert.match(r.stdout, /text.*match/i);
@@ -491,4 +491,65 @@ test("large Go packages share one import edge per consumer under a small heap", 
   assert.equal(result.status, 1, result.stderr.slice(-200));
   assert.match(result.stdout, /1  use\/\d+\.go:2 <- pkg\//);
   assert.match(result.stderr, /0 skipped sources, 1099 omitted candidates/);
+});
+
+test("JSON preserves paths, reasons and typed positions without parsing presentation text", t => {
+  const { run } = project(t, {
+    "root.ts": 'import "./child  via file.ts";',
+    "lib:in.ts": 'import "./root.ts";\nvalue();\nvalue();\nvalue();\nvalue();\nvalue();\nvalue();\nvalue();',
+    "consumer.ts": 'import "./lib:in.ts";',
+    "child  via file.ts": "export {};",
+    "测试.ts": 'const data = "hello 💡";\n',
+  });
+  const args = ["--json", "-s", "value,missing", "-t", "hello 💡", "-t", 'format("x")', "root.ts"];
+  const result = run(...args);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, "");
+  const data = JSON.parse(result.stdout);
+  assert.equal(data.version, 1);
+  assert.deepEqual(data.roots, ["root.ts"]);
+  assert.equal(data.complete, true);
+  assert.deepEqual(data.skippedPaths, []);
+  assert.deepEqual(data.unmatched, [{ kind: "symbol", value: "missing" }, { kind: "literal", value: 'format("x")' }]);
+  assert.deepEqual(data.candidates, [
+    { kind: "caller", file: "lib:in.ts", line: 1, target: "root.ts", distance: 1,
+      matches: [{ kind: "symbol", value: "value", lines: [2, 3, 4, 5, 6, 7], truncated: true }] },
+    { kind: "text", file: "测试.ts", line: 1,
+      matches: [{ kind: "literal", value: "hello 💡", lines: [1], truncated: false }] },
+    { kind: "input", file: "child  via file.ts", via: { file: "root.ts", line: 1 }, matches: [] },
+    { kind: "caller", file: "consumer.ts", line: 1, target: "lib:in.ts", distance: 2, matches: [] },
+  ]);
+  const partial = run("--callers-only", "--depth", "1", ...args);
+  assert.equal(partial.status, 1, partial.stderr);
+  const trimmed = JSON.parse(partial.stdout);
+  assert.equal(trimmed.complete, false);
+  assert.equal(trimmed.omitted, 1);
+  assert.deepEqual(trimmed.candidates, data.candidates.slice(0, 2));
+});
+
+test("JSON reports bounded skipped paths and Go package targets without file contents", t => {
+  const { run, root, put } = project(t, {
+    "go.mod": "module example.org/app",
+    "main.go": "package lib\n",
+    "consumer/main.go": 'package main\nimport "example.org/app"\n',
+    "more/main.go": 'package more\nimport "example.org/app"\n',
+    "secret": 'package private\n// Never copy this line',
+  });
+  for (let i = 0; i < 24; i++) symlinkSync("secret", join(root, "link" + i + ".go"));
+  put("bad/go.mod", "not a module");
+  const r = run("--json", "--limit", "1", "main.go");
+  assert.equal(r.status, 1, r.stderr);
+  assert.equal(r.stderr, "");
+  const data = JSON.parse(r.stdout);
+  assert.equal(data.skipped, 25);
+  assert.equal(data.skippedPaths.length, 10);
+  assert.ok(data.skippedPaths.includes("bad/go.mod"));
+  assert.equal(data.complete, false);
+  assert.equal(data.omitted, 1);
+  assert.equal(data.candidates.length, 1);
+  assert.equal(data.candidates[0].target, "./");
+  assert.doesNotMatch(r.stdout, /secret|Never copy|package main|example\.org/);
+  const invalid = run("--json", "link3.go");
+  assert.equal(invalid.status, 2);
+  assert.equal(invalid.stdout, "");
 });

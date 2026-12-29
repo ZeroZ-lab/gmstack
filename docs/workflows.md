@@ -70,6 +70,8 @@ Use `--callers-only` to omit direct dependency hints and `-t` for a literal such
 rg --files -0 skills scripts tests | node skills/gm/scripts/impact.mjs --files0 skills/gm/scripts/local-output.mjs
 ```
 
+Add `--json` to read [structured results](../skills/plan/references/impact.md#structured-results) without splitting terminal labels. A partial scan still returns candidates. Check `complete`, `skippedPaths` and `omitted` before drawing conclusions.
+
 ## Project files
 
 gmstack creates directories under `.gmstack/` as needed. Share `routing` and `playbooks/` with the team. Commit `plans/` when required. Ignore `tasks/`, `trail/` and `reports/` individually so configuration stays visible. Local checkpoints and feature journals (`tasks/flow/<id>/`) can be lost when cleaning ignored files. Keep CHECKLIST.md at the root and product and architecture documents in docs/.

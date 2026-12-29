@@ -6,7 +6,7 @@ import { goPackages } from "./go-impact.mjs";
 import { readSource, sourceLines } from "./source-file.mjs";
 import { isLocalOutput } from "./local-output.mjs";
 
-const usage = "impact.mjs [-s name,other] [-t substring] [--callers-only] [--files0] [--depth 4] [--limit 50] [--] source-file ...";
+const usage = "impact.mjs [-s name,other] [-t substring] [--json] [--callers-only] [--files0] [--depth 4] [--limit 50] [--] source-file ...";
 const help = `${usage}
 
 Run at the Git root with JS, TS, Python or Go source paths. Use --files0
@@ -16,6 +16,7 @@ same-package names. Numbers show reverse import distance.
 The arrow points to the imported file or Go package directory. An input is
 a direct dependency of a starting file. --callers-only omits input hints.
 A text match can be unrelated to the import graph.
+Use --json for versioned candidates, matching lines and incomplete results.
 
 Use -s for exact identifiers and repeat -t for literal snippets. Each
 term shows up to six line numbers per file. Follow imports up to --depth
@@ -30,11 +31,12 @@ const testFile = /(?:^|\/)(?:__tests__|tests|specs)\/|(?:^|\/)test_|[._](?:test|
 
 function options(args) {
   const files = new Set(), symbols = new Set(), literals = new Set();
-  let depth = 4, limit = 50, flags = true, files0 = false, callersOnly = false;
+  let depth = 4, limit = 50, flags = true, files0 = false, callersOnly = false, json = false;
   for (let i = 0; i < args.length; i++) {
     const item = args[i];
     if (flags && item === "--") flags = false;
     else if (flags && item === "--callers-only") callersOnly = true;
+    else if (flags && item === "--json") json = true;
     else if (flags && item === "--files0") files0 = true;
     else if (flags && item === "-t") {
       const value = args[++i];
@@ -57,7 +59,7 @@ function options(args) {
     }
   }
   if (!files.size || symbols.size + literals.size > 24) throw Error(usage);
-  return { files, symbols, literals, depth, limit, files0, callersOnly };
+  return { files, symbols, literals, depth, limit, files0, callersOnly, json };
 }
 
 // Use an explicit, NUL-separated inventory for source archives. Never fall
@@ -178,7 +180,25 @@ function pyImports(path, lines, edge) {
   }
 }
 
-async function main({ files, symbols, literals, depth, limit, files0, callersOnly }) {
+// Internally literal keys are JSON strings, distinct from identifier keys.
+function term(key) {
+  return key.startsWith('"') ? { kind: "literal", value: JSON.parse(key) } : { kind: "symbol", value: key };
+}
+
+function describe(item) {
+  const { file, kind, via, matches } = item;
+  let path;
+  if (kind === "caller") path = item.distance + "  " + file + ":" + item.line + " <- " + item.target;
+  else if (kind === "input") path = "input  " + file + "  via " + via.file + ":" + via.line;
+  else path = "text  " + file + ":" + item.line;
+  if (!matches.length) return path;
+  return path + "  " + matches.map(match => {
+    const key = match.kind === "symbol" ? match.value : JSON.stringify(match.value);
+    return key + ":" + match.lines.join(",") + (match.truncated ? ",..." : "");
+  }).join(" ");
+}
+
+async function main({ files, symbols, literals, depth, limit, files0, callersOnly, json }) {
   const starts = [...files];
   const includeGo = starts.some(file => file.endsWith(".go"));
   const includeOther = symbols.size || literals.size || starts.some(file => !file.endsWith(".go"));
@@ -191,8 +211,13 @@ async function main({ files, symbols, literals, depth, limit, files0, callersOnl
     remaining -= size;
     return text;
   }
-  const go = includeGo ? goPackages(manifests, paths, read) : null;
-  let skipped = go?.skipped ?? 0;
+  let skipped = 0;
+  const skippedPaths = [];
+  function skip(path) {
+    skipped++;
+    if (skippedPaths.length < 10) skippedPaths.push(path);
+  }
+  const go = includeGo ? goPackages(manifests, paths, read, skip) : null;
   const visit = path => {
     if (!paths.has(path)) throw Error("missing or unsupported source: " + path);
     const text = read(path);
@@ -243,7 +268,7 @@ async function main({ files, symbols, literals, depth, limit, files0, callersOnl
   }
   for (const other of paths) {
     if (files.has(other)) continue;
-    try { visit(other); } catch { inputs.delete(other); skipped++; }
+    try { visit(other); } catch { inputs.delete(other); skip(other); }
   }
 
   // A Go import references a whole directory. Expand a direct dependency
@@ -279,22 +304,26 @@ async function main({ files, symbols, literals, depth, limit, files0, callersOnl
   const proximity = f => inputs.has(f) ? Math.min(distance(f), 1.5) : distance(f);
   const shown = [...all].filter(f => distance(f) <= depth || hits.has(f) || inputs.has(f))
     .sort((a, b) => rank(a) - rank(b) || proximity(a) - proximity(b) || a.localeCompare(b, "en")).slice(0, limit);
+  const candidates = shown.map(file => {
+    const matches = [...(hits.get(file) ?? [])].map(([key, lines]) => ({
+      ...term(key), lines: lines.slice(0, 6), truncated: lines.length > 6,
+    }));
+    if (distance(file) <= depth) return { kind: "caller", file, ...reached.get(file), matches };
+    if (inputs.has(file)) return { kind: "input", file, via: inputs.get(file), matches };
+    return { kind: "text", file, line: matches[0].lines[0], matches };
+  });
+  const omitted = all.size - shown.length, complete = !skipped && !omitted;
+  if (!complete) process.exitCode = 1;
+  if (json) {
+    console.log(JSON.stringify({
+      version: 1, roots: starts, candidates, unmatched: [...unmatched].map(term), skipped, skippedPaths, omitted, complete,
+    }));
+    return;
+  }
   console.log("Possible paths (one per file). Verify actual calls, registration and data flow.");
-  for (const file of shown) {
-    const entry = reached.get(file), names = hits.get(file), input = inputs.get(file);
-    const detail = names ? "  " + [...names].map(([key, n]) => key + ":" + n.join(",")).join(" ") : "";
-    let path;
-    if (distance(file) <= depth) path = entry.distance + "  " + file + ":" + entry.line + " <- " + entry.target;
-    else if (input) path = "input  " + file + "  via " + input.file + ":" + input.line;
-    else path = "text  " + file + ":" + names.values().next().value[0];
-    console.log(path + detail);
-  }
-  const omitted = all.size - shown.length;
+  for (const item of candidates) console.log(describe(item));
   if (unmatched.size) console.error("No external matches in scanned sources for " + [...unmatched].join(", "));
-  if (skipped || omitted) {
-    console.error("Incomplete: " + skipped + " skipped sources, " + omitted + " omitted candidates.");
-    process.exitCode = 1;
-  }
+  if (!complete) console.error("Incomplete: " + skipped + " skipped sources, " + omitted + " omitted candidates.");
 }
 
 try {

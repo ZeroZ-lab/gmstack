@@ -236,3 +236,65 @@ async def test_consumer():
         self.assertEqual(applied.replace(body(applied).encode(), body(old).encode()), old + suffix)
         with self.assertRaises(ValueError):
             body(new + old)
+
+
+class DiscoveryOutput(unittest.TestCase):
+    def test_structured_paths_and_partial_scans(self):
+        import tempfile
+        from pathlib import Path
+        from discovery import HERE, scan
+        tool = HERE.parents[1] / "skills/gm/scripts/impact.mjs"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            seed, caller, provider = "entry.ts", "lib:in.ts", "child  via file.ts"
+            (root / seed).write_text('import "./child  via file.ts";')
+            (root / caller).write_text('import "./entry.ts";')
+            (root / provider).write_text("export {}")
+            targets = {caller, provider}
+            self.assertEqual(scan(tool, root, seed, [], targets),
+                             dict(hits=sorted(targets), listed=2, partial=False))
+            (root / "binary.ts").write_bytes(b"\0")
+            self.assertEqual(scan(tool, root, seed, ["--callers-only"], targets),
+                             dict(hits=[caller], listed=1, partial=True))
+
+    def test_invalid_reports_do_not_change_the_discovery_score(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from subprocess import CompletedProcess
+        from unittest.mock import patch
+        from discovery import BUDGET, IMPACT, scan
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            files = [f"{i}.ts" for i in range(BUDGET + 1)]
+            for name in files:
+                (root / name).touch()
+            seed = "entry.ts"
+            (root / seed).touch()
+            report = dict(version=1, roots=[seed], complete=True, skipped=0, omitted=0,
+                          candidates=[{"file": files[0]}])
+            for invalid in (dict(version=2), dict(roots=[]), dict(complete=False), dict(omitted=1),
+                            dict(skipped=-1), dict(candidates=None), dict(candidates=[{}]),
+                            dict(candidates=[{"file": seed}]), dict(candidates=[{"file": "missing.ts"}]),
+                            dict(candidates=report["candidates"] * 2),
+                            dict(candidates=[{"file": name} for name in files])):
+                fake = CompletedProcess([], 0, json.dumps({**report, **invalid}), "")
+                with self.subTest(invalid=invalid), patch("discovery.subprocess.run", return_value=fake):
+                    with self.assertRaises(ValueError):
+                        scan(IMPACT, root, seed, [], set(files))
+
+    def test_legacy_text_helper_is_still_usable_for_prior_trials(self):
+        import tempfile
+        from pathlib import Path
+        from discovery import scan
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "seed.ts").touch()
+            (root / "caller.ts").touch()
+            (root / "provider.ts").touch()
+            tool = root / "older.mjs"
+            tool.write_text('''if (process.argv.includes("--json")) throw Error("old CLI");
+if (process.argv.includes("--help")) console.log("impact.mjs [--files0]");
+else console.log("Possible paths\\n1  caller.ts:1 <- seed.ts\\ninput  provider.ts  via seed.ts:1");''')
+            self.assertEqual(scan(tool, root, "seed.ts", [], {"provider.ts"}),
+                             dict(hits=["provider.ts"], listed=2, partial=False))

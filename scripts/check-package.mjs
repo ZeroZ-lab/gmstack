@@ -61,6 +61,9 @@ try {
   assert.equal(JSON.parse(cli("init/scripts/doctor", 0, "--json")).version, version);
   assert.match(cli("gm/scripts/impact", 0, "-s", "Item", "library/item.go"),
     /1  library\/client\/use\.go:2 <- library\/  Item:3/);
+  const hints = JSON.parse(cli("gm/scripts/impact", 0, "--json", "library/item.go"));
+  assert.equal(hints.complete, true);
+  assert.deepEqual(hints.candidates.map(item => item.file), ["library/client/use.go"]);
   assert.equal(cli("gm/scripts/source", 0, "library/item.go:2-2"), "library/item.go:2-2\nfunc Item() {}\n");
   const workspace = "verify/scripts/workspace", checker = "verify/scripts/check-report";
   const preview = JSON.parse(cli(workspace, 0, "discover"));

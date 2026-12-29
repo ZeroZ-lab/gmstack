@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.0
+
+- Add optional JSON output to impact analysis. Keep file paths intact and expose import distance, direct inputs, typed line matches, missing terms, skipped paths and omission counts with the same ranking and exit codes as text output.
+- Read structured candidates in the file discovery evaluation. Reject inconsistent summaries, unknown files, duplicate candidates and excessive results. Keep compatibility with earlier text-only helpers.
+
 ## 1.10.1
 
 - Compact successful Node spec and TAP output beyond 8 MiB with bounded memory. Retain warnings, long diagnostics, skips and TODOs, preserve the full private log and never rerun the child command.

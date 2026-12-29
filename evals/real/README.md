@@ -104,6 +104,8 @@ python3 -B "$d/discovery.py" "$lab/repos" > "$lab/discovery.json"
 python3 -B "$d/discovery.py" "$lab/repos" --transfer > "$lab/transfer.json"
 ~~~
 
+The discovery runner reads the bundled helper's versioned JSON. It checks roots, completeness, unique file paths and the candidate budget before scoring. A trusted older `--tool` without `--json` in its help uses the original text reader. Use the bundled helper for paths containing colons or the input label separator.
+
 ## Collecting and replaying
 
 Use separate private folders for each snapshot and the development and

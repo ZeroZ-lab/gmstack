@@ -20,4 +20,18 @@ node "$gm/scripts/impact.mjs" -s LoadRecord internal/store/read.go
 
 Include the nearest `go.mod` for each directory, including nested modules, in an explicit inventory. The helper matches declared module paths without invoking Go. Check build tags, version selection, replacements, vendoring and workspace settings separately. A matching path can refer to another version.
 
+## Structured results
+
+Use `--json` for scripts, especially when filenames contain spaces or colons. The same ranking and exit codes apply. Parse stdout on exits 0 and 1. Exit 2 prints an error to stderr.
+
+~~~sh
+node "$gm/scripts/impact.mjs" --json --limit 12 -s loadRecord -t 'record.loaded' src/store.ts
+~~~
+
+- Version 1 includes `roots` and ranked `candidates`. Each candidate has a `file` and `kind`. A `caller` has a `distance`, `line` and imported `target`. An `input` names the importing file and line in `via`. A `text` entry has a first matching `line`.
+- Each `matches` item has a `kind` of `symbol` or `literal`, the search `value`, up to six one-based `lines` and a `truncated` flag. `unmatched` lists terms with no matches outside the starting files. Missing terms alone do not make a scan partial.
+- When `complete` is false, inspect `skipped` and `omitted`. `skippedPaths` names up to ten skipped sources or manifests. `omitted` counts candidates outside the requested depth or limit. A complete scan can still miss dynamic usage.
+
+## Follow up
+
 Trace aliases, generated calls, config keys and persisted formats separately. Check dynamic uses even when the list is empty. Compare a real caller with a sibling that reaches the same destination by another route. Identify the input and final output that distinguish a regression. For a plan alone, propose that check. During implementation run it and keep unresolved paths visible.

@@ -56,9 +56,8 @@ function moduleName(text) {
 
 // Resolve imports within the supplied inventory only. An invalid nested
 // module is still a boundary. Never fall back to a parent module across it.
-export function goPackages(manifests, paths, read) {
+export function goPackages(manifests, paths, read, skip) {
   const roots = new Map(), owners = new Map();
-  let skipped = 0;
   for (const file of manifests) {
     const dir = posix.dirname(file);
     try {
@@ -67,7 +66,7 @@ export function goPackages(manifests, paths, read) {
       owners.set(name, owners.has(name) ? null : dir);
     } catch {
       roots.set(dir, null);
-      skipped++;
+      skip(file);
     }
   }
   const dirs = new Map(), targets = new Map(), sources = new Map();
@@ -104,5 +103,5 @@ export function goPackages(manifests, paths, read) {
       if (imported) link(imported, index);
     }
   }
-  return { visit, sources, skipped };
+  return { visit, sources };
 }

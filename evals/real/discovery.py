@@ -1,6 +1,7 @@
 """Check file discovery, separately from model performance. No project code runs."""
 import argparse
 import json
+from functools import cache
 from pathlib import Path
 import re
 import subprocess
@@ -9,6 +10,7 @@ import tempfile
 from corpus import Corpus, HERE
 from projects import PROJECTS
 
+IMPACT = HERE.parents[1] / "skills/gm/scripts/impact.mjs"
 BUDGET = 12
 # Exploratory leads chosen after inspecting the eight historical changes.
 LEADS = {
@@ -68,22 +70,54 @@ def select(repo, tip, roots, tests):
                 break
 
 
-def scan(tool, root, seed, flags, targets):
-    paths = sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
-    proc = subprocess.run(["node", tool, "--files0", "--limit", str(BUDGET), *flags, seed],
-                          input="".join(p+"\0" for p in paths), text=True, capture_output=True, cwd=root)
-    if proc.returncode not in (0, 1) or not proc.stdout.startswith("Possible "):
+@cache
+def supports_json(tool):
+    if tool == IMPACT:
+        return True
+    # A trusted older --tool can still reproduce the original text trial.
+    help_result = subprocess.run(["node", tool, "--help"], text=True, capture_output=True)
+    return help_result.returncode == 0 and "--json" in help_result.stdout
+
+
+def candidates(proc, seed, structured):
+    if proc.returncode not in (0, 1):
         raise ValueError(proc.stderr)
-    names = []
+    if structured:
+        report = json.loads(proc.stdout)
+        if (not isinstance(report, dict) or type(report.get("version")) is not int
+                or report["version"] != 1 or report.get("roots") != [seed]
+                or report.get("complete") is not (proc.returncode == 0)
+                or not isinstance(report.get("candidates"), list)):
+            raise ValueError("invalid impact report")
+        counts = (report.get("skipped"), report.get("omitted"))
+        if any(type(n) is not int or n < 0 for n in counts) or report["complete"] != (sum(counts) == 0):
+            raise ValueError("inconsistent impact totals")
+        for item in report["candidates"]:
+            if not isinstance(item, dict) or not isinstance(item.get("file"), str):
+                raise ValueError("invalid candidate")
+            yield item["file"]
+        return
+    if not proc.stdout.startswith("Possible "):
+        raise ValueError(proc.stderr)
     for line in proc.stdout.splitlines()[1:]:
         rest = line.split("  ", 1)[1]
-        name = rest.split("  via ", 1)[0] if line.startswith("input ") else rest.split(":", 1)[0]
+        yield rest.split("  via ", 1)[0] if line.startswith("input ") else rest.split(":", 1)[0]
+
+
+def scan(tool, root, seed, flags, targets):
+    paths = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
+    structured = supports_json(tool)
+    options = ["--json"] if structured else []
+    proc = subprocess.run(["node", tool, *options, "--files0", "--limit", str(BUDGET), *flags, seed],
+                          input="".join(p+"\0" for p in sorted(paths)), text=True, capture_output=True, cwd=root)
+    names = set()
+    for name in candidates(proc, seed, structured):
         if name not in paths or name in names or name == seed:
             raise ValueError("invalid candidate")
-        names.append(name)
+        names.add(name)
     if len(names) > BUDGET:
         raise ValueError("candidate budget exceeded")
-    return dict(hits=sorted(set(names) & targets), listed=len(names), partial=proc.returncode == 1)
+    return dict(hits=sorted(names & targets), listed=len(names), partial=proc.returncode == 1)
 
 
 def compare(tool, root, seed, targets, leads=None):
@@ -133,7 +167,7 @@ def summarize(rows):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("repos", type=Path)
-    p.add_argument("--tool", type=Path, default=HERE.parents[1] / "skills/gm/scripts/impact.mjs")
+    p.add_argument("--tool", type=Path, default=IMPACT)
     p.add_argument("--transfer", action="store_true")
     args = p.parse_args()
     rows = list(run(args.tool.resolve(), args.repos.resolve(), args.transfer))
