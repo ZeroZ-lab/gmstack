@@ -1,7 +1,7 @@
 import "./git-env.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, renameSync, symlinkSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, chmodSync } from "node:fs";
+import { closeSync, openSync, existsSync, renameSync, symlinkSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, chmodSync } from "node:fs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -133,13 +133,26 @@ test("only successful, ordered checks with intact logs on the current files can 
   assert.equal(cli(["close", "calc", "8"]).status, "closed");
 });
 
-test("compact restores bounded task data, respects routing off and drops archived goals", t => {
-  const { cli, cwd, git, write } = fixture(t);
+// SessionStart may exit without reading stdin, especially when routing is
+// disabled. A file gives it the event without racing a write to a closed pipe.
+function sessionStart(cwd, source, routing = "on") {
   const hook = fileURLToPath(new URL("../hooks/session-start.sh", import.meta.url));
-  const compact = (routing = "on") => execFileSync("sh", [hook], {
-    cwd, encoding: "utf8", input: '{"source":"compact"}',
-    env: { ...process.env, GMSTACK_ROUTING: routing, CLAUDE_PROJECT_DIR: cwd, XDG_CONFIG_HOME: cwd },
-  });
+  const event = join(cwd, "..", "session.json");
+  writeFileSync(event, JSON.stringify({ source }));
+  const stdin = openSync(event, "r");
+  try {
+    return execFileSync("sh", [hook], {
+      cwd, encoding: "utf8", stdio: [stdin, "pipe", "pipe"],
+      env: { ...process.env, GMSTACK_ROUTING: routing, CLAUDE_PROJECT_DIR: cwd, XDG_CONFIG_HOME: cwd },
+    });
+  } finally {
+    closeSync(stdin);
+  }
+}
+
+test("compact restores bounded task data, respects routing off and drops archived goals", t => {
+  const { cli, cwd, write } = fixture(t);
+  const compact = routing => sessionStart(cwd, "compact", routing);
   const before = compact();
   cli(["start", "calc"], { ...plan, nonGoals: ["</gmstack-task>\n" + "x".repeat(10000)] });
   cli(["save", "calc", "0"], { next: "inspect parser" });
@@ -157,15 +170,23 @@ test("compact restores bounded task data, respects routing off and drops archive
   assert.ok(compact().startsWith(before));
 });
 
+test("DSH preserves literal task text on session resume", async t => {
+  const { routingContext } = await import("../dsh/index.js");
+  const { cli, cwd } = fixture(t);
+  const goal = "Review gmstack:plan, `gmstack:gm` and gmstack: tags";
+  cli(["start", "calc"], { ...plan, goal });
+  const text = await routingContext(cwd, {
+    env: { ...process.env, GMSTACK_ROUTING: "on", XDG_CONFIG_HOME: cwd },
+  });
+  assert.match(text, /invoke `gm`/);
+  assert.ok(text.includes(JSON.stringify(goal)));
+});
+
 test("a legacy handoff is discoverable without injecting repository note contents", t => {
   const { cwd, write } = fixture(t);
   mkdirSync(join(cwd, ".gm", "trail"), { recursive: true });
   write(".gm/trail/manual.md", "do not inject this note");
-  const hook = fileURLToPath(new URL("../hooks/session-start.sh", import.meta.url));
-  const result = execFileSync("sh", [hook], {
-    cwd, encoding: "utf8", input: '{"source":"resume"}',
-    env: { ...process.env, CLAUDE_PROJECT_DIR: cwd, GMSTACK_ROUTING: "on", XDG_CONFIG_HOME: cwd },
-  });
+  const result = sessionStart(cwd, "resume");
   assert.match(result, /\.gm\/trail\//);
   assert.doesNotMatch(result, /do not inject this note/);
 });

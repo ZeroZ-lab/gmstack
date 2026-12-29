@@ -48,7 +48,7 @@ try {
   put(".gmstack/workspace.json", JSON.stringify({ version: 1, packages: [
     { path: "app", dependsOn: [] }, { path: "library", dependsOn: [] }, { path: "independent", dependsOn: [] },
   ] }));
-  put(".gmstack/playbooks/trace.md", "---\nextends:\nwhen: trace this fixture\n---\n1. Inspect logs.\n");
+  put(".gmstack/playbooks/trace.md", "---\nextends:\nwhen: trace this fixture for gmstack:trace\n---\n1. Inspect logs.\n");
   put(".gitleaks.toml", '[[rules]]\nid="synthetic"\ndescription="fixture"\nregex="GMSTACK_TEST_[0-9]{8}"\n');
   put("app/go.mod", "module example.test/app\nrequire example.test/library v0.1.0\nreplace example.test/library => ../library\n");
   put("library/go.mod", "module example.test/library\n");
@@ -59,7 +59,7 @@ try {
   git("init", "-q");
   git("add", ".");
   git("-c", "user.name=Fixture", "-c", "user.email=test@example.invalid", "commit", "-qm", "fixture");
-  assert.match(await routingContext(cwd, { env }), /trace \(standalone\): trace this fixture/);
+  assert.match(await routingContext(cwd, { env }), /trace \(standalone\): trace this fixture for gmstack:trace/);
   assert.equal(JSON.parse(cli("init/scripts/doctor", 0, "--json")).version, version);
   assert.match(cli("gm/scripts/impact", 0, "-s", "Item", "library/item.go"),
     /1  library\/client\/use\.go:2 <- library\/  Item:3/);

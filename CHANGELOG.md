@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.1
+
+- Limit DSH skill name conversion to the built-in routing guidance. Keep project playbook descriptions, checklist labels and resumed task data intact, including literal references to Claude skills.
+- Exercise the installed plugin with a literal project label, isolate routing tests from personal settings and pass session events through a file so early hook exits cannot race a pipe write.
+
 ## 1.12.0
 
 - Include Go consumers in workspace discovery, incremental plans and parallel scheduling. Match required modules to local replacements and Go workspace members without invoking Go or resolving external directories. Preserve manual dependencies and expand incremental checks when local targets are uncertain.

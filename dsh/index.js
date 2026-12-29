@@ -170,8 +170,9 @@ export function routingContext(cwd, options = {}) {
           resolve("");
           return;
         }
-        const text = stdout.trim();
-        resolve(text ? dshText(text) : "");
+        // Only the bundled guidance uses Claude's skill namespace. Project
+        // playbooks, checklist labels and checkpoint JSON follow the block.
+        resolve(stdout.trim().replace(/^<gmstack-routing>[\s\S]*?<\/gmstack-routing>/u, dshText));
       },
     );
   });

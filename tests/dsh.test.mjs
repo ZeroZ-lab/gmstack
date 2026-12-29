@@ -1,3 +1,4 @@
+import "./git-env.mjs";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -27,6 +28,13 @@ const skillNames = [
   "unslop",
   "verify",
 ];
+
+// This file runs in its own test process. Use the default routing policy
+// independently of the developer's local switches and user playbooks.
+const configHome = mkdtempSync(join(tmpdir(), "gmstack-dsh-config-"));
+test.after(() => rmSync(configHome, { recursive: true, force: true }));
+delete process.env.GMSTACK_ROUTING;
+process.env.XDG_CONFIG_HOME = configHome;
 
 function project(t) {
   const directory = mkdtempSync(join(tmpdir(), "gmstack-dsh-"));
@@ -181,6 +189,29 @@ test("routingContext honours the same off switches as the Claude Code hook", asy
   const empty = mkdtempSync(join(tmpdir(), "gmstack-dsh-empty-"));
   t.after(() => rmSync(empty, { recursive: true, force: true }));
   assert.equal(await routingContext(empty), "");
+});
+
+test("routingContext honours the user switch in an isolated config directory", async t => {
+  const directory = project(t);
+  const config = join(directory, "config");
+  const env = { ...process.env, XDG_CONFIG_HOME: config };
+  mkdirSync(join(config, "gmstack"), { recursive: true });
+  writeFileSync(join(config, "gmstack", "routing"), "  OfF\n");
+  assert.equal(await routingContext(directory, { env }), "");
+  assert.match(await routingContext(directory), /^<gmstack-routing>/);
+});
+
+test("routingContext leaves project descriptions and checklist labels intact", async t => {
+  const directory = project(t);
+  writeFileSync(join(directory, "CHECKLIST.md"), "# Tasks\n");
+  mkdirSync(join(directory, ".gmstack/playbooks"), { recursive: true });
+  const description = "edit gmstack:flags and the example `gmstack:gm`";
+  writeFileSync(join(directory, ".gmstack/playbooks/notes.md"),
+    "---\nextends:\nwhen: " + description + "\n---\n1. Read notes.\n");
+  const text = await routingContext(directory);
+  assert.match(text, /invoke `gm`/);
+  assert.match(text, /managed by gmstack: CHECKLIST/);
+  assert.ok(text.includes(description));
 });
 
 test("routingContext lists project playbooks like the hook", async (t) => {
