@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { isolateFixtureGit } from "./fixture-git.mjs";
+import { scanPackage } from "./package-scan.mjs";
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), "gmstack install-"));
@@ -19,6 +20,7 @@ try {
     join(temp, JSON.parse(npm("pack", "--json", "--pack-destination", temp))[0].filename);
   npm("install", "--no-package-lock", "--prefix", prefix, archive);
   const plugin = join(prefix, "node_modules/dsh-gmstack");
+  scanPackage(plugin, temp, env);
   const { listSkills, routingContext } = await import(pathToFileURL(join(plugin, "dsh/index.js")));
   assert.equal((await listSkills()).length, 9);
   const version = JSON.parse(readFileSync(join(plugin, "package.json"))).version;

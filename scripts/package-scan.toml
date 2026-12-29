@@ -1,0 +1,16 @@
+# Keep the default detections. The two extra rules match public package
+# metadata so an excluded directory cannot produce a passing empty scan.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "gmstack-manifest"
+description = "The installed npm manifest is visible"
+path = '^package\.json$'
+regex = '"name"\s*:\s*"dsh-gmstack"'
+
+[[rules]]
+id = "gmstack-skill"
+description = "The installed router is visible under skills"
+path = '^skills/gm/SKILL\.md$'
+regex = '(?m)^name:\s*gm\s*$'

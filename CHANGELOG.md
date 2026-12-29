@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.3
+
+- Scan the installed npm files before importing the plugin in the package smoke test. Start inside the installation to avoid default archive and node_modules exclusions.
+- Require Gitleaks to detect the public manifest and a nested skill with the default rules still enabled. Reject empty scans, extra findings and scanner failures without printing the report.
+
 ## 1.13.2
 
 - Resolve Go workspace imports shared by overlapping module paths using the package directories present in the same Git inventory. Keep consumers of a shorter module path even when the importing module has a longer matching name.
