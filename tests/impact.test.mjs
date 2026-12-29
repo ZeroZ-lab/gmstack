@@ -330,3 +330,165 @@ test("dense sources keep exact import and text lines without retaining a line ar
   assert.match(result.stdout, /2  consumer\.py:1 <- bridge\.py/);
   assert.match(result.stdout, /1  entry-client\.ts:850002 <- entry\.js/);
 });
+
+test("Go package imports lead to direct and transitive consumers without assigning calls to one file", t => {
+  const { run } = project(t, {
+    "go.mod": "module example.test/shop/v2 // local module\n\ngo 1.23\n",
+    "store/read.go": "package store\nfunc Load() {}",
+    "store/write.go": "package store\nfunc Save() {}",
+    "store/store_test.go": "package store\nfunc test() { Load() }\n",
+    "service/buy.go": "package service\nimport (\n  s /* old */ \"example.test/shop/v2/store\"\n)\nfunc Buy() { s.Load() }",
+    "service/other.go": "package service",
+    "cmd/main.go": "package main\nimport \"example.test/shop/v2/service\"\n",
+    "tools/tools_test.go": "package tools\nimport _ \"example.test/shop/v2/store\"",
+    "cmd/testonly.go": "package main\nimport \"example.test/shop/v2/tools\"",
+    "other.go": "package shop\nimport \"example.test/shop/v2/storefront\"",
+  });
+  const result = run("-s", "Load", "store/read.go", "store/write.go");
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /1  service\/buy\.go:3 <- store\/  Load:5/);
+  assert.match(result.stdout, /2  cmd\/main\.go:2 <- service\//);
+  assert.match(result.stdout, /1  tools\/tools_test\.go:2 <- store\//);
+  assert.match(result.stdout, /text  store\/store_test\.go:2  Load:2/);
+  assert.doesNotMatch(result.stdout, /testonly|other\.go|write\.go/);
+  assert.equal(result.stdout.match(/buy\.go:/g).length, 1);
+  const inputs = run("service/buy.go");
+  assert.equal(inputs.status, 0, inputs.stderr);
+  assert.match(inputs.stdout, /input  store\/read\.go  via service\/buy\.go:3/);
+  assert.match(inputs.stdout, /input  store\/write\.go  via service\/buy\.go:3/);
+  assert.doesNotMatch(inputs.stdout, /store_test/);
+  assert.doesNotMatch(run("--callers-only", "service/buy.go").stdout, /input |store\//);
+  assert.doesNotMatch(run("store/store_test.go").stdout, /service|cmd|tools/);
+  for (const option of ["--depth", "--limit"]) {
+    const partial = run(option, "1", "store/read.go");
+    assert.equal(partial.status, 1, partial.stderr);
+    assert.match(partial.stderr, /omitted/);
+  }
+});
+
+test("Go import scanning skips comments, raw strings and similarly named external modules", t => {
+  const tick = String.fromCharCode(96);
+  const { run } = project(t, {
+    "go.mod": "\ufeffmodule \"example.org/project\"\r\n",
+    "api.go": "package api",
+    "a/import.go": [
+      "/* package error", 'import "example.org/project" */',
+      "package a // import \"example.org/project/a\"",
+      "import (", "/* old", '  "example.org/project"', "*/",
+      "  . " + tick + "example.org/project" + tick, ")", "",
+    ].join("\r\n"),
+    "b/import.go": "package b; import /* multi\nline */ _ \"example.org/project\"; var x = 0",
+    "c/not.go": [
+      "package c", 'import "example.org/project/v3"', "const text = " + tick,
+      'import "example.org/project"', tick, '// import "example.org/project"',
+    ].join("\n"),
+    "d/pkg.go": "package d\nimport \"example.org/project/a\"",
+    "e/cgo.go": "package e\n/* hi */\nimport \"C\"\nimport \"example.org/project\"",
+  });
+  const r = run("api.go");
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /1  a\/import\.go:8 <- \.\//);
+  assert.match(r.stdout, /1  b\/import\.go:2 <- \.\//);
+  assert.match(r.stdout, /1  e\/cgo\.go:4 <- \.\//);
+  assert.match(r.stdout, /2  d\/pkg\.go:2 <- a\//);
+  assert.doesNotMatch(r.stdout, /c\/not/);
+});
+
+test("Go respects nested modules, explicit inventories and mixed-language starts", t => {
+  const { root, run } = project(t, {
+    "go.mod": "module example.org/project\n",
+    "api.go": "package api",
+    "nested/go.mod": "module example.org/different",
+    "nested/backend/db.go": "package db",
+    "use/real.go": 'package use\nimport "example.org/different/backend"',
+    "use/wrong.go": 'package use\nimport "example.org/project/nested/backend"',
+    "main.ts": 'import "./source.js";',
+    "source.ts": "export {}",
+  });
+  const r = run("nested/backend/db.go", "source.ts");
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /1  use\/real\.go:2 <- nested\/backend\//);
+  assert.match(r.stdout, /1  main\.ts:1 <- source\.ts/);
+  assert.doesNotMatch(r.stdout, /wrong/);
+  const list = (...paths) => spawnSync(process.execPath, [script, "--files0", "nested/backend/db.go"],
+    { cwd: root, encoding: "utf8", input: paths.join("\0") + "\0" });
+  const missing = list("nested/backend/db.go");
+  assert.equal(missing.status, 2);
+  assert.match(missing.stderr, /go\.mod/);
+  const selected = list("nested/go.mod", "nested/backend/db.go", "use/real.go", "go.mod");
+  assert.equal(selected.status, 0, selected.stderr);
+  assert.match(selected.stdout, /use\/real/);
+  const alone = list("nested/go.mod", "nested/backend/db.go");
+  assert.equal(alone.status, 0, alone.stderr);
+  assert.doesNotMatch(alone.stdout, /use\/real/);
+});
+
+test("Go refuses ambiguous or unreadable modules and reports skipped files without leaking them", t => {
+  const { root, run, put } = project(t, {
+    "main.ts": "export {}",
+    "go.mod": "module example.local/main",
+    "api.go": "package api",
+    "private/config": "module example.local/private",
+    "sub/bad.go": 'package sub\nimport "example.local/main"',
+  });
+  symlinkSync("../private/config", join(root, "sub/go.mod"));
+  const bad = run("sub/bad.go");
+  assert.equal(bad.status, 2);
+  assert.match(bad.stderr, /go\.mod/);
+  assert.doesNotMatch(bad.stdout + bad.stderr, /example.local\/private/);
+  const partial = run("api.go");
+  assert.equal(partial.status, 1, partial.stderr);
+  assert.match(partial.stderr, /skipped/);
+  assert.doesNotMatch(partial.stdout, /sub\/bad/);
+  assert.equal(run("main.ts").status, 0, "unrelated Go inputs must not affect other starts");
+  rmSync(join(root, "sub/go.mod"));
+  put("sub/go.mod", "module example.local/main\n");
+  assert.equal(run("api.go").status, 2);
+  put("sub/go.mod", "module example.local/ok\n");
+  put("sub/bad.go", "package sub\nimport (\n");
+  assert.equal(run("api.go").status, 1);
+  assert.equal(run("sub/bad.go").status, 2);
+  put("sub/bad.go", "package sub\nimport \"example.local/main\"");
+  symlinkSync("bad.go", join(root, "sub/linked.go"));
+  const linked = run("api.go");
+  assert.equal(linked.status, 1, linked.stderr);
+  assert.match(linked.stdout, /sub\/bad\.go/);
+  assert.doesNotMatch(linked.stdout, /linked/);
+});
+
+test("files0 preserves a leading BOM in a path and handles millions of irrelevant entries", t => {
+  const { root } = project(t, {
+    "go.mod": "module sample.org",
+    "target.go": "package target",
+    "\ufeffcaller/main.go": 'package caller\nimport "sample.org"',
+  });
+  const run = input => spawnSync(process.execPath, ["--max-old-space-size=32", script, "--files0", "target.go"],
+    { cwd: root, input, encoding: "utf8" });
+  const list = "\ufeffcaller/main.go\0go.mod\0target.go\0";
+  const first = run(list);
+  assert.equal(first.status, 0, first.stderr);
+  assert.match(first.stdout, /1  \ufeffcaller\/main\.go:2 <- \.\//);
+  const dense = run("path\0".repeat(2000000) + list);
+  assert.equal(dense.status, 0, dense.stderr.slice(-200));
+  assert.equal(dense.stdout, first.stdout);
+  for (const suffix of ["nested//go.mod\0", "go.mod", "x".repeat(16 * 1024 * 1024)]) {
+    assert.equal(run(list + suffix).status, 2);
+  }
+});
+
+test("large Go packages share one import edge per consumer under a small heap", t => {
+  const { root, put } = project(t, { "go.mod": "module example.org/store" });
+  const paths = ["go.mod"];
+  for (let i = 0; i < 1100; i++) {
+    const source = "pkg/" + i + ".go", consumer = "use/" + i + ".go";
+    put(source, "package pkg");
+    put(consumer, 'package use\nimport "example.org/store/pkg"');
+    paths.push(source, consumer);
+  }
+  const result = spawnSync(process.execPath,
+    ["--max-old-space-size=32", script, "--files0", "--limit", "1", "pkg/0.go"],
+    { cwd: root, input: paths.join("\0") + "\0", encoding: "utf8" });
+  assert.equal(result.status, 1, result.stderr.slice(-200));
+  assert.match(result.stdout, /1  use\/\d+\.go:2 <- pkg\//);
+  assert.match(result.stderr, /0 skipped sources, 1099 omitted candidates/);
+});

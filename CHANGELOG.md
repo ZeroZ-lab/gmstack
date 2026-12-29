@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.0
+
+- Trace Go imports from a source file to local package consumers and direct dependencies. Resolve nested modules from the supplied inventory, report the import line and avoid propagating test-only changes. The helper runs without a Go installation or project execution.
+- Reuse a single edge per Go package and importing file. Keep the file inventory bounded for dense lists and preserve a leading BOM in Git filenames. Include source selection and Go import hints in the installed package smoke test.
+
 ## 1.8.2
 
 - Stop checkpoint decisions when assume-unchanged or skip-worktree flags can hide edits. Keep the active revision and Git settings intact so the owner can review the worktree.

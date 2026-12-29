@@ -41,7 +41,7 @@ node scripts/bench-logs.mjs 96 5
 node scripts/bench-source.mjs 5
 ~~~
 
-The [package smoke test](../scripts/check-package.mjs) packs and installs the plugin offline in a disposable path with spaces. It exercises skill discovery, routing, workspace evidence, reuse and a synthetic finding under a child package. Pass the path to a trusted local npm archive to check an existing build.
+The [package smoke test](../scripts/check-package.mjs) packs and installs the plugin offline in a disposable path with spaces. It exercises skill discovery, routing, source selection, Go impact tracing, workspace evidence, reuse and a synthetic finding under a child package. Pass the path to a trusted local npm archive to check an existing build.
 
 The [scan preparation benchmark](../scripts/bench-scan.mjs) requires one fixture scan of all sample files on every trial and times the whole shell entry with other commands stubbed. Pass an older trusted template as the third argument to compare on the same machine. Keep timing comparisons separate from scan coverage. Performance depends on filesystem, process startup cost, file size and cache state.
 

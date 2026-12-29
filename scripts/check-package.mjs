@@ -49,6 +49,9 @@ try {
   ] }));
   put(".gmstack/playbooks/trace.md", "---\nextends:\nwhen: trace this fixture\n---\n1. Inspect logs.\n");
   put(".gitleaks.toml", '[[rules]]\nid="synthetic"\ndescription="fixture"\nregex="GMSTACK_TEST_[0-9]{8}"\n');
+  put("library/go.mod", "module example.test/library\n");
+  put("library/item.go", "package library\nfunc Item() {}\n");
+  put("library/client/use.go", 'package client\nimport "example.test/library"\nfunc Use() { library.Item() }\n');
   put(".gitignore", ".gmstack/reports/\n");
   const git = (...args) => execFileSync("git", ["-c", "core.hooksPath=/dev/null", ...args], { cwd, env });
   git("init", "-q");
@@ -56,6 +59,9 @@ try {
   git("-c", "user.name=Fixture", "-c", "user.email=test@example.invalid", "commit", "-qm", "fixture");
   assert.match(await routingContext(cwd, { env }), /trace \(standalone\): trace this fixture/);
   assert.equal(JSON.parse(cli("init/scripts/doctor", 0, "--json")).version, version);
+  assert.match(cli("gm/scripts/impact", 0, "-s", "Item", "library/item.go"),
+    /1  library\/client\/use\.go:2 <- library\/  Item:3/);
+  assert.equal(cli("gm/scripts/source", 0, "library/item.go:2-2"), "library/item.go:2-2\nfunc Item() {}\n");
   const workspace = "verify/scripts/workspace", checker = "verify/scripts/check-report";
   const run = ["run", "--profile", "smoke-v1", "--jobs", "2"];
   const output = cli(workspace, 0, ...run);
@@ -74,7 +80,7 @@ try {
   rmSync(join(cwd, "library/candidate.txt"));
   cli(checker, 1, report);
   assert.equal(git("status", "--porcelain").length, 0);
-  console.log("Installed plugin passed discovery, routing, verification, reuse and failure controls.");
+  console.log("Installed plugin passed discovery, routing, source tracing, verification, reuse and failure controls.");
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }

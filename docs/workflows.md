@@ -60,7 +60,9 @@ Use the [impact guide](../skills/plan/references/impact.md) when the consumer li
 node skills/gm/scripts/impact.mjs -s isLocalOutput,candidateId skills/gm/scripts/local-output.mjs
 ```
 
-The helper reads JS, TS and Python sources without loading project modules. It lists possible importers, direct dependencies and literal matches. Follow each lead to the actual behavior before deciding which files need edits. A match can be a comment. Runtime registration, aliases and generated calls can be absent.
+The helper reads JS, TS, Python and Go sources without loading project modules. It lists possible importers, direct dependencies and literal matches. Follow each lead to the actual behavior before deciding which files need edits. A match can be a comment. Runtime registration, aliases and generated calls can be absent.
+
+A `.go` starting file enables Go package tracing. Supply the applicable `go.mod` files in archive inventories. Go arrows point to directories and test-only changes stop at the test. Search for identifiers to find uses within a package. Confirm the active build tags, workspace and dependency versions independently.
 
 Use `--callers-only` to omit direct dependency hints and `-t` for a literal such as a field operation. Exit 1 signals omitted paths or skipped files. Exit 2 signals invalid input or unavailable data. Outside Git, provide a NUL-separated inventory of relative paths, for example
 

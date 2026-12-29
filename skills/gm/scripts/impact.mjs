@@ -1,27 +1,31 @@
 #!/usr/bin/env node
 // File-level dependency hints. Never load the target project's modules.
 import { execFileSync } from "node:child_process";
-import { readSource, sourceLines } from "./source-file.mjs";
 import { posix } from "node:path";
+import { goPackages } from "./go-impact.mjs";
+import { readSource, sourceLines } from "./source-file.mjs";
 import { isLocalOutput } from "./local-output.mjs";
 
 const usage = "impact.mjs [-s name,other] [-t substring] [--callers-only] [--files0] [--depth 4] [--limit 50] [--] source-file ...";
 const help = `${usage}
 
-Run at the Git root with JS, TS or Python source paths. Use --files0 to
-supply a NUL-separated list of project-relative paths on stdin instead.
-Numbers show reverse import distance. The arrow points to the imported
-file. An input is a direct dependency of a starting file. --callers-only
-omits those input hints. A text match can be unrelated to the import graph.
+Run at the Git root with JS, TS, Python or Go source paths. Use --files0
+to supply a NUL-separated list of project-relative paths on stdin instead.
+For .go starts, include the nearest go.mod for each module. Use -s to find
+same-package names. Numbers show reverse import distance.
+The arrow points to the imported file or Go package directory. An input is
+a direct dependency of a starting file. --callers-only omits input hints.
+A text match can be unrelated to the import graph.
 
 Use -s for exact identifiers and repeat -t for literal snippets. Each
 term shows up to six line numbers per file. Follow imports up to --depth
 (1–12) and list up to --limit (1–300) candidates. Exit 1 means incomplete
 output or skipped sources. Exit 2 means invalid input or unavailable data.
+Read up to 2 MiB per file and 64 MiB in total. Limit stdin to 16 MiB.
 Always check actual usage, dynamic registration and non-code consumers.`;
 const extensions = [".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts", ".cts"];
 const python = /\.(py|pyi)$/;
-const unsafe = /^[a-z]:|[\\\x00-\x1f\x7f]|(?:^|\/)(?:\.\.?|\.git)(?:\/|$)/i;
+const unsafe = /^[a-z]:|\/\/|[\\\x00-\x1f\x7f]|(?:^|\/)(?:\.\.?|\.git)(?:\/|$)/i;
 const testFile = /(?:^|\/)(?:__tests__|tests|specs)\/|(?:^|\/)test_|[._](?:test|spec)[.]/;
 
 function options(args) {
@@ -58,16 +62,23 @@ function options(args) {
 
 // Use an explicit, NUL-separated inventory for source archives. Never fall
 // back to walking an arbitrary directory when Git is unavailable.
-async function inventory(files0) {
-  const paths = new Set(), maxBuffer = 16 * 1024 * 1024;
+async function inventory(files0, includeGo, includeOther) {
+  const paths = new Set(), manifests = new Set(), maxBuffer = 16 * 1024 * 1024;
   function add(data, local = false) {
-    const list = new TextDecoder("utf-8", { fatal: true }).decode(data).split("\0");
-    if (list.pop() !== "") throw Error("expected NUL-separated paths");
-    for (const item of list) {
-      const path = item.replace(/^\.\/+/, "");
+    // A BOM here belongs to the first filename. Avoid allocating a string
+    // array for every entry, including unrelated files and duplicates.
+    const list = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(data);
+    if (list && !list.endsWith("\0")) throw Error("expected NUL-separated paths");
+    let start = 0;
+    while (start < list.length) {
+      const end = list.indexOf("\0", start);
+      const path = list.slice(start, end).replace(/^\.\/+/, "");
+      start = end + 1;
       if (!path || path.startsWith("/") || unsafe.test(path)) throw Error("invalid inventory path");
       if (local && isLocalOutput(path)) continue;
-      if (python.test(path) || extensions.includes(posix.extname(path))) paths.add(path);
+      if (includeGo && (path === "go.mod" || path.endsWith("/go.mod"))) manifests.add(path);
+      else if (includeGo && path.endsWith(".go")) paths.add(path);
+      else if (includeOther && (python.test(path) || extensions.includes(posix.extname(path)))) paths.add(path);
     }
   }
   if (files0) {
@@ -87,7 +98,7 @@ async function inventory(files0) {
     add(git("ls-files", "--cached", "-z"));
     add(git("ls-files", "--others", "--exclude-standard", "-z"), true);
   }
-  return paths;
+  return { paths, manifests };
 }
 
 function jsImports(path, lines, edge) {
@@ -168,25 +179,38 @@ function pyImports(path, lines, edge) {
 }
 
 async function main({ files, symbols, literals, depth, limit, files0, callersOnly }) {
-  const paths = await inventory(files0);
+  const starts = [...files];
+  const includeGo = starts.some(file => file.endsWith(".go"));
+  const includeOther = symbols.size || literals.size || starts.some(file => !file.endsWith(".go"));
+  const { paths, manifests } = await inventory(files0, includeGo, includeOther);
   const graph = new Map(), reached = new Map(), hits = new Map(), inputs = new Map();
   const unmatched = new Set([...symbols, ...[...literals].map(s => JSON.stringify(s))]);
-  let remaining = 64 * 1024 * 1024, skipped = 0;
-  const visit = path => {
-    if (!paths.has(path)) throw Error("missing or unsupported source: " + path);
+  let remaining = 64 * 1024 * 1024;
+  function read(path) {
     const { text, size } = readSource(path, Math.min(remaining, 2 * 1024 * 1024));
     remaining -= size;
-    function edge(target, index) {
-      if (!paths.has(target)) return false;
+    return text;
+  }
+  const go = includeGo ? goPackages(manifests, paths, read) : null;
+  let skipped = go?.skipped ?? 0;
+  const visit = path => {
+    if (!paths.has(path)) throw Error("missing or unsupported source: " + path);
+    const text = read(path);
+    function link(target, index) {
       if (!callersOnly && files.has(path) && !files.has(target) && !inputs.has(target)) {
         inputs.set(target, { file: path, line: index + 1 });
       }
       if (!graph.has(target)) graph.set(target, new Map());
       const consumers = graph.get(target);
       if (target !== path && !consumers.has(path)) consumers.set(path, index + 1);
+    }
+    function edge(target, index) {
+      if (!paths.has(target) || target.endsWith(".go")) return false;
+      link(target, index);
       return true;
     }
-    (python.test(path) ? pyImports : jsImports)(path, sourceLines(text), edge);
+    if (path.endsWith(".go")) go.visit(path, text, link);
+    else (python.test(path) ? pyImports : jsImports)(path, sourceLines(text), edge);
     if ((symbols.size || literals.size) && !files.has(path)) {
       const names = new Map();
       function record(key, n) {
@@ -222,8 +246,26 @@ async function main({ files, symbols, literals, depth, limit, files0, callersOnl
     try { visit(other); } catch { inputs.delete(other); skipped++; }
   }
 
+  // A Go import references a whole directory. Expand a direct dependency
+  // once and only list production files that passed the source checks.
+  if (go) {
+    for (const [dir, via] of inputs) {
+      if (!dir.endsWith("/")) continue;
+      inputs.delete(dir);
+      for (const file of go.sources.get(dir) ?? []) if (!files.has(file)) inputs.set(file, via);
+    }
+  }
   // Map insertion order gives one shortest path even in a cyclic graph.
-  for (const [target, { distance }] of reached) {
+  // Test files can import packages but never feed production consumers.
+  const expanded = new Set();
+  for (const [source, { distance }] of reached) {
+    let target = source;
+    if (source.endsWith(".go")) {
+      if (source.endsWith("_test.go")) continue;
+      target = posix.dirname(source) + "/";
+      if (expanded.has(target)) continue;
+      expanded.add(target);
+    }
     for (const [file, line] of graph.get(target) ?? []) {
       if (!reached.has(file)) reached.set(file, { distance: distance + 1, line, target });
     }
