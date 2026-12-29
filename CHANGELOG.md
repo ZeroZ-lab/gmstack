@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.1
+
+- Reconcile large sets of reviewed task edits without passing filenames on the Git command line. Read the index mode from each worktree diff record, preserving exact filenames and the checks on HEAD, scope, ownership, file type and permissions.
+
 ## 1.11.0
 
 - Add optional JSON output to impact analysis. Keep file paths intact and expose import distance, direct inputs, typed line matches, missing terms, skipped paths and omission counts with the same ranking and exit codes as text output.

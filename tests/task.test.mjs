@@ -28,7 +28,7 @@ function fixture(t) {
   git("-c", "user.name=test", "-c", "user.email=test@example.org", "commit", "-qm", "base");
   function cli(args, input, status = 0) {
     const result = spawnSync(process.execPath, [script, ...args], {
-      cwd, input: JSON.stringify(input), encoding: "utf8",
+      cwd, input: JSON.stringify(input), encoding: "utf8", maxBuffer: 4 * 1024 * 1024,
     });
     assert.equal(result.status, status, result.stdout + result.stderr);
     return JSON.parse(result.stdout);
@@ -307,6 +307,27 @@ test("reconcile pins exact external user edits without expanding scope or granti
   cli(["close", "calc", "5"], undefined, 1);
   write("user", "deployment change");
   cli(["close", "calc", "5"]);
+});
+
+test("reconcile accepts more than 1 MiB of reviewed paths with literal Git metacharacters", t => {
+  const { cli, cwd, git, write } = fixture(t);
+  const parent = Array(3).fill("p".repeat(180)).join("/");
+  mkdirSync(join(cwd, parent), { recursive: true });
+  const paths = Array.from({ length: 1600 }, (_, i) => parent + "/" + "f".repeat(128) + i);
+  paths.push("\uFEFFname", "tab\tand\nline", ":(glob)special*");
+  assert.ok(paths.join("\0").length > 1024 * 1024);
+  for (const path of paths) write(path, "original");
+  git("add", ".");
+  git("-c", "user.name=test", "-c", "user.email=test@example.org", "commit", "-qm", "bulk");
+  cli(["start", "calc"], plan);
+  for (const path of paths) write(path, "reviewed edit");
+  const { fingerprint, outside } = cli(["check"], undefined, 1);
+  assert.deepEqual(new Set(outside), new Set(paths));
+  const approved = cli(["reconcile", "calc", "0"], { fingerprint, paths, reason: "Reviewed all edits" });
+  assert.equal(approved.external.length, paths.length);
+  assert.deepEqual(cli(["check"]).outside, []);
+  write(paths[0], "another change");
+  assert.deepEqual(cli(["check"], undefined, 1).outside, [paths[0]]);
 });
 
 test("reconcile cannot clear a blocker, approve deletions, staged edits or branch drift", t => {

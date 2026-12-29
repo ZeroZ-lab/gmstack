@@ -27,7 +27,7 @@ function content(root, path) {
 }
 
 // Inspect Git deltas, not the contents of every tracked file on every checkpoint.
-export function snapshot(root, start) {
+export function snapshot(root, start, indexModes) {
   const git = (...args) => execFileSync("git", [...gitReadOptions, ...args], {
     cwd: root, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 128 * 1024 * 1024,
   });
@@ -51,11 +51,23 @@ export function snapshot(root, start) {
       files.set(path, (files.get(path) ?? "") + kind + fields[i]);
     }
   }
-  const dirty = paths(...diff, "--name-only", "--");
-  for (const path of paths("ls-files", "--others", "--exclude-standard", "-z")) {
-    if (!isLocalOutput(path)) dirty.push(path);
+  // Reconciliation needs the preimage mode of each tracked worktree edit.
+  // Read it from the same NUL-delimited diff, without a pathspec per file.
+  const record = path => files.set(path, (files.get(path) ?? "") + "work:" + content(root, path));
+  if (indexModes) {
+    const fields = paths(...diff, "--raw", "--");
+    for (let i = 0; i < fields.length; i += 2) {
+      const mode = fields[i].slice(1, 7);
+      const path = fields[i + 1];
+      if (mode === "100644" || mode === "100755") indexModes.set(path, parseInt(mode, 8) & 0o111);
+      record(path);
+    }
+  } else {
+    for (const path of paths(...diff, "--name-only", "--")) record(path);
   }
-  for (const path of dirty) files.set(path, (files.get(path) ?? "") + "work:" + content(root, path));
+  for (const path of paths("ls-files", "--others", "--exclude-standard", "-z")) {
+    if (!isLocalOutput(path)) record(path);
+  }
   const entries = [...files].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
   const fingerprint = hash(JSON.stringify([branch, head, entries]));
   if (!start) return { base, branch, entries, fingerprint };
@@ -67,16 +79,9 @@ export function snapshot(root, start) {
 // Only pin regular worktree content. Index entries, deletions, links, mode
 // changes and new untracked paths need separate ownership review.
 export function pinExternal(root, previous, paths, fingerprint) {
-  const now = snapshot(root);
-  if (now.base !== previous.initial.base || now.fingerprint !== fingerprint) return;
-  const index = execFileSync("git", [...gitReadOptions, "--literal-pathspecs", "ls-files", "--stage", "-z", "--", ...paths],
-    { cwd: root, encoding: "utf8" });
   const modes = new Map();
-  for (const record of index.split("\0")) {
-    const mode = record.slice(0, 6);
-    if (mode === "100644" || mode === "100755")
-      modes.set(record.slice(record.indexOf("\t") + 1), parseInt(mode, 8) & 0o111);
-  }
+  const now = snapshot(root, undefined, modes);
+  if (now.base !== previous.initial.base || now.fingerprint !== fingerprint) return;
   const workMode = value => /^work:(\d+):[0-9a-f]{64}$/.exec(value)?.[1];
   const current = new Map(now.entries);
   const external = new Map(previous.external);
