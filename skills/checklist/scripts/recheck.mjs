@@ -1,27 +1,26 @@
 #!/usr/bin/env node
 // Read-only citation triage. Never execute cited commands or fetch remote links.
-import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { lstatSync, readFileSync, realpathSync } from "node:fs";
+import { closeSync, lstatSync, openSync, readFileSync, readSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { isLocalOutput } from "../../gm/scripts/local-output.mjs";
-import { deliveryReportProblem } from "../../verify/scripts/delivery-report.mjs";
+import { scanLog } from "../../gm/scripts/journal.mjs";
+import { inspectDelivery } from "../../verify/scripts/delivery-report.mjs";
 import { analyzeChecklist } from "./checklist.mjs";
 
 const usage = "recheck.mjs [--root worktree] [--max-age-days N] [--json]";
 function fileAt(root, relative) {
-  let path = root;
+  let path = root, info;
   for (const part of relative.replace(/^\.\//, "").split("/")) {
     if (!part || part === "." || part === ".." || /^\.git$/i.test(part) || /[\\:\x00-\x1f]/.test(part)) {
       return { issue: "unsafe_path" };
     }
     path = join(path, part);
-    const info = lstatSync(path, { throwIfNoEntry: false });
+    info = lstatSync(path, { throwIfNoEntry: false });
     if (!info) return { issue: "missing" };
     if (info.isSymbolicLink()) return { issue: "unsafe_path" };
   }
-  const info = lstatSync(path);
   if (!info.isFile()) return { issue: "unsafe_path" };
   return { path, info };
 }
@@ -83,12 +82,38 @@ function revisions(root, days) {
   return { checkRevision, tracked };
 }
 
-function citation(root, text, tier, tracked) {
+// Read only as far as the highest requested line. Resume there for other
+// citations of the same source, without retaining any of its contents.
+function hasLine({ path, info }, number, sources) {
+  if (!Number.isSafeInteger(number) || number > info.size) return false;
+  const state = sources.get(path) ?? { lines: 1, offset: 0 };
+  if (number <= state.lines) return true;
+  if (state.offset >= info.size) return false;
+  const buffer = Buffer.allocUnsafe(64 * 1024);
+  const fd = openSync(path, "r");
+  try {
+    while (state.lines < number && state.offset < info.size) {
+      const n = readSync(fd, buffer, 0, Math.min(buffer.length, info.size - state.offset), state.offset);
+      if (!n) throw Error("Source changed during citation check");
+      // A trailing LF ends a line without starting an additional empty one.
+      for (let i = 0; i < n; i++) {
+        if (buffer[i] === 10 && state.offset + i + 1 < info.size) state.lines++;
+      }
+      state.offset += n;
+    }
+  } finally {
+    closeSync(fd);
+  }
+  sources.set(path, state);
+  return number <= state.lines;
+}
+
+function citation(root, text, tier, tracked, sources) {
   if (/\bhttps?:\/\/|\bPR\s+#[1-9]/i.test(text)) return "remote_review";
   const fields = text.split("·").map(field => field.trim());
   const index = fields.findIndex(field => /^exit\s*=\s*0$/i.test(field));
   const command = index > 0 && fields[index - 1];
-  const references = [...text.matchAll(/(?:^|[\s·(\[])(?=[^\s:]*\p{L})([\p{L}\d_./\\-]+):([1-9]\d*)(?:-([1-9]\d*))?\b/gu)];
+  const references = [...text.matchAll(/(?:^|[\s·(\[])(?=[^\s:]*\p{L})([\p{L}\d_./\\-]+):([1-9]\d*)(?:-(\d+))?\b/gu)];
   const [line] = references;
   if ((!command && references.length > 1) || fields.filter(field => /^exit\s*=/i.test(field)).length > 1) {
     return "ambiguous_reference";
@@ -102,26 +127,20 @@ function citation(root, text, tier, tracked) {
   if (!file.info.size) return command ? "empty_log" : "missing_line";
   if (!command) {
     if (!tracked.has(path.replace(/^\.\//, ""))) return "untracked_reference";
-    const contents = readFileSync(file.path, "utf8");
-    const count = contents.split("\n").length - Number(contents.endsWith("\n"));
-    if (Number(line[2]) > count || (line[3] && (+line[3] > count || +line[3] < +line[2]))) return "missing_line";
+    const first = Number(line[2]), last = Number(line[3] ?? line[2]);
+    if (last < first || !hasLine(file, last, sources)) return "missing_line";
   } else {
-    let log = file.path;
     const digests = fields.filter(value => /^sha256:/i.test(value));
-    if (digests.length) {
-      if (digests.length !== 1 || !/^sha256:[0-9a-f]{64}$/i.test(digests[0])) return "invalid_digest";
-      log = readFileSync(file.path);
-      const hash = createHash("sha256").update(log).digest("hex");
-      if ("sha256:" + hash !== digests[0].toLowerCase()) return "changed_log";
-    }
+    if (digests.length > 1 || (digests.length && !/^sha256:[0-9a-f]{64}$/i.test(digests[0]))) return "invalid_digest";
     // Recognize the documented quoted paths and variable without evaluating a shell.
     const invocation = command.replace(/["']/g, "");
     const workspace = /(?:^|[\s/])(?:workspace\.mjs|\$workspace|\$\{workspace\})\s+run(?:\s|$)/.test(invocation);
-    if (workspace || /(?:^|\s)(?:\.\/)?scripts\/verify\.sh(?:\s|$)/.test(invocation)) {
-      if (deliveryReportProblem(root, log, { tier, requireWorkspace: workspace })) {
-        return "invalid_report";
-      }
-    }
+    const managed = workspace || /(?:^|\s)(?:\.\/)?scripts\/verify\.sh(?:\s|$)/.test(invocation);
+    const digest = digests.length > 0;
+    const result = managed ? inspectDelivery(root, file.path, { tier, requireWorkspace: workspace, digest }) :
+      digest ? scanLog(file.path) : {};
+    if (digest && "sha256:" + result.hash !== digests[0].toLowerCase()) return "changed_log";
+    if (result.problem) return "invalid_report";
   }
 }
 
@@ -130,12 +149,12 @@ function audit(root, days) {
   if (input.issue) throw Error("Expected a regular root CHECKLIST.md");
   const list = analyzeChecklist(readFileSync(input.path, "utf8"));
   const { checkRevision, tracked } = revisions(root, days);
-  const citations = new Map();
+  const citations = new Map(), sources = new Map();
   const rows = list.rows.filter(row => row.status === "PASS").map(({ id, line, evidence }) => {
     const text = evidence.replaceAll("`", "").trim();
     const issues = checkRevision(text);
     try {
-      if (!citations.has(text)) citations.set(text, citation(root, text, list.tier, tracked));
+      if (!citations.has(text)) citations.set(text, citation(root, text, list.tier, tracked, sources));
       const reference = citations.get(text);
       if (reference) issues.push(reference);
     } catch { issues.push("unreadable"); }

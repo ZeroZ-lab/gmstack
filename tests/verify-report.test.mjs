@@ -118,3 +118,137 @@ test("delivery checks load only managed logs and can inspect bytes already verif
   assert.equal(deliveryReportProblem(cwd, Buffer.from(example)), undefined);
   assert.match(deliveryReportProblem(cwd, Buffer.from(example.replace(arch, ""))), /arch/);
 });
+
+test("different diagnostic bytes cannot prove the same failure, even across long lines", t => {
+  const { cwd } = fixture(t);
+  const cli = fileURLToPath(new URL("../skills/verify/scripts/compare-logs.mjs", import.meta.url));
+  const before = join(cwd, "before.log"), after = join(cwd, "after.log");
+  const compare = () => {
+    const r = spawnSync(process.execPath, [cli, before, after], { cwd, encoding: "utf8" });
+    assert.equal(r.status, 1, r.stderr);
+    return JSON.parse(r.stdout);
+  };
+  function log(file, byte, eol, prefix = "x".repeat(2 ** 21)) {
+    const headers = ["format", "lint", "typecheck", "build", "test", "arch", "secret-scan"].map(name =>
+      "===== " + name + ": " + (name === "build" ? "SKIPPED (optional)" : "check"));
+    const table = example.slice(example.indexOf(marker)).replace(arch, "| arch | FAIL | 1 | 1s |");
+    writeFileSync(file, Buffer.concat([
+      Buffer.from(headers.slice(0, -1).join(eol) + eol + prefix), Buffer.from([byte]),
+      Buffer.from(eol + headers.at(-1) + eol + table.replaceAll("\n", eol)),
+    ]));
+  }
+  log(before, 0xff, "\n");
+  log(after, 0xfe, "\r\n");
+  assert.deepEqual(compare().changedFailures, ["arch"]);
+  log(after, 0xff, "\r\n");
+  assert.deepEqual(compare().preexisting, ["arch"]);
+  log(before, 32, "\n", "diagnostic\n".repeat(30000));
+  log(after, 32, "\r\n", "diagnostic\r\n".repeat(30000));
+  assert.deepEqual(compare().preexisting, ["arch"]);
+  log(after, 32, "\r\n", "diagnostic\r\n".repeat(29999));
+  assert.deepEqual(compare().changedFailures, ["arch"]);
+  for (const prefix of ["\t", "\n".repeat(200000), "\u2003".repeat(65536)]) {
+    for (const file of [before, after]) log(file, 32, "\n", prefix);
+    assert.deepEqual(compare().changedFailures, ["arch"]);
+  }
+});
+
+test("bounded reads keep split markers, raw digests, expectations and all trailing checks", async t => {
+  const { createHash } = await import("node:crypto");
+  const { inspectDelivery } = await import("../skills/verify/scripts/delivery-report.mjs");
+  const { readReport } = await import("../skills/verify/scripts/log-reader.mjs");
+  const { cwd, check } = fixture(t);
+  const file = join(cwd, "large.log");
+  const table = example.slice(example.indexOf(marker)).trimEnd().replaceAll("\n", "\r\n");
+  const chunk = 64 * 1024;
+  for (const split of [0, 1, 11, marker.length, marker.length + 1, marker.length + 5, table.length - 1]) {
+    const bytes = Buffer.from("x".repeat(5 * chunk - split - 2) + "\r\n" + table);
+    writeFileSync(file, bytes);
+    const result = inspectDelivery(cwd, file, { digest: true, expected: marker + "\r\n| Step" });
+    assert.equal(result.hash, createHash("sha256").update(bytes).digest("hex"));
+    assert.equal(result.matched, true);
+    assert.equal(result.problem, undefined, String(split));
+    assert.deepEqual(inspectDelivery(cwd, bytes, { digest: true, expected: marker + "\r\n| Step" }), result);
+    assert.equal(readReport(file).output, table);
+  }
+  const long = "d".repeat(4 * chunk) + "\n";
+  check(long + example, 0, /PASS/);
+  check("diagnostic containing gmstack-verify/v1 " + long + example, 0, /PASS/);
+  check(example.replace(arch, arch + "\r\r"), 1, /arch/);
+  check("progress\r" + example.slice(example.indexOf(marker)) + example, 1, /multiple/i);
+  check(example + long + example, 1, /exceeds|multiple/i);
+  check(example + long, 1, /exceeds|unexpected/i);
+  check(long + example.replace(arch, ""), 1, /arch/i);
+  check("gmstack-verify/" + long + example, 1, /exceeds/i);
+});
+
+test("log benchmark exercises CLI paths and evidence hashing in fresh processes and refuses an empty trial", () => {
+  const bench = fileURLToPath(new URL("../scripts/bench-logs.mjs", import.meta.url));
+  const r = spawnSync(process.execPath, [bench, "1", "1"], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  const { samples } = JSON.parse(r.stdout);
+  for (const name of ["check-report", "compare-logs", "scan-log"]) {
+    assert.equal(samples[name].length, 1);
+    assert.ok(samples[name][0].peakKiB > 0);
+    assert.ok(samples[name][0].cpuMs >= 0);
+  }
+  assert.notEqual(spawnSync(process.execPath, [bench, "1", "0"]).status, 0);
+});
+
+test("a split progress line cannot conceal a second report or manufacture a marker", async () => {
+  const { readReport } = await import("../skills/verify/scripts/log-reader.mjs");
+  const { reportProblem } = await import("../skills/verify/scripts/report.mjs");
+  const table = example.slice(example.indexOf(marker));
+  for (const separator of ["\r", "\u2028", "\u2029", " "]) {
+    for (const offset of [-64, -20, -5, -2, -1, 0, 1, 20, 3 * 65536 - 1, 3 * 65536 + 17]) {
+      const start = "x".repeat(65536 + offset) + separator + table;
+      for (const log of [start, start + table]) {
+        const read = readReport(Buffer.from(log));
+        assert.equal(read.problem ?? reportProblem(marker, read.output), reportProblem(marker, log));
+      }
+    }
+  }
+});
+
+test("marker overlap never duplicates bytes in the digest or a streamed report", async t => {
+  const { createHash } = await import("node:crypto");
+  const { scanLog } = await import("../skills/gm/scripts/journal.mjs");
+  const { cwd } = fixture(t);
+  const file = join(cwd, "markers.log");
+  const size = 65536;
+  const long = "start" + "🌱".repeat(size / 2) + "end";
+  const bytes = Buffer.from("a".repeat(size - 2) + "测试" + long + "\n" + "b".repeat(size) + example);
+  const hash = createHash("sha256").update(bytes).digest("hex");
+  writeFileSync(file, bytes);
+  for (const needle of ["测", "测试", long, long + "!", "b", "b".repeat(size + 1), marker, "absent"]) {
+    for (const source of [file, bytes]) {
+      const parts = [];
+      const result = scanLog(source, needle, { visit: chunk => parts.push(Buffer.from(chunk)) });
+      assert.deepEqual(result, { matched: bytes.includes(needle), hash });
+      assert.deepEqual(Buffer.concat(parts), bytes);
+    }
+  }
+});
+
+test("standalone checks can omit the file digest and still validate every diagnostic byte", async t => {
+  const { createHash } = await import("node:crypto");
+  const { inspectDelivery } = await import("../skills/verify/scripts/delivery-report.mjs");
+  const { detailedReport } = await import("../skills/verify/scripts/detailed-report.mjs");
+  const { steps } = await import("../skills/verify/scripts/report.mjs");
+  const { cwd } = fixture(t);
+  const content = "a".repeat(4 * 65536) + "\rprogress 🌏" + "b".repeat(3 * 65536);
+  const headers = steps.map(step => "===== " + step + ": " + (step === "build" ? "SKIPPED (none)" : "check") +
+    (step === "test" ? "\r\n" + content : ""));
+  const bytes = Buffer.from(headers.join("\r\n") + "\r\n" + example.slice(example.indexOf(marker)));
+  assert.equal(inspectDelivery(cwd, bytes, { requirePolicy: true }).hash, undefined);
+  const check = detailedReport(bytes, { digest: false });
+  assert.equal(check.hash, undefined);
+  assert.equal(check.rows.test.output, createHash("sha256").update("\n" + content).digest("hex"));
+  let observed = "";
+  const report = detailedReport(bytes, { observe(stage, text) {
+    if (stage === steps.indexOf("test") + 1) observed += text;
+  } });
+  assert.equal(Buffer.from(observed, "latin1").toString(), content);
+  assert.deepEqual(check.rows, report.rows);
+  assert.equal(report.hash, createHash("sha256").update(bytes).digest("hex"));
+});

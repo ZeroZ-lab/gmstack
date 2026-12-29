@@ -28,7 +28,7 @@ RESOLVER_HOOK = {
     "skills/gm/scripts/check-playbooks.mjs": "6fc68be5a312d376db6c0b27a714e5b8870194facb0f750be9cae5322fd7f64b",
     "skills/gm/scripts/task.mjs": "5c046200be676d8d8d14e9c715b8768853c6870d13badb73250b4c1951e75436",
     "skills/gm/scripts/task-snapshot.mjs": "9015c43eca56685752751136c8acbd9c10a8daf71237fe2fab9e44de79088765",
-    "skills/gm/scripts/journal.mjs": "81f73d02088dd03593c39f58831a344073a881f48f8b5528e41eafc91d4f8e36",
+    "skills/gm/scripts/journal.mjs": "ac2597cb3889f11a54258a2ab2ea551ab0f6a33b70f498972795687f356a525c",
     "skills/gm/scripts/local-output.mjs": "faf933f2fb547e0ef3e1dd024fbd86af743720c461256ff41519a8d5f4dc6f38",
 }
 PLUGIN = "gmstack@gmstack"

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Inventory metadata and executable locations. Do not invoke inspected tools.
-import { accessSync, constants, existsSync, lstatSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { delimiter, dirname, isAbsolute, join, resolve } from "node:path";
+import { accessSync, constants, existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { delimiter, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { inspectPackage, repositoryRoot, repositoryScope } from "./files.mjs";
@@ -14,7 +14,8 @@ import { check } from "../../gm/scripts/check-playbooks.mjs";
 const usage = "doctor.mjs [--root package] [--plan preview.json|-] [--json]";
 const key = /^[a-zA-Z0-9_][a-zA-Z0-9_.+-]*$/;
 const record = value => value && typeof value === "object" && !Array.isArray(value);
-const nodeTools = { "dependency-cruiser": "depcruise", typescript: "tsc" };
+const nodeTools = new Map([["dependency-cruiser", "depcruise"], ["typescript", "tsc"]]);
+const nodePackages = new Map([...nodeTools].map(([pkg, bin]) => [bin, pkg]));
 
 function inspectCI(repo, root) {
   const files = [".circleci/config.yml", ".gitlab-ci.yml"].filter(repo.file);
@@ -77,6 +78,23 @@ function pythonHints(repo, detected) {
   }
 }
 
+// Match the generator's conventional source entries. A tsconfig can also
+// type-check JavaScript and a .d.ts companion is not a TypeScript runtime.
+function nodeStacks(repo, typesOnly, review) {
+  const sources = ["src", "source", "lib"].filter(repo.directory);
+  const bases = sources.length ? sources.map(dir => dir + "/index.") : ["index."];
+  const has = extensions => bases.some(base => extensions.some(ext => repo.file(base + ext)));
+  const js = has(["js", "jsx", "mjs", "cjs"]);
+  const ts = has(["ts", "tsx", "mts", "cts"]);
+  const config = repo.file("tsconfig.json");
+  if (ts && !config) review.push("Check the compiler configuration for the TypeScript entry without tsconfig.json.");
+  if (js && ts) {
+    review.push("Mixed entry points. Confirm the source directory and stack before generating checks.");
+    return ["javascript", "typescript"];
+  }
+  return [ts || (!js && (config || typesOnly)) ? "typescript" : "javascript"];
+}
+
 function nodeRequirements(manifest, repo, problems, review) {
   const range = manifest.engines?.node;
   if (typeof range === "string") {
@@ -105,15 +123,14 @@ function locate(file) {
 }
 
 function toolInfo(name, root, repo, local, review) {
-  const bin = Object.hasOwn(nodeTools, name) ? nodeTools[name] : name;
   const localDir = join(root, "node_modules/.bin");
   const dirs = (process.env.PATH ?? "").split(delimiter).filter(isAbsolute);
   if (local) dirs.unshift(localDir);
   const endings = process.platform === "win32" ? ["", ".cmd", ".exe", ".bat"] : [""];
-  const path = dirs.flatMap(dir => endings.map(ext => join(dir, bin + ext))).find(locate);
+  const path = dirs.flatMap(dir => endings.map(ext => join(dir, name + ext))).find(locate);
   let version;
   if (path && dirname(path) === localDir) {
-    const pkg = "node_modules/" + (bin === "tsc" ? "typescript" : name) + "/package.json";
+    const pkg = "node_modules/" + (nodePackages.get(name) ?? name) + "/package.json";
     // pnpm commonly links the package directory. Do not follow links to
     // read metadata outside the inspected package just to display a version.
     if (lstatSync(join(root, "node_modules")).isSymbolicLink() ||
@@ -136,12 +153,14 @@ function executablePath(name, root, problems) {
 
 function planRequirements(plan, manifest, root, problems, review) {
   if (!record(plan) || !Array.isArray(plan.tools) || !record(plan.commands)) throw Error("Expected a blueprint with tools and commands");
-  const tools = new Set();
+  // A preview lists package names and executable names. Direct commands
+  // remain mandatory even if another stage uses the same Python module.
+  const tools = new Set(), direct = new Set();
   for (const name of plan.tools) {
     if (typeof name !== "string") throw Error("Invalid tool name");
     if (executablePath(name, root, problems)) continue;
     if (!key.test(name)) throw Error("Invalid tool name");
-    tools.add(name);
+    tools.add(nodeTools.get(name) ?? name);
   }
   for (const [stage, args] of Object.entries(plan.commands)) {
     if (args === null) continue;
@@ -158,7 +177,7 @@ function planRequirements(plan, manifest, root, problems, review) {
       for (const name of ["git", "gitleaks", "tar", "xargs"]) tools.add(name);
     } else if (!executablePath(bin, root, problems)) {
       if (!key.test(bin)) throw Error("Invalid executable name");
-      tools.add(bin);
+      direct.add(bin);
     }
     if (["npm", "pnpm", "yarn", "bun"].includes(bin)) {
       const target = ["run", "run-script"].includes(run) ? script : bin === "npm" && run === "test" ? "test" : undefined;
@@ -167,19 +186,44 @@ function planRequirements(plan, manifest, root, problems, review) {
         if (typeof command !== "string" || !command.trim()) problems.push("Missing package script: " + bin + " run " + target);
       } else if (run === "run" || run === "run-script") review.push("Check the package script arguments for " + stage);
     }
-    const module = args.indexOf("-m");
-    if (module > 0 && /^python[\d.]*$/.test(args[module - 1]) && key.test(args[module + 1] ?? "")) {
-      const name = args[module + 1];
-      if (name === "build" || name === "pytest") tools.delete(name);
-      review.push("Check Python module availability for " + name);
+    if (run === "-m" && /(?:^|\/)python[\d.]*$/.test(bin) && key.test(script ?? "")) {
+      if (script === "build" || script === "pytest") tools.delete(script);
+      review.push("Check Python module availability for " + script);
     }
   }
-  return tools;
+  return new Set([...tools, ...direct]);
+}
+
+// Version managers typically search ancestors. Only inspect applicable pins,
+// never crossing the physical Git boundary or following a linked pin.
+function inheritedPins(root, top, local, stacks, runtime, review) {
+  const sources = {};
+  if (!top || root === top) return sources;
+  const pins = new Set();
+  if (stacks.includes("python")) pins.add(".python-version");
+  if (stacks.includes("go")) pins.add(".go-version");
+  if (stacks.some(stack => ["javascript", "typescript"].includes(stack))) pins.add(".nvmrc").add(".node-version");
+  for (const file of pins) if (local.has(file)) pins.delete(file);
+  for (let parent = dirname(root); pins.size; parent = dirname(parent)) {
+    const repo = inspectPackage(parent);
+    for (const file of pins) {
+      if (!repo.has(file)) continue;
+      pins.delete(file);
+      const source = relative(top, join(parent, file));
+      const pin = repo.read(file).trim();
+      if (pin.length > 0 && pin.length <= 128 && !/[\0\n\r]/.test(pin)) {
+        sources[file] = source;
+        runtime[file] = pin;
+      } else review.push("Check version file " + source);
+    }
+    if (parent === top || dirname(parent) === parent) break;
+  }
+  return sources;
 }
 
 function doctor({ root = ".", plan }) {
   const repo = inspectPackage(root);
-  root = resolve(root);
+  root = realpathSync(root);
   const problems = [], review = [], detected = new Set(), runtime = {};
   const top = repositoryRoot(root);
   const scope = repositoryScope(root, top);
@@ -189,7 +233,7 @@ function doctor({ root = ".", plan }) {
   if (manifest) {
     nodeRequirements(manifest, repo, problems, review);
     const typesOnly = declarationsOnly(manifest.exports);
-    stacks.push(repo.file("tsconfig.json") || typesOnly ? "typescript" : "javascript");
+    stacks.push(...nodeStacks(repo, typesOnly, review));
     if (typesOnly) {
       detected.add("types-only root");
       review.push(declarationReview);
@@ -208,10 +252,12 @@ function doctor({ root = ".", plan }) {
   }
   if (repo.file("go.mod")) stacks.push("go");
   for (const stack of stacks) Object.assign(runtime, packageInfo(repo, stack).runtime);
+  const inherited = inheritedPins(root, top, repo, stacks, runtime, review);
   for (const file of [".nvmrc", ".node-version"]) {
     const pin = runtime[file]?.match(/^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/);
+    if (!pin && runtime[file]) review.push("Check Node version alias in " + (inherited[file] ?? file));
     if (pin && pin.slice(1).some((part, i) => part && part !== process.versions.node.split(".")[i])) {
-      problems.push(file + " differs from running Node " + process.versions.node);
+      problems.push((inherited[file] ?? file) + " differs from running Node " + process.versions.node);
     }
   }
   const plugin = fileURLToPath(new URL("../../../", import.meta.url));
@@ -247,13 +293,15 @@ function doctor({ root = ".", plan }) {
   if (preview?.project?.tier && tier && preview.project.tier !== tier) problems.push("Preview tier differs from CHECKLIST.md");
   if (preview?.project?.stack && !stacks.includes(preview.project.stack)) review.push("Confirm the preview stack against package metadata.");
   if (preview === undefined) review.push("Supply --plan to check proposed commands.");
-  const tools = [...required].sort().map(name => toolInfo(name, root, repo, Boolean(manifest), review));
+  const local = preview && (preview.project?.stack ?
+    ["javascript", "typescript"].includes(preview.project.stack) : Boolean(manifest));
+  const tools = [...required].sort().map(name => toolInfo(name, root, repo, local, review));
   for (const tool of tools) if (!tool.path) problems.push("Missing executable: " + tool.name);
   const ci = inspectCI(repo, root);
   if (scope === "nested") {
     ci.push(...inspectCI(inspectPackage(top), top).map(hint => "Git root " + hint));
   }
-  return { version, node: process.versions.node, scope, stacks, runtime, ci,
+  return { version, node: process.versions.node, scope, stacks, runtime, inherited, ci,
     detected: [...detected].sort(), policy, tier, tools, problems: [...new Set(problems)], review: [...new Set(review)] };
 }
 
@@ -267,7 +315,7 @@ try {
     if (values.json) console.log(JSON.stringify(data));
     else {
       console.log("gmstack " + data.version + " · Node " + data.node + " · " + data.scope + " · " + data.stacks.join(", "));
-      for (const [name, value] of Object.entries(data.runtime)) console.log(name + " " + value);
+      for (const [name, value] of Object.entries(data.runtime)) console.log((data.inherited[name] ?? name) + " " + value);
       for (const hint of data.ci) console.log("CI " + hint);
       for (const name of data.detected) console.log("Detected " + name);
       for (const { name, path, version } of data.tools) console.log(name, path ?? "missing", version ?? "");

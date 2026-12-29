@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { candidateId, verificationRuntime } from "../../gm/scripts/candidate.mjs";
 import { inspectPackage } from "../../init/scripts/files.mjs";
+import { readReport, readWorkspaceReport } from "./log-reader.mjs";
 import { pendingPackageProblem, reportProblem } from "./report.mjs";
 import { digest, workspacePlan } from "./workspace-plan.mjs";
 
@@ -25,14 +25,14 @@ function validate(root, item, result) {
       result.path !== path || result.log !== log || !logName.test(name) ||
       result.deferred !== deferred || result.exit !== (deferred ? 3 : 0)) return "Unexpected package result";
   if (!inspectPackage(root).file(log)) return "Missing regular log for " + path;
-  const bytes = readFileSync(join(root, log));
-  if (digest(bytes) !== result.digest) return "Log changed for " + path;
+  const report = readReport(join(root, log));
+  if (report.hash !== result.digest) return "Log changed for " + path;
   const problem = deferred ? pendingPackageProblem : reportProblem;
-  return problem(policy, bytes.toString("utf8"), tier);
+  return report.problem ?? problem(policy, report.output, tier);
 }
 
 export function snapshot(root, options) {
-  const plan = workspacePlan(root, options.since);
+  const plan = workspacePlan(root, options.since, options.jobs);
   return { version: 1, runtime: verificationRuntime(), profile: options.profile ?? null,
     worktree: digest(root), candidate: candidateId(root), ...plan };
 }
@@ -42,6 +42,10 @@ export function review(root, current, data) {
   if (ok !== true) return "Latest verification did not pass";
   if (!isDeepStrictEqual(identity, current)) {
     const changes = Object.keys(current).filter(key => !isDeepStrictEqual(identity[key], current[key]));
+    // Serial v1 records omit jobs. Report the mismatch in both directions
+    // without echoing arbitrary extra keys from an untrusted record.
+    if (identity.jobs !== undefined && current.jobs === undefined) changes.push("jobs");
+    if (!changes.length) return "Unexpected fields in workspace record";
     return "Changed verification inputs: " + changes.join(", ");
   }
   if (!Array.isArray(results) || results.length !== current.entries.length) return "Incomplete results";
@@ -67,7 +71,10 @@ export function recheck(root, current, options) {
   try {
     const repo = inspectPackage(root);
     const record = latestRecord(repo);
-    const data = JSON.parse(repo.read(record));
+    if (!repo.file(record)) throw Error("Missing workspace record");
+    const report = readWorkspaceReport(join(root, record));
+    if (report.problem) throw Error(report.problem);
+    const data = JSON.parse(report.output);
     if (data.record !== record) throw Error("Record mismatch");
     const issue = review(root, current, data);
     if (issue) throw Error(issue);
@@ -93,7 +100,7 @@ export function workspaceReportProblem(root, output, { profile, tier } = {}) {
   if (profile !== undefined && observed.profile !== profile) return "Workspace verification profile mismatch";
   if (reused !== undefined && (reused !== true || !observed.profile)) return "Invalid workspace reuse";
   try {
-    const options = { profile: observed.profile };
+    const options = { profile: observed.profile, jobs: observed.jobs };
     const current = snapshot(root, options);
     if (tier && current.entries.at(-1).tier !== tier) return "Workspace verification tier mismatch";
     const latest = recheck(root, current, options);

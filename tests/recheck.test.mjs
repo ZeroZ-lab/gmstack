@@ -111,3 +111,19 @@ test("quoted command citations require the appropriate single or workspace repor
     [], ["invalid_report"], ["invalid_report"], ["invalid_report"],
   ]);
 });
+
+test("source citations respect byte boundaries, reversed ranges and the last unterminated line", t => {
+  const { run, put, git } = fixture(t);
+  const body = "x".repeat(65534) + "\r\n" + "value\n".repeat(35000) + "行尾";
+  put("source.txt", body);
+  put("trailing.txt", body + "\n");
+  git("add", "source.txt", "trailing.txt");
+  git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "fixture");
+  const head = git("rev-parse", "--short", "HEAD");
+  const lines = ["source.txt:2", "source.txt:35001-35002", "source.txt:35003",
+    "trailing.txt:35002", "trailing.txt:35003", "source.txt:1-0"];
+  const r = run(lines.map(line => head + " · " + line));
+  assert.deepEqual(r.data.rows.map(row => row.reasons), [
+    [], [], ["missing_line"], [], ["missing_line"], ["missing_line"],
+  ]);
+});

@@ -7,7 +7,7 @@ node "$checklist/scripts/recheck.mjs"
 node "$checklist/scripts/recheck.mjs" --root "$worktree" --max-age-days 30 --json
 ~~~
 
-The optional age limit is a positive number of days selected for the review. The default has no age limit. The tool reads the checklist, local files and Git metadata. It never fetches a URL, executes a cited command or edits a row.
+The optional age limit is a positive number of days selected for the review. The default has no age limit. The tool reads the checklist, local files and Git metadata. It scans cited source files in chunks up to the requested lines and reuses that progress within one audit. Ranges must start and end on existing lines in ascending order. It never fetches a URL, executes a cited command or edits a row.
 
 | Finding | Follow-up |
 |---|---|

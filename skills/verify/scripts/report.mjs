@@ -29,30 +29,34 @@ export function pendingPackageProblem(policy, output, tier) {
   return inspectReport(policy, output, tier, true);
 }
 
-function parsePolicy(policy, tier) {
+export function parsePolicy(policy, tier) {
   const match = /^gmstack-verify\/v1 tier=([MSC]) build=(run|skip) arch=(run|skip)$/.exec(policy);
   if (!match) return { problem: "Invalid verification policy" };
   const [, declaredTier, build, arch] = match;
   if (tier && tier !== declaredTier) return { problem: "Verification policy tier differs from CHECKLIST.md" };
   if (declaredTier !== "M" && arch === "skip") return { problem: "Required arch check disabled by policy" };
-  return { build, arch };
+  return { tier: declaredTier, build, arch };
 }
 
 export function policyProblem(policy, tier) {
   return parsePolicy(policy, tier).problem;
 }
 
+// Use the same marker in captured consoles, buffered output and streamed logs.
+export function findReport(output) {
+  return /^(gmstack-verify\/\S+ tier=\S+ build=\S+ arch=\S+)\r?\n\| Step \| Result \| Exit \| Time \|\r?\n/m.exec(output);
+}
+
 function inspectReport(policy, output, tier, pending) {
   const { problem, build, arch } = parsePolicy(policy, tier);
   if (problem) return problem;
 
-  const marker = /^(gmstack-verify\/\S+ tier=\S+ build=\S+ arch=\S+)\r?\n\| Step \| Result \| Exit \| Time \|\r?\n/gm;
-  const start = marker.exec(output);
+  const start = findReport(output);
   if (!start) return "Missing verification report";
-  const body = marker.lastIndex;
-  if (marker.test(output)) return "Multiple verification reports";
+  const body = output.slice(start.index + start[0].length);
+  if (findReport(body)) return "Multiple verification reports";
   if (start[1] !== policy) return "Report does not match the project policy";
-  const lines = output.slice(body).trimEnd().split(/\r?\n/);
+  const lines = body.trimEnd().split(/\r?\n/);
   if (lines.shift() !== "|---|---|---|---|") return "Invalid verification table";
   for (const name of steps) {
     const line = lines.shift() ?? "";

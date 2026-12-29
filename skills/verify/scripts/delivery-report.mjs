@@ -1,23 +1,30 @@
-import { lstatSync, readFileSync, realpathSync } from "node:fs";
+import { lstatSync, realpathSync } from "node:fs";
 import { join } from "node:path";
+import { scanLog } from "../../gm/scripts/journal.mjs";
+import { readReport, readWorkspaceReport } from "./log-reader.mjs";
 import { projectReportProblem } from "./project-report.mjs";
 import { projectPolicy, reportProblem } from "./report.mjs";
 import { configFile } from "./workspace-plan.mjs";
 import { workspaceReportProblem } from "./workspace-evidence.mjs";
 
-// Keep single-package diagnostics available. A workspace opts in to a
-// stricter delivery contract by declaring its package list at the Git root.
-export function deliveryReportProblem(root, log, { profile, tier, requirePolicy, requireWorkspace } = {}) {
-  // Flow streams custom logs. Only load a managed report, reusing the
-  // exact bytes when the caller already checked a digest.
-  const readOutput = () => Buffer.isBuffer(log) ? log.toString("utf8") : readFileSync(log, "utf8");
-  if (lstatSync(join(root, configFile), { throwIfNoEntry: false })) {
-    return workspaceReportProblem(realpathSync(root), readOutput(), { profile, tier });
+// Compute the digest, optional --expect match and managed report from the
+// same bytes. Leave custom logs alone unless the caller needs a digest.
+export function inspectDelivery(root, log, { profile, tier, requirePolicy, requireWorkspace, digest = false, expected } = {}) {
+  const workspace = lstatSync(join(root, configFile), { throwIfNoEntry: false });
+  const policy = !workspace && !requireWorkspace && projectPolicy(root);
+  if (!workspace && !policy) {
+    if (requirePolicy && !requireWorkspace) throw Error("No generated policy in scripts/verify.sh");
+    const result = digest ? scanLog(log, expected) : {};
+    if (requireWorkspace) result.problem = "Missing workspace declaration";
+    return result;
   }
-  if (requireWorkspace) return "Missing workspace declaration";
-  const policy = projectPolicy(root);
-  if (!policy && requirePolicy) throw Error("No generated policy in scripts/verify.sh");
-  if (!policy) return;
-  const output = readOutput();
-  return tier ? reportProblem(policy, output, tier) : projectReportProblem(root, policy, output);
+  const report = workspace ? readWorkspaceReport(log, { expected, digest }) : readReport(log, { expected, digest });
+  const { output, ...result } = report;
+  result.problem ??= workspace ? workspaceReportProblem(realpathSync(root), output, { profile, tier }) :
+    tier ? reportProblem(policy, output, tier) : projectReportProblem(root, policy, output);
+  return result;
+}
+
+export function deliveryReportProblem(root, log, options) {
+  return inspectDelivery(root, log, options).problem;
 }

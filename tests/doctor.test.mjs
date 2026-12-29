@@ -192,3 +192,83 @@ test("an existing declaration-only package gets the same advice in its generated
   assert.ok(plan.review.some(note => note.includes("compile-time")));
   assert.ok(!Object.hasOwn(plan.files, ".gmstack/check-js.json"));
 });
+
+test("module checks do not hide direct tools, regardless of stage order", t => {
+  const { put, run } = fixture(t);
+  put("pyproject.toml", "[tool.pytest.ini_options]\n");
+  const module = ["env", "MODE=safe", "python", "-m", "pytest"];
+  for (const commands of [{ lint: ["pytest"], test: module }, { test: module, lint: ["pytest"] }]) {
+    const r = run({ tools: ["pytest"], commands }, "--plan", "-");
+    const data = JSON.parse(r.stdout);
+    assert.ok(data.tools.some(tool => tool.name === "pytest"));
+    assert.match(data.review.join(" "), /module availability for pytest/);
+  }
+  const only = run({ tools: ["pytest"], commands: { test: module } }, "--plan", "-");
+  assert.ok(!JSON.parse(only.stdout).tools.some(tool => tool.name === "pytest"));
+  const wrapped = run({ tools: ["pytest"], commands: { test: ["node", "helper.js", "python", "-m", "pytest"] } }, "--plan", "-");
+  assert.ok(JSON.parse(wrapped.stdout).tools.some(tool => tool.name === "pytest"));
+});
+
+test("doctor resolves the actual command once and respects the preview stack's PATH", t => {
+  const { put, run } = fixture(t);
+  put("package.json", "{}");
+  put("go.mod", "module example.org/demo\ngo 1.22\n");
+  put("node_modules/.bin/tsc", "#!/bin/sh\nexit 7\n", 0o700);
+  put("node_modules/typescript/package.json", '{"version":"5.8.0"}');
+  put("node_modules/.bin/custom-fixture-974", "#!/bin/sh\nexit 9\n", 0o700);
+  const plan = { project: { stack: "typescript" }, tools: ["typescript", "tsc"], commands: { typecheck: ["tsc", "--noEmit"] } };
+  const result = run(plan, "--plan", "-");
+  const tools = JSON.parse(result.stdout).tools;
+  assert.equal(tools.length, 1);
+  assert.equal(tools[0].version, "5.8.0");
+  const goPlan = { project: { stack: "go" }, tools: [], commands: { lint: ["custom-fixture-974"] } };
+  const go = run(goPlan, "--plan", "-");
+  assert.equal(go.status, 1, go.stderr);
+  assert.match(go.stdout, /Missing executable: custom-fixture-974/);
+});
+
+test("nested runtime checks use the closest pin and stop at a worktree boundary", t => {
+  const { cwd, put, run } = fixture(t);
+  mkdirSync(join(cwd, ".git"));
+  put(".nvmrc", "98\n");
+  put("apps/.nvmrc", "99\n");
+  put("apps/api/package.json", "{}");
+  put("apps/api/go.mod", "module example.org/demo\ngo 1.22\n");
+  put("apps/api/pyproject.toml", "[project]\n");
+  put(".go-version", "1.22.4\n");
+  put(".python-version", "3.12.4\n");
+  const inspect = () => run(null, "--root", "apps/api");
+  const nested = inspect();
+  assert.equal(nested.status, 1, nested.stderr);
+  const data = JSON.parse(nested.stdout);
+  assert.equal(data.runtime[".nvmrc"], "99");
+  assert.equal(data.inherited[".nvmrc"], "apps/.nvmrc");
+  assert.equal(data.runtime[".go-version"], "1.22.4");
+  assert.equal(data.runtime[".python-version"], "3.12.4");
+  assert.match(data.problems.join(" "), /apps\/\.nvmrc/);
+  put("apps/api/.nvmrc", process.versions.node);
+  assert.equal(inspect().status, 0);
+  mkdirSync(join(cwd, "apps/.git"));
+  assert.equal(JSON.parse(inspect().stdout).runtime[".go-version"], undefined);
+  symlinkSync("../.python-version", join(cwd, "apps/.python-version"));
+  assert.equal(inspect().status, 2);
+});
+
+test("doctor recognizes source entry types without conflating declarations or JavaScript type checks", t => {
+  const { put, run } = fixture(t);
+  put("package.json", "{}");
+  put("source/index.mts", "export const one = 1;\n");
+  const typed = JSON.parse(run().stdout);
+  assert.deepEqual(typed.stacks, ["typescript"]);
+  assert.match(typed.review.join(" "), /tsconfig/);
+  put("source/index.cjs", "exports.one = 1;\n");
+  const mixed = JSON.parse(run().stdout);
+  assert.deepEqual(mixed.stacks, ["javascript", "typescript"]);
+  assert.match(mixed.review.join(" "), /mixed entry/i);
+  put("pkg/package.json", '{"types":"./src/index.d.ts"}');
+  put("pkg/tsconfig.json", '{"allowJs":true}');
+  put("pkg/src/index.js", "module.exports = 1;\n");
+  put("pkg/src/index.d.ts", "declare const one: 1;\n");
+  const checked = JSON.parse(run(null, "--root", "pkg").stdout);
+  assert.deepEqual(checked.stacks, ["javascript"]);
+});

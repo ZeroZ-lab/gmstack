@@ -39,13 +39,13 @@ try {
   const pass = ["true"];
   const entry = render({ tier: "M", format: pass, lint: pass, typecheck: ["node", "--check", "index.mjs"],
     build: null, test: ["node", "index.mjs"], arch: null, "secret-scan": ["gmstack_scan"] });
-  for (const path of [".", "library", "app"]) {
+  for (const path of [".", "library", "app", "independent"]) {
     put(path + "/scripts/verify.sh", entry);
-    put(path + "/index.mjs", path === "library" ? "export const value = 42;\n" :
+    put(path + "/index.mjs", ["library", "independent"].includes(path) ? "export const value = 42;\n" :
       'import {value} from "' + (path === "." ? "./" : "../") + 'library/index.mjs";\nif (value !== 42) process.exit(1);\n');
   }
   put(".gmstack/workspace.json", JSON.stringify({ version: 1, packages: [
-    { path: "app", dependsOn: ["library"] }, { path: "library", dependsOn: [] },
+    { path: "app", dependsOn: ["library"] }, { path: "library", dependsOn: [] }, { path: "independent", dependsOn: [] },
   ] }));
   put(".gmstack/playbooks/trace.md", "---\nextends:\nwhen: trace this fixture\n---\n1. Inspect logs.\n");
   put(".gitleaks.toml", '[[rules]]\nid="synthetic"\ndescription="fixture"\nregex="GMSTACK_TEST_[0-9]{8}"\n');
@@ -57,13 +57,16 @@ try {
   assert.match(await routingContext(cwd, { env }), /trace \(standalone\): trace this fixture/);
   assert.equal(JSON.parse(cli("init/scripts/doctor", 0, "--json")).version, version);
   const workspace = "verify/scripts/workspace", checker = "verify/scripts/check-report";
-  const run = ["run", "--profile", "smoke-v1"];
+  const run = ["run", "--profile", "smoke-v1", "--jobs", "2"];
   const output = cli(workspace, 0, ...run);
   const report = join(temp, "report.json");
   writeFileSync(report, output);
-  const { results } = JSON.parse(output);
-  assert.deepEqual(results.map(r => [r.path, r.exit]), [["library", 3], ["app", 3], [".", 0]]);
+  const { results, jobs } = JSON.parse(output);
+  assert.equal(jobs, 2);
+  assert.deepEqual(results.map(r => [r.path, r.exit]), [["library", 3], ["app", 3], ["independent", 3], [".", 0]]);
   cli(checker, 0, report);
+  cli(workspace, 0, "check", ...run.slice(1));
+  cli(workspace, 1, "check", "--profile", "smoke-v1");
   assert.equal(JSON.parse(cli(workspace, 0, ...run, "--reuse")).reused, true);
   put("library/candidate.txt", "GMSTACK_TEST_" + "12345678");
   const failed = JSON.parse(cli(workspace, 1, ...run, "--reuse"));

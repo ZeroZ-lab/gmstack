@@ -25,7 +25,7 @@ npm run validate
 npm test
 ```
 
-`validate` checks the manifest, skill frontmatter, relative links in skills, that `gm` lists every playbook and principle, checklist item IDs, the hook config, that every bundled playbook has numbered steps, and the eval suites' shape. `npm test` runs all Node tests. CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs both on Node 20, 22, and 24, plus shell syntax checks. A second matrix runs offline controls and saved evidence checks on Linux and macOS. The Linux job downloads a checksum-pinned Gitleaks, runs synthetic controls and tests the installed npm archive. The macOS job also exercises the generated entry and workspace with BSD tar.
+`validate` checks the manifest, skill frontmatter, relative links in skills, that `gm` lists every playbook and principle, checklist item IDs, the hook config, that every bundled playbook has numbered steps, and the eval suites' shape. `npm test` runs all Node tests. CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs both on Node 20, 22, 24 and 26, plus shell syntax checks. New commits to the same pull request cancel superseded runs. Main branch pushes run independently. A second matrix runs offline controls and saved evidence checks on Linux and macOS. The Linux job downloads a checksum-pinned Gitleaks, runs synthetic controls and tests the installed npm archive. The macOS job also exercises the generated entry and workspace with BSD tar.
 
 ### Scanner controls and benchmarks
 
@@ -35,11 +35,18 @@ The [scanner control](../scripts/check-scan.mjs) uses an installed Gitleaks supp
 node scripts/check-scan.mjs
 node scripts/check-package.mjs
 node scripts/bench-scan.mjs 3000 5
+node scripts/bench-workspace.mjs 5 100
+node scripts/bench-workspace.mjs 5 0
+node scripts/bench-logs.mjs 96 5
 ~~~
 
 The [package smoke test](../scripts/check-package.mjs) packs and installs the plugin offline in a disposable path with spaces. It exercises skill discovery, routing, workspace evidence, reuse and a synthetic finding under a child package. Pass the path to a trusted local npm archive to check an existing build.
 
-The [benchmark](../scripts/bench-scan.mjs) requires one fixture scan of all sample files on every trial and times the whole shell entry with other commands stubbed. Pass an older trusted template as the third argument to compare on the same machine. Keep timing comparisons separate from scan coverage. Performance depends on filesystem, process startup cost, file size and cache state.
+The [scan preparation benchmark](../scripts/bench-scan.mjs) requires one fixture scan of all sample files on every trial and times the whole shell entry with other commands stubbed. Pass an older trusted template as the third argument to compare on the same machine. Keep timing comparisons separate from scan coverage. Performance depends on filesystem, process startup cost, file size and cache state.
+
+The [workspace benchmark](../scripts/bench-workspace.mjs) needs Gitleaks. It alternates serial and four-worker runs of twelve packages in four dependency chains, with a separate root scan. Each sample checks the stage outcomes, result order, scan count and reuse state. The second argument sets a simulated wait in milliseconds per package. Use zero to measure the fixture without that delay. Results include process startup, Git and the scanner.
+
+The [log benchmark](../scripts/bench-logs.mjs) generates a passing report with a single long diagnostic line. It measures standalone validation, detailed comparison and a whole-file digest with a marker near the end. Each sample starts a fresh Node process and reports elapsed time and CPU time in milliseconds and peak resident memory in KiB. The first argument sets the diagnostic size in MiB, the second sets the trial count. Pass the `skills/verify/scripts` directory of a trusted older checkout as the third argument to compare two implementations. This runs the checkers and the sibling `skills/gm/scripts/journal.mjs` from that checkout. Keep the runtime and machine consistent across the two measurements.
 
 ### Pinned project checks
 

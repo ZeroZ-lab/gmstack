@@ -47,29 +47,43 @@ export function append(dir, event) {
   }
 }
 
-export function scanLog(path, expected) {
-  if (!lstatSync(path).isFile()) throw new Error("run log is not a regular file");
-  const hash = createHash("sha256");
-  const buffer = Buffer.allocUnsafe(64 * 1024);
+// A visitor may inspect each chunk synchronously. The buffer is reused on
+// the next read. Supplied buffers and regular files follow the same parser.
+export function scanLog(source, expected, { visit, digest = true } = {}) {
+  const hash = digest ? createHash("sha256") : null;
+  const size = 64 * 1024;
   const needle = expected === undefined ? null : Buffer.from(expected);
+  const overlap = needle?.length ? needle.length - 1 : 0;
   let matched = needle === null;
-  let tail = Buffer.alloc(0);
-  const fd = openSync(path, "r");
-  try {
-    let count;
-    while ((count = readSync(fd, buffer)) > 0) {
-      const chunk = buffer.subarray(0, count);
-      hash.update(chunk);
-      if (!matched) {
-        const window = Buffer.concat([tail, chunk]);
-        matched = window.includes(needle);
-        tail = window.subarray(Math.max(0, window.length - needle.length + 1));
-      }
-    }
-  } finally {
-    closeSync(fd);
+  // Only the marker search sees the overlap. Hash and visit new bytes once.
+  function consume(bytes, kept) {
+    const chunk = kept ? bytes.subarray(kept) : bytes;
+    hash?.update(chunk);
+    if (!matched) matched = bytes.includes(needle);
+    visit?.(chunk);
   }
-  return { hash: hash.digest("hex"), matched };
+  if (Buffer.isBuffer(source)) {
+    for (let start = 0; start < source.length; start += size) {
+      const kept = matched ? 0 : Math.min(start, overlap);
+      consume(source.subarray(start - kept, start + size), kept);
+    }
+  } else {
+    if (!lstatSync(source).isFile()) throw new Error("run log is not a regular file");
+    const buffer = Buffer.allocUnsafe(size + overlap);
+    const fd = openSync(source, "r");
+    try {
+      let count, kept = 0;
+      while ((count = readSync(fd, buffer, kept, size)) > 0) {
+        const bytes = buffer.subarray(0, kept + count);
+        consume(bytes, kept);
+        kept = matched ? 0 : Math.min(bytes.length, overlap);
+        if (kept) bytes.copyWithin(0, bytes.length - kept);
+      }
+    } finally {
+      closeSync(fd);
+    }
+  }
+  return { hash: hash?.digest("hex"), matched };
 }
 
 export function validLog(event) {

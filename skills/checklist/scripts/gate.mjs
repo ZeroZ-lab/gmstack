@@ -1,14 +1,13 @@
 #!/usr/bin/env node
 import { isLocalOutput } from "../../gm/scripts/local-output.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { check as checkPlaybooks } from "../../gm/scripts/check-playbooks.mjs";
 import { candidateId } from "../../gm/scripts/candidate.mjs";
 import { analyzeReleaseChecklist } from "./checklist.mjs";
-import { deliveryReportProblem } from "../../verify/scripts/delivery-report.mjs";
+import { inspectDelivery } from "../../verify/scripts/delivery-report.mjs";
 
 const USAGE = "usage: gate.mjs [--json] [--root <worktree-root>] [--evidence <trusted-evidence.json>] [--profile <id> --review-context <id>]";
 const SHA256 = /^sha256:[0-9a-f]{64}$/;
@@ -16,7 +15,6 @@ const record = (value) => value !== null && typeof value === "object" && !Array.
 const nonempty = (value) => typeof value === "string" && Boolean(value.trim());
 const trustedSource = (source) => ["host", "ci"].includes(source?.kind) && nonempty(source?.reference);
 const identity = (value) => value.trim().toLowerCase();
-const digest = (data) => "sha256:" + createHash("sha256").update(data).digest("hex");
 
 function readEvidence(evidencePath) {
   const stat = lstatSync(evidencePath, { throwIfNoEntry: false });
@@ -54,13 +52,12 @@ function checkVerification(verify, candidate, evidenceDir, block, { profile, roo
     return;
   }
   if (!stat.size) block("VERIFY", "The recorded verify log is empty");
-  const bytes = readFileSync(path);
-  if (digest(bytes) !== verify.log.digest) {
+  const { hash, problem } = inspectDelivery(root, path, { profile, tier, digest: true });
+  if ("sha256:" + hash !== verify.log.digest) {
     block("VERIFY", "The verify log differs from the recorded digest");
     return;
   }
-  const issue = deliveryReportProblem(root, bytes, { profile, tier });
-  if (issue) block("GATE-03", issue);
+  if (problem) block("GATE-03", problem);
 }
 
 function checkReview(review, verify, candidate, blockingIds, block, target) {

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.0
+
+- Run independent workspace packages concurrently with `--jobs`. Keep serial execution by default, wait for dependencies, report every failure in plan order and run the root scan last. Changing the worker count invalidates reuse.
+- Include local package aliases and path dependencies in incremental checks. Expand the selection when a local reference is unresolved. Plan deep dependency chains without recursion or a Git argument per package.
+- Stream verification reports, compare stage output by its original diagnostic bytes with normalized line endings and check output markers across read boundaries. Keep whole-log digests for delivery and reuse. Preserve source line numbers when diagnosing large logs.
+- Read checklist citations on demand, reject reversed ranges and distinguish direct Python commands from module checks. Locate tools for the selected stack and report inherited runtime pins in `doctor`.
+- Add workspace and log benchmarks. Test Node 26 in CI, pin GitHub Actions to specific commits and cancel superseded pull-request runs.
+
 ## 1.7.0
 
 - Batch the built-in Gitleaks copy, verify every selected path and scan the Git root from nested packages. Create private logs and reject linked report directories. Generated POSIX entries now need GNU or BSD tar and NUL-aware xargs for the built-in scan.

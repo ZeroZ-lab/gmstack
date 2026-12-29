@@ -1,43 +1,6 @@
-import { createHash } from "node:crypto";
-import { lstatSync, readFileSync } from "node:fs";
+import { detailedReport } from "./detailed-report.mjs";
 import { projectPolicy, steps } from "./report.mjs";
 import { projectReportProblem } from "./project-report.mjs";
-
-// The normal report checker only accepts a passing pipeline. For diagnosis
-// we also need complete FAIL rows, with the actual commands in the full log.
-function stages(plan, directory, text, lines) {
-  const policy = projectPolicy(directory);
-  const failedStages = [];
-  const start = lines.indexOf(policy);
-  if (!policy || policy === "invalid" || start < 0 || lines[start + 1] !== "| Step | Result | Exit | Time |" ||
-      lines[start + 2] !== "|---|---|---|---|" || lines.length !== start + 3 + steps.length ||
-      lines.filter(line => line.startsWith("gmstack-verify/")).length !== 1) {
-    throw new Error("Expected one complete verification log matching the adopted policy");
-  }
-  const headers = [];
-  for (let i = 0; i < start; i++) {
-    if (/^===== [\w-]+: /.test(lines[i])) headers.push(i);
-  }
-  if (headers.length !== steps.length) throw new Error("Missing or duplicate log stage headers");
-  for (const [i, name] of steps.entries()) {
-    const args = plan.commands[name];
-    const expected = args ? args.join(" ") : "SKIPPED (no build)";
-    if (lines[headers[i]] !== "===== " + name + ": " + expected) throw new Error("Wrong log command: " + name);
-    const row = lines[start + 3 + i];
-    if (name === "build" && !args && row === "| build | SKIPPED | - | - |") continue;
-    const result = /^\| (\S+) \| (PASS|FAIL) \| (0|[1-9]\d*) \| \d+s \|$/.exec(row);
-    if (!args || !result || result[1] !== name || (result[2] === "PASS") !== (result[3] === "0")) {
-      throw new Error("Inconsistent log result for stage: " + name);
-    }
-    if (result[2] === "FAIL") failedStages.push(name);
-  }
-  if (!failedStages.length) {
-    const issue = projectReportProblem(directory, policy, text);
-    if (issue) throw new Error(issue);
-  }
-  const index = steps.indexOf("arch");
-  return { failedStages, start: headers[index] + 1, end: headers[index + 1] };
-}
 
 function dependency(plan, rule, line) {
   const { id, type, from, to } = rule;
@@ -124,16 +87,37 @@ function graphProblems(stack, graph, start) {
 }
 
 export function diagnostics(plan, directory, file) {
-  const info = lstatSync(file);
-  if (!info.isFile() || info.size > 64 * 1024 * 1024) throw new Error("Expected a regular log up to 64 MiB");
-  const bytes = readFileSync(file);
-  const text = bytes.toString("utf8");
-  const lines = text.trimEnd().split(/\r?\n/);
-  const { failedStages, start, end } = stages(plan, directory, text, lines);
-  return {
-    logSha256: createHash("sha256").update(bytes).digest("hex"), failedStages,
-    ...architectureFindings(plan, lines, start, end, failedStages.includes("arch")),
-  };
+  // Each earlier stage contributes one header. Count its diagnostic lines
+  // without retaining unrelated build/test output, even for split lines.
+  const arch = steps.indexOf("arch") + 1;
+  let offset = arch, body = "";
+  function observe(stage, text, first) {
+    if (stage < arch) {
+      if (first) offset++;
+      for (let i = text.indexOf("\n"); i !== -1; i = text.indexOf("\n", i + 1)) offset++;
+    } else if (stage === arch) {
+      if (first) body += "\n";
+      body += text;
+      if (body.length > 64 * 1024 * 1024) throw Error("Expected arch output up to 64 MiB");
+    }
+  }
+  const report = detailedReport(file, { observe });
+  if (report.policy !== projectPolicy(directory)) throw Error("Verification log differs from the adopted policy");
+  const failedStages = [];
+  for (const name of steps) {
+    const command = plan.commands[name]?.join(" ") ?? (name === "build" ? "SKIPPED (no build)" : null);
+    const expected = Buffer.from("===== " + name + ": " + command).toString("latin1");
+    if (!command || report.rows[name].header !== expected) throw Error("Wrong log command: " + name);
+    if (report.rows[name].status === "FAIL") failedStages.push(name);
+  }
+  if (!failedStages.length) {
+    const issue = projectReportProblem(directory, report.policy, report.table);
+    if (issue) throw Error(issue);
+  }
+  const lines = body ? Buffer.from(body.slice(1), "latin1").toString("utf8").split("\n") : [];
+  const findings = architectureFindings(plan, lines, 0, lines.length, failedStages.includes("arch"));
+  for (const row of [...findings.failures, ...(findings.graphProblems ?? [])]) row.line += offset;
+  return { logSha256: report.hash, failedStages, ...findings };
 }
 
 // The same stage can be observed within a complete verification report or

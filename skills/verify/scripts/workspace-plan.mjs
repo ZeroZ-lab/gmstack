@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { inspectPackage, repositoryRoot } from "../../init/scripts/files.mjs";
 import { guard } from "../../init/scripts/verify-template.mjs";
 import { checklistTier } from "../../checklist/scripts/checklist.mjs";
@@ -14,10 +14,28 @@ const git = (cwd, ...args) => execFileSync("git", ["--no-optional-locks", "-c", 
   { cwd, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 128 * 1024 * 1024 });
 const decode = data => new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(data);
 
+// Resolve against the declared map only. A manifest must never cause reads
+// from an external directory or the package registry.
+function localImport(path, name, spec, names, packages) {
+  const workspace = spec.startsWith("workspace:");
+  const target = spec.replace(/^(?:workspace|link|file|portal):/, "");
+  if (/^(?:file|link|portal):/.test(spec) || /^(?:\.{1,2}\/|\/)/.test(target)) {
+    if (posix.isAbsolute(target) || target.includes("\\") || !target) return null;
+    const dir = posix.join(path, target).replace(/\/$/, "");
+    return packages.has(dir) ? dir : owner(packages, dir) ?? null;
+  }
+  if (workspace) {
+    const alias = /^((?:@[^/]+\/)?[^@/]+)@/.exec(target);
+    return names.get(alias?.[1] ?? name) ?? null;
+  }
+  return names.get(name);
+}
+
 // Preserve explicit edges for every stack. Supplement them with local package
 // names, including test and peer consumers that may be absent from a production graph.
 function addLocalImports(root, repo, packages) {
   const names = new Map(), manifests = new Map();
+  let unresolved = false;
   for (const path of packages.keys()) {
     if (!repo.directory(path)) throw Error("Missing workspace package: " + path);
     if (repositoryRoot(join(root, path)) !== root) throw Error("Not in the same worktree: " + path);
@@ -37,13 +55,16 @@ function addLocalImports(root, repo, packages) {
       if (!manifest[type] || typeof manifest[type] !== "object" || Array.isArray(manifest[type])) {
         throw Error("Invalid " + type + " in " + path);
       }
-      for (const name of Object.keys(manifest[type])) {
-        const dep = names.get(name);
+      for (const [name, spec] of Object.entries(manifest[type])) {
+        if (typeof spec !== "string") throw Error("Invalid " + type + " in " + path);
+        const dep = localImport(path, name, spec, names, packages);
+        if (dep === null) unresolved = true;
         if (dep && dep !== path) edges.add(dep);
       }
     }
     packages.set(path, [...edges]);
   }
+  return unresolved;
 }
 
 // Walk directory components once per path instead of scanning every package.
@@ -73,18 +94,34 @@ function graph(config, root, repo) {
     const parent = owner(packages, path);
     if (parent) throw Error("Overlapping packages: " + parent + " and " + path);
   }
-  addLocalImports(root, repo, packages);
-  const visiting = new Set(), ordered = new Map();
-  function visit(path) {
-    if (ordered.has(path)) return;
+  const unresolved = addLocalImports(root, repo, packages);
+  return { packages: dependencyOrder(packages), unresolved };
+}
+
+// Match depth-first declaration order without depending on the JS call stack.
+export function dependencyOrder(packages) {
+  const visiting = new Set(), ordered = new Map(), stack = [];
+  function enter(path) {
     if (!packages.has(path)) throw Error("Unknown dependency: " + path);
     if (visiting.has(path)) throw Error("Workspace cycle at " + path);
     visiting.add(path);
-    for (const dep of packages.get(path)) visit(dep);
-    visiting.delete(path);
-    ordered.set(path, packages.get(path));
+    stack.push({ path, dependencies: packages.get(path), next: 0 });
   }
-  for (const name of packages.keys()) visit(name);
+  for (const path of packages.keys()) {
+    if (ordered.has(path)) continue;
+    enter(path);
+    while (stack.length) {
+      const frame = stack.at(-1);
+      if (frame.next < frame.dependencies.length) {
+        const dep = frame.dependencies[frame.next++];
+        if (!ordered.has(dep)) enter(dep);
+      } else {
+        visiting.delete(frame.path);
+        ordered.set(frame.path, frame.dependencies);
+        stack.pop();
+      }
+    }
+  }
   return ordered;
 }
 
@@ -101,7 +138,8 @@ function changes(root, base) {
   ]);
 }
 
-function select(packages, files) {
+function select(packages, files, unresolved) {
+  if (unresolved) return { selected: [...packages.keys()], reason: "unresolved local dependency" };
   const selected = new Set();
   for (const file of files) {
     if (/(^|\/)(package\.json|go\.(?:mod|sum|work|work\.sum)|pyproject\.toml|setup\.(?:cfg|py)|requirements[^/]*\.txt|[^/]+\.lock|Pipfile|bun\.lockb|pnpm-(?:lock|workspace)\.yaml|(?:package-lock|npm-shrinkwrap)\.json)$/.test(file)) {
@@ -155,7 +193,10 @@ function visibleInputs(root, repo, packages) {
       if (repo.has(prefix + name)) required.push(prefix + name);
     }
   }
-  const visible = new Set(decode(git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ...required)).split("\0"));
+  // A pathspec per package can exceed the OS argument limit. Filter with
+  // a fixed set of patterns, then check the exact required paths below.
+  const visible = new Set(decode(git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
+    configFile, ":(glob)**/scripts/verify.sh", ":(glob)**/package.json", ":(glob)**/CHECKLIST.md")).split("\0"));
   for (const name of required) {
     if (!visible.has(name)) throw Error("Missing or ignored workspace input: " + name);
   }
@@ -176,17 +217,18 @@ function entry(root, path, features) {
   return { path, policy, tier, central, script: digest(source), builtin };
 }
 
-export function workspacePlan(directory, since) {
+export function workspacePlan(directory, since, jobs = 1) {
+  if (!Number.isSafeInteger(jobs) || jobs < 1) throw Error("Expected a positive --jobs count");
   const root = realpathSync(directory);
   const repo = inspectPackage(root);
   if (decode(git(root, "rev-parse", "--show-toplevel")) !== root + "\n") throw Error("Run at the Git root");
   const raw = repo.read(configFile);
-  const packages = graph(JSON.parse(raw), root, repo);
+  const { packages, unresolved } = graph(JSON.parse(raw), root, repo);
   visibleInputs(root, repo, packages);
   const mode = since === undefined ? "full" : "incremental";
   const base = since === undefined ? null :
     decode(git(root, "rev-parse", "--verify", "--end-of-options", since + "^{commit}")).trim();
-  const { selected, reason } = base ? select(packages, changes(root, base)) :
+  const { selected, reason } = base ? select(packages, changes(root, base), unresolved) :
     { selected: [...packages.keys()], reason: "full verification" };
   selected.push(".");
   const features = capabilities();
@@ -196,5 +238,7 @@ export function workspacePlan(directory, since) {
     throw Error("Workspace evidence must be untracked");
   }
   for (const item of entries) item.deferred = item.central && shared && item.builtin;
-  return { mode, base, selected, reason, config: digest(raw), dependencies: Object.fromEntries(packages), entries };
+  // Preserve the serial v1 identity. A change in concurrency invalidates reuse.
+  return { mode, base, selected, reason, ...(jobs > 1 && { jobs }),
+    config: digest(raw), dependencies: Object.fromEntries(packages), entries };
 }

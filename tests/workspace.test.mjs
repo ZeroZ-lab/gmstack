@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { render } from "../skills/init/scripts/verify-template.mjs";
 import { verificationScript } from "../skills/init/scripts/project.mjs";
 import { reportProblem } from "../skills/verify/scripts/report.mjs";
+import { dependencyOrder } from "../skills/verify/scripts/workspace-plan.mjs";
 
 const script = fileURLToPath(new URL("../skills/verify/scripts/workspace.mjs", import.meta.url));
 const api = "packages/api", lib = "packages/lib", app = "apps/web", other = "apps/other";
@@ -132,6 +133,11 @@ test("workspace reuse rejects edited commands, duplicated logs and an interrupte
   assert.equal(first.status, 0, first.stderr);
   const record = first.data.record;
   const previous = calls();
+  put(record, JSON.stringify({ ...first.data, "private-unexpected-field": true }));
+  const unknown = run("check", "--profile", "ci-42");
+  assert.equal(unknown.status, 1);
+  assert.match(unknown.data.problem, /Unexpected fields/);
+  assert.doesNotMatch(unknown.stdout + unknown.stderr, /private-unexpected-field/);
   const edited = structuredClone(first.data);
   edited.results[0].command = ["echo", "ignored"];
   put(record, JSON.stringify(edited));
@@ -328,4 +334,171 @@ test("standard guarded entries can share scans until a package shadows the scann
   assert.equal(override.status, 1, override.stderr);
   assert.equal(override.data.results[0].deferred, false);
   assert.match(override.data.results[0].problem, /secret-scan/);
+});
+
+test("parallel verification overlaps independent packages, waits for dependencies and scans root last", t => {
+  const { cwd, run, env, file, put, calls } = fixture(t);
+  const probe = join(dirname(cwd), "overlap.mjs");
+  // A handshake proves concurrency without relying on performance thresholds.
+  writeFileSync(probe, [
+    'import { appendFileSync, readFileSync } from "node:fs";',
+    'const path = process.argv[2], file = process.env.CALLS;',
+    'appendFileSync(file, "start " + path + "\\n");',
+    'const peers = ' + JSON.stringify([lib, other]) + ';',
+    'if (peers.includes(path)) {',
+    '  const stop = Date.now() + 10000;',
+    '  while (!peers.every(name => readFileSync(file, "utf8").includes("start " + name + "\\n"))) {',
+    '    if (Date.now() > stop) process.exit(4);',
+    '    await new Promise(resolve => setTimeout(resolve, 10));',
+    '  }',
+    '}',
+    'appendFileSync(file, "done " + path + "\\n");',
+  ].join("\n"));
+  const extra = ["one", "two", "three"];
+  put(".gmstack/workspace.json", JSON.stringify({
+    version: 1, packages: [...config.packages, ...extra.map(path => ({ path, dependsOn: [] }))],
+  }));
+  const order = [lib, api, app, other, ...extra, "."];
+  for (const path of order) {
+    put(path + "/scripts/verify.sh", render({
+      tier: "S", format: ["true"], lint: ["true"], typecheck: ["true"], build: null,
+      test: ["node", probe, path], arch: ["true"], "secret-scan": ["gmstack_scan"],
+    }));
+  }
+  const args = ["--profile", "workers", "--jobs", "2"];
+  const full = run("run", ...args);
+  assert.equal(full.status, 0, full.stderr + full.stdout);
+  assert.equal(full.data.jobs, 2);
+  assert.deepEqual(full.data.results.map(row => row.path), order);
+  const events = calls().trim().split("\n");
+  let active = 0, peak = 0;
+  for (const event of events) {
+    if (event.startsWith("start ")) peak = Math.max(peak, ++active);
+    if (event.startsWith("done ")) active--;
+  }
+  assert.equal(active, 0);
+  assert.equal(peak, 2);
+  for (const [before, after] of [[lib, api], [api, app], ...order.slice(0, -1).map(name => [name, "."])]) {
+    assert.ok(events.indexOf("done " + before) < events.indexOf("start " + after), events.join(", "));
+  }
+  assert.equal(events.filter(event => event === "scan dir").length, 1);
+  const recorded = calls();
+  assert.equal(run("check", ...args).status, 0);
+  const serial = run("check", "--profile", "workers");
+  assert.equal(serial.status, 1);
+  assert.match(serial.data.problem, /inputs: jobs/);
+  assert.equal(run("run", ...args, "--reuse").data.reused, true);
+  assert.equal(calls(), recorded);
+  const report = file(".gmstack/reports/result.json");
+  for (const [data, status] of [[full.data, 0], [{ ...full.data, jobs: 3 }, 1], [{ ...full.data, jobs: "2" }, 1]]) {
+    writeFileSync(report, JSON.stringify(data));
+    const check = spawnSync(process.execPath, [join(dirname(script), "check-report.mjs"), report], { cwd, env, encoding: "utf8" });
+    assert.equal(check.status, status, check.stderr);
+  }
+});
+
+test("parallel attempts retain failed packages, selected consumers, evidence order and exit status", t => {
+  const { run, put, calls } = fixture(t);
+  for (const value of ["0", "-1", "2.5", "1e2", "", "9007199254740992"]) {
+    assert.equal(run("run", "--jobs=" + value).status, 2, value);
+  }
+  assert.equal(calls(), "");
+  put(api + "/fail", "deliberate");
+  const args = ["--since", "HEAD", "--jobs", "3"];
+  const plan = run("plan", ...args);
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.deepEqual(plan.data.selected, [api, app, "."]);
+  assert.equal(plan.data.jobs, 3);
+  const failed = run("run", ...args);
+  assert.equal(failed.status, 1, failed.stderr);
+  assert.deepEqual(failed.data.results.map(row => [row.path, row.exit]), [[api, 1], [app, 3], [".", 0]]);
+  assert.match(failed.data.results[0].problem, /test/);
+  assert.equal(run("check", ...args).status, 1);
+  assert.equal(calls().match(/scan dir/g).length, 1);
+});
+
+test("serial runs retain the previous shape and a different worker limit forces a fresh run", t => {
+  const { run, calls } = fixture(t);
+  const args = ["--profile", "local"];
+  const first = run("run", ...args, "--jobs", "1");
+  assert.equal(first.status, 0, first.stderr);
+  assert.ok(!Object.hasOwn(first.data, "jobs"));
+  assert.equal(run("run", ...args, "--reuse").data.reused, true);
+  const prior = calls();
+  assert.match(run("check", ...args, "--jobs", "2").data.problem, /inputs: jobs/);
+  const next = run("run", ...args, "--jobs", "2", "--reuse");
+  assert.equal(next.status, 0, next.stderr);
+  assert.equal(next.data.reused, undefined);
+  assert.notEqual(prior, calls());
+  assert.equal(next.data.jobs, 2);
+});
+
+test("large workspace records have a separate limit and must still refer to regular files", t => {
+  const { run, put, file } = fixture(t);
+  const { data } = run("run");
+  const original = JSON.stringify(data);
+  put(data.record, original.padEnd(1024 * 1024 + 50));
+  assert.equal(run("check").status, 0);
+  put(data.record, original.padEnd(16 * 1024 * 1024 + 1));
+  assert.match(run("check").data.problem, /exceeds 16 MiB/);
+  put(data.record + ".saved", original);
+  rmSync(file(data.record));
+  symlinkSync(file(data.record + ".saved"), file(data.record));
+  assert.match(run("check").data.problem, /symlink/);
+});
+
+test("local aliases and relative workspace imports include their consumers in incremental checks", t => {
+  const { run, put, git } = fixture(t);
+  put(".gmstack/workspace.json", JSON.stringify({ version: 1, packages: [
+    { path: app, dependsOn: [] }, { path: api, dependsOn: [] },
+    { path: lib, dependsOn: [] }, { path: other, dependsOn: [] },
+  ] }));
+  put(lib + "/package.json", JSON.stringify({ name: "@demo/lib" }));
+  put(api + "/package.json", JSON.stringify({ name: "api", devDependencies: { alias: "workspace:@demo/lib@^" } }));
+  put(app + "/package.json", JSON.stringify({ name: "app", optionalDependencies: { renamed: "workspace:../../packages/api" } }));
+  const save = () => {
+    git("add", ".");
+    git("-c", "user.name=Fixture", "-c", "user.email=test@example.test", "commit", "-qm", "declarations");
+    put(lib + "/index.js", "export default 2;");
+  };
+  for (const spec of ["file:../../packages/lib/", "link:../../packages/lib", "portal:../../packages/lib", "workspace:@demo/lib@*"]) {
+    put(other + "/package.json", JSON.stringify({ name: "other", peerDependencies: { "other-name": spec } }));
+    save();
+    const plan = run("plan", "--since", "HEAD", "--jobs", "3");
+    assert.equal(plan.status, 0, plan.stderr);
+    assert.deepEqual(plan.data.selected, [lib, api, app, other, "."]);
+    assert.deepEqual(plan.data.dependencies[other], [lib]);
+    assert.equal(plan.data.reason, "changed packages and consumers");
+    put(lib + "/index.js", "export default 1;");
+  }
+});
+
+test("uncertain local dependencies expand the scope and alias cycles fail before launch", t => {
+  const { run, put, file, git, calls } = fixture(t);
+  put(lib + "/package.json", JSON.stringify({ name: "library", dependencies: { dep: "workspace:unknown@*" } }));
+  put(app + "/package.json", JSON.stringify({ name: "app" }));
+  put(other + "/package.json", JSON.stringify({ name: "other", dependencies: { external: "link:../../external" } }));
+  symlinkSync("missing", file("external"));
+  git("add", ".");
+  git("-c", "user.name=Fixture", "-c", "user.email=test@example.test", "commit", "-qm", "deps");
+  put(other + "/new.js", "new");
+  const plan = run("plan", "--since", "HEAD");
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.equal(plan.data.mode, "incremental");
+  assert.equal(plan.data.reason, "unresolved local dependency");
+  assert.deepEqual(plan.data.selected, [lib, api, app, other, "."]);
+  put(lib + "/package.json", JSON.stringify({ name: "library", dependencies: { dep: "workspace:app@*" } }));
+  assert.match(run("run", "--jobs", "2").stderr, /cycle/);
+  put(lib + "/package.json", JSON.stringify({ name: "library", peerDependencies: { bad: {} } }));
+  assert.match(run("plan").stderr, /Invalid peerDependencies/);
+  assert.equal(calls(), "");
+});
+
+test("deep workspace graphs preserve declaration order and diagnose late cycles without recursion", () => {
+  const paths = Array.from({ length: 20000 }, (_, i) => "packages/p" + i);
+  const deps = new Map(paths.map((path, i) => [path, i ? [paths[i - 1]] : []]).reverse());
+  deps.set("consumer", [paths[10], paths[0]]);
+  assert.deepEqual([...dependencyOrder(deps).keys()], [...paths, "consumer"]);
+  deps.set(paths[0], [paths[5]]);
+  assert.throws(() => dependencyOrder(deps), /Workspace cycle at packages\/p5/);
 });

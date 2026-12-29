@@ -17,7 +17,7 @@ class ReplayIsolation(unittest.TestCase):
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_bytes((ROOT / name).read_bytes())
             verify_hook_files(Path(folder))
-            for name in ("hooks/playbooks.mjs", "skills/gm/scripts/check-playbooks.mjs", "hooks/session-start.sh"):
+            for name in RESOLVER_HOOK:
                 file = Path(folder) / name
                 file.write_text("changed")
                 with self.assertRaisesRegex(ValueError, "unreviewed"):

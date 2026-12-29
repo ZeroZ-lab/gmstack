@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { appendFileSync, mkdtempSync, readFileSync, rmSync, truncateSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -53,7 +54,7 @@ function fixture(t, next = input, old = input) {
     }
     return JSON.parse(r.stdout);
   }
-  return { cliRun, tree, plan, verify, assess };
+  return { cwd, cliRun, tree, plan, verify, assess };
 }
 
 test("real verification maps a previous assertion to its promises and separates other failures and recovery", t => {
@@ -263,4 +264,36 @@ test("diagnosis preserves failures but cannot certify a passing log for another 
   assert.match(assess(clean, 2), /tier differs/);
   const failed = verify("export const times = () => 0;", 1);
   assert.deepEqual(assess(failed, 1).evidence.failedStages, ["arch"]);
+});
+
+test("large unrelated stage output preserves architecture findings, line numbers and the full digest", t => {
+  const { cwd, tree, plan, cliRun } = fixture(t);
+  const log = graphLog(plan, ["Policy amount", "Error: Contract failed: signed double",
+    "Contract assertion failed", "amount failed"]).replaceAll("\n", "\r\n");
+  const file = join(cwd, "large.log");
+  const inspect = () => cliRun(input, "--evolve", "old.json", "--check", tree, "--log", "large.log");
+  const insert = log.indexOf("===== arch:");
+  const before = log.slice(0, insert);
+  const after = "\r\n" + "test output\r\n".repeat(20000) + log.slice(insert);
+  const mib = Buffer.alloc(1024 * 1024);
+  writeFileSync(file, before);
+  truncateSync(file, Buffer.byteLength(before) + 65 * mib.length);
+  appendFileSync(file, after);
+  const r = inspect();
+  assert.equal(r.status, 1, r.stderr);
+  const { evidence } = JSON.parse(r.stdout);
+  assert.deepEqual(evidence.failedStages, ["arch"]);
+  assert.equal(evidence.failures[0].kind, "assertion");
+  const lines = (before + after).split(/\r?\n/);
+  assert.equal(evidence.failures[0].line, lines.findIndex(line => line.startsWith("Error: Contract")) + 1);
+  const hash = createHash("sha256").update(before);
+  for (let i = 0; i < 65; i++) hash.update(mib);
+  assert.equal(evidence.logSha256, hash.update(after).digest("hex"));
+  // Retained architecture data still has an explicit, fail-closed limit.
+  writeFileSync(file, log.slice(0, log.indexOf("Policy amount")));
+  truncateSync(file, 66 * mib.length);
+  appendFileSync(file, "\n" + log.slice(log.indexOf("Policy amount")));
+  const tooLarge = inspect();
+  assert.equal(tooLarge.status, 2);
+  assert.match(tooLarge.stderr, /arch.*64 MiB/i);
 });
