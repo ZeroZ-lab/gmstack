@@ -50,6 +50,8 @@ For example, if `packages/api/go.mod` requires `example.test/lib` and contains `
 
 Members of the same `go.work` can import each other without a `require` directive. The coordinator checks Git-visible `.go` imports for those edges, including tests and platform-specific files. It skips separate modules, `vendor`, `testdata` and files or directories starting with a dot or underscore. A new untracked source counts unless Git ignores it. The coordinator skips source discovery when there are no other workspace members to resolve.
 
+When more than one module path matches an import, the coordinator checks which member contains the package. For example, `example.test/lib/inner/tool` can come from `inner/tool` in the `example.test/lib` module even when a separate `example.test/lib/inner` module exists. A directory with only Go tests also counts when checking for ambiguity. If no member or multiple members contain the package, the preview reports `unresolved` and incremental checks include all packages.
+
 The planner runs no Go commands and never opens replacement targets outside the declared packages. It does not evaluate build tags or select module versions. Possible version-specific targets may add extra checks. Declare generated or ignored imports, dependencies across separate workspaces and custom `GOWORK` behavior explicitly. Check the graph for cycles before running in parallel.
 
 Unsupported local paths, ambiguous modules, unreadable import declarations and source limits expand incremental selection to all packages. The Go source budget is 10,000 files, 2 MiB per file and 64 MiB total. The Git list of Go paths is limited to 4 MiB. Check `unresolved` in the preview and review the dependency order before running checks concurrently.

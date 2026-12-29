@@ -926,6 +926,86 @@ test("Go workspace imports select a member and its consumers without a require d
   assert.equal(calls(), "");
 });
 
+function overlappingGoModules(t) {
+  const data = implicitGoWorkspace(t);
+  data.put(other + "/go.mod", "module example.test/lib/inner\ngo 1.21\n");
+  data.put("go.work", "go 1.21\nuse (\n ./packages/api\n ./packages/lib\n ./apps/other\n)\n");
+  data.put(api + "/use.go", 'package api\nimport _ "example.test/lib/inner/tool"\n');
+  return data;
+}
+
+test("Go imports with overlapping module paths follow the module containing the package", t => {
+  const { run, put, file, calls, baseline, draft } = overlappingGoModules(t);
+  put(lib + "/inner/tool/tool.go", "package tool\n");
+  put(other + "/tool/doc.txt", "a directory alone cannot satisfy a Go import");
+  baseline();
+  const preview = run("discover");
+  assert.equal(preview.status, 0, preview.stderr);
+  assert.deepEqual(preview.data.draft, draft);
+  assert.equal(preview.data.unresolved, false);
+  assert.deepEqual(preview.data.dependencies[api], [lib]);
+  assert.deepEqual(run("plan", "--since", "HEAD").data.selected, [lib, api, app, "."]);
+  // Move the package without refreshing the index. The deleted file is
+  // still cached and the new provider is untracked.
+  rmSync(file(lib + "/inner/tool/tool.go"));
+  put(other + "/tool/tool.go", "package tool\n");
+  const moved = run("discover");
+  assert.equal(moved.data.unresolved, false);
+  assert.deepEqual(moved.data.dependencies[api], [other]);
+  assert.equal(calls(), "");
+});
+
+test("a Go import can resolve through a shorter module path than the consumer itself", t => {
+  const { run, put, baseline, calls } = implicitGoWorkspace(t);
+  put(api + "/go.mod", "module example.test/lib/inner\ngo 1.21\n");
+  put(api + "/use.go", 'package api\nimport _ "example.test/lib/inner/tool"\n');
+  put(lib + "/inner/tool/tool.go", "package tool\n");
+  baseline();
+  const plan = run("plan", "--since", "HEAD", "--jobs", "3");
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.deepEqual(plan.data.dependencies[api], [lib]);
+  assert.deepEqual(plan.data.selected, [lib, api, app, "."]);
+  assert.equal(calls(), "");
+});
+
+test("ambiguous or absent Go providers widen checks without guessing the longest prefix", t => {
+  const { run, put, baseline, calls } = overlappingGoModules(t);
+  baseline();
+  const ambiguous = () => {
+    const preview = run("discover");
+    assert.equal(preview.status, 0, preview.stderr);
+    assert.equal(preview.data.unresolved, true);
+    assert.deepEqual(preview.data.dependencies[api], []);
+    const plan = run("plan", "--since", "HEAD");
+    assert.equal(plan.data.reason, "unresolved local dependency");
+    assert.equal(plan.data.selected.length, 5);
+  };
+  ambiguous();
+  put(lib + "/inner/tool/tool.go", "package tool\n");
+  put(other + "/tool/only_test.go", "package tool\n");
+  ambiguous();
+  put(other + "/tool/tool.go", "package tool\n");
+  ambiguous();
+  assert.equal(calls(), "");
+});
+
+test("overlapping Go modules respect the root member and separate nested modules", t => {
+  const { run, put, baseline, calls } = overlappingGoModules(t);
+  put("go.mod", "module example.test\ngo 1.21\n");
+  put("go.work", "go 1.21\nuse (\n .\n ./packages/api\n ./packages/lib\n ./apps/other\n)\n");
+  put(other + "/tool/tool.go", "package tool\n");
+  put(other + "/tool/go.mod", "module example.test/separate\ngo 1.21\n");
+  put(lib + "/inner/tool/tool.go", "package tool\n");
+  baseline();
+  const plan = run("plan", "--since", "HEAD");
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.deepEqual(plan.data.dependencies[api], [lib]);
+  assert.deepEqual(plan.data.selected, [lib, api, app, "."]);
+  put("lib/inner/tool/tool.go", "package tool\n");
+  assert.equal(run("discover").data.unresolved, true);
+  assert.equal(calls(), "");
+});
+
 test("Go workspace imports include untracked and test files but skip separate modules and non-package trees", t => {
   const { run, put, baseline, calls, file } = implicitGoWorkspace(t);
   const consumer = "package api_test\nimport _ `example.test/lib`\n";

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.2
+
+- Resolve Go workspace imports shared by overlapping module paths using the package directories present in the same Git inventory. Keep consumers of a shorter module path even when the importing module has a longer matching name.
+- Expand incremental checks when multiple members could supply the package or none contains it. Account for test-only directories, nested module boundaries, untracked sources and deleted files without running Go.
+
 ## 1.13.1
 
 - Reject invalid UTF-8 in doctor and workspace inputs, including package metadata, verification entries and CI configuration. Report the filename without embedding its contents. Preserve valid Unicode, including a literal replacement character.

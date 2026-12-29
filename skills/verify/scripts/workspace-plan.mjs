@@ -104,14 +104,15 @@ function declarations(config) {
 }
 
 // Lazy so repositories without a multi-module Go workspace pay no extra
-// Git or source-reading cost. Bound the inventory separately from metadata.
-function* goSources(root, packages) {
+// Git or source-reading cost. Reuse the same bounded inventory if overlapping
+// module names require a second pass to locate package directories.
+function goSources(root, packages) {
   const args = ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ":(glob)**/*.go"];
-  const names = decode(gitOutput(root, args, 4 * 1024 * 1024));
-  for (const [file] of names.matchAll(/[^\0]+/g)) {
-    const path = owner(packages, file);
-    if (path) yield { path, file };
-  }
+  let names;
+  return function* () {
+    names ??= decode(gitOutput(root, args, 4 * 1024 * 1024));
+    for (const [file] of names.matchAll(/[^\0]+/g)) yield { path: owner(packages, file) ?? ".", file };
+  };
 }
 
 function graph(packages, root, repo, visible) {

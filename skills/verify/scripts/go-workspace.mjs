@@ -62,38 +62,68 @@ function target(dir, name) {
   return posix.join(dir, name).replace(/\/$/, "");
 }
 
-// All modules listed in go.work are main modules. Their imports need not
-// appear in require directives. Match the longest module prefix, including
-// test imports, without attempting to evaluate platform or build constraints.
-function sourceImports(root, repo, visible, consumers, sources) {
-  let remaining = 64 * 1024 * 1024, files = 0;
-  for (const { path, file } of sources) {
-    const entry = consumers.get(path);
-    if (!entry) continue;
-    const parts = file.slice(path.length + 1).split("/");
+function* moduleFiles(repo, visible, sources, paths) {
+  let files = 0;
+  for (const { path, file } of sources()) {
+    if (!paths.has(path)) continue;
+    const relative = path === "." ? file : file.slice(path.length + 1);
+    const parts = relative.split("/");
     if (parts.some(name => /^[._]/.test(name) || name === "vendor" || name === "testdata")) continue;
-    let dir = path, nested = false;
+    let dir = path === "." ? "" : path + "/", nested = false;
     for (const name of parts.slice(0, -1)) {
-      dir += "/" + name;
-      if (visible.has(dir + "/go.mod") && repo.file(dir + "/go.mod")) {
+      dir += name + "/";
+      if (visible.has(dir + "go.mod") && repo.file(dir + "go.mod")) {
         nested = true;
         break;
       }
     }
     // The index can still list a file removed from the worktree.
     if (nested || !repo.has(file)) continue;
-    if (++files > 10000) return false;
+    if (++files > 10000) throw Error("Go source inventory exceeds 10000 files");
+    yield { path, file, relative };
+  }
+}
+
+// A longer module path does not guarantee it contains a given package.
+// Index Git paths only, never open a path assembled from an import string.
+function packageDirectories(repo, visible, sources, consumers) {
+  const groups = new Set(Array.from(consumers.values(), entry => entry.members));
+  const dirs = new Map();
+  for (const members of groups) {
+    for (const path of members.values()) dirs.set(path, new Set());
+  }
+  // Go's ambiguity check counts directories with only test files too.
+  for (const { path, relative } of moduleFiles(repo, visible, sources, dirs)) {
+    dirs.get(path).add(posix.dirname(relative));
+  }
+  return dirs;
+}
+
+// All modules listed in go.work are main modules. Their imports need not
+// appear in require directives. Include test imports without evaluating tags.
+function sourceImports(root, repo, visible, consumers, sources) {
+  let remaining = 64 * 1024 * 1024, directories;
+  for (const { path, file } of moduleFiles(repo, visible, sources, consumers)) {
+    const entry = consumers.get(path);
     const source = readSource(file, Math.min(remaining, 2 * 1024 * 1024), root);
     remaining -= source.size;
     for (const name of goImports(source.text).keys()) {
       if (name.length > 4096) return false;
+      const matches = [];
       for (let end = name.length; end > 0; end = name.lastIndexOf("/", end - 1)) {
         const target = entry.members.get(name.slice(0, end));
-        if (!target) continue;
-        if (target === ".") return false;
-        if (target !== path) entry.inferred.add(target);
-        break;
+        if (target) matches.push({ target, dir: name.slice(end + 1) || "." });
       }
+      if (!matches.length) continue;
+      let provider = matches[0];
+      if (matches.length > 1) {
+        directories ??= packageDirectories(repo, visible, sources, consumers);
+        const found = matches.filter(({ target, dir }) => directories.get(target)?.has(dir));
+        if (found.length !== 1) return false;
+        provider = found[0];
+      }
+      if (provider.target === ".") return false;
+      if (provider.target !== path) entry.inferred.add(provider.target);
     }
   }
   return true;
