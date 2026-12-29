@@ -38,7 +38,7 @@ export function goImports(text) {
   return imports;
 }
 
-function moduleName(text) {
+export function goModuleName(text) {
   let name;
   for (const line of sourceLines(text)) {
     const directive = line.split("//", 1)[0].trim();
@@ -61,7 +61,7 @@ export function goPackages(manifests, paths, read, skip) {
   for (const file of manifests) {
     const dir = posix.dirname(file);
     try {
-      const name = moduleName(read(file));
+      const name = goModuleName(read(file));
       roots.set(dir, name);
       owners.set(name, owners.has(name) ? null : dir);
     } catch {

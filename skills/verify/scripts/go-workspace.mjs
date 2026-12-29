@@ -1,0 +1,142 @@
+import { posix } from "node:path";
+import { goModuleName } from "../../gm/scripts/go-impact.mjs";
+import { sourceLines } from "../../gm/scripts/source-file.mjs";
+
+// Read one directive at a time. Local paths can be double-quoted. Do not
+// guess at string escapes, native path separators or incomplete groups.
+function words(line) {
+  const tokens = /\s+|\/\/.*|"[^"\\]*"|[()]|[^\s()"\\]+/gy;
+  const fields = [];
+  while (tokens.lastIndex < line.length) {
+    const token = tokens.exec(line)?.[0];
+    if (!token) return;
+    if (token.startsWith("//")) break;
+    if (/^\s/.test(token)) continue;
+    // The longest supported line is "replace old v1 => new v2".
+    if (fields.length === 6) return;
+    fields.push(token.startsWith('"') ? token.slice(1, -1) : token);
+  }
+  return fields;
+}
+
+function references(text, dir) {
+  const required = new Set(), replacements = new Map(), uses = new Set();
+  let group;
+  for (const line of sourceLines(text)) {
+    const args = words(line);
+    if (!args) return;
+    if (!args.length) continue;
+    if (group && args.length === 1 && args[0] === ")") {
+      group = undefined;
+      continue;
+    }
+    const kind = group ?? args.shift();
+    if (!group && args.length === 1 && args[0] === "(") {
+      group = kind;
+      continue;
+    }
+    if (kind === "require") {
+      if (args.length !== 2) return;
+      required.add(args[0]);
+    } else if (kind === "use") {
+      if (args.length !== 1) return;
+      uses.add(args[0]);
+    } else if (kind === "replace") {
+      const arrow = args.indexOf("=>");
+      if (arrow !== 1 && arrow !== 2) return;
+      // A version on the right denotes a module, not a local directory.
+      if (args.length === arrow + 3 && /^v[0-9]/.test(args.at(-1)) &&
+          !/^(?:\.{1,2}\/|\/)/.test(args[arrow + 1])) continue;
+      if (args.length !== arrow + 2) return;
+      if (!replacements.has(args[0])) replacements.set(args[0], new Set());
+      replacements.get(args[0]).add(target(dir, args[arrow + 1]));
+    }
+  }
+  if (!group) return { required, replacements, uses };
+}
+
+// Resolve against the declared paths only. Never follow a use or replace
+// target to inspect an external directory or invoke Go.
+function target(dir, name) {
+  if (!name || posix.isAbsolute(name) || name.includes("\\") || /^[a-z]:/i.test(name)) return;
+  return posix.join(dir, name).replace(/\/$/, "");
+}
+
+export function addGoImports(repo, visible, packages) {
+  const modules = new Map(), workspaces = new Map();
+  let unresolved = false;
+  function moduleAt(path) {
+    const file = posix.join(path, "go.mod");
+    if (!visible.has(file) || !repo.file(file)) return;
+    try {
+      const text = repo.read(file);
+      const refs = references(text, path);
+      if (refs) return { name: goModuleName(text), ...refs };
+    } catch {
+      // Oversized or ambiguous manifests cannot narrow incremental checks.
+    }
+    unresolved = true;
+  }
+  for (const path of packages.keys()) {
+    const mod = moduleAt(path);
+    if (mod) modules.set(path, mod);
+  }
+
+  function workspace(dir, file) {
+    let refs;
+    try { refs = references(repo.read(file), dir); }
+    catch { unresolved = true; return; }
+    if (!refs) {
+      unresolved = true;
+      return;
+    }
+    const members = new Map();
+    for (const use of refs.uses) {
+      const path = target(dir, use);
+      const mod = path === "." ? moduleAt(".") : modules.get(path);
+      if (!mod || members.has(mod.name)) {
+        unresolved = true;
+        continue;
+      }
+      members.set(mod.name, path);
+      // Member replacements can also affect a different workspace module.
+      for (const [name, dirs] of mod.replacements) {
+        if (!refs.replacements.has(name)) refs.replacements.set(name, new Set());
+        for (const dest of dirs) refs.replacements.get(name).add(dest);
+      }
+    }
+    return { members, replacements: refs.replacements };
+  }
+  function nearest(path) {
+    for (let dir = path; ; dir = posix.dirname(dir)) {
+      const file = posix.join(dir, "go.work");
+      if (workspaces.has(file)) return workspaces.get(file);
+      if (visible.has(file) && repo.file(file)) {
+        const work = workspace(dir, file);
+        workspaces.set(file, work);
+        return work;
+      }
+      if (dir === ".") return;
+    }
+  }
+
+  for (const [path, mod] of modules) {
+    const edges = new Set(packages.get(path));
+    const work = nearest(path);
+    const active = work?.members.get(mod.name) === path;
+    const replacements = active ? work.replacements : mod.replacements;
+    function add(dir) {
+      if (dir === path) return;
+      if (packages.has(dir)) edges.add(dir);
+      else unresolved = true;
+    }
+    for (const name of mod.required) {
+      if (active && work.members.has(name)) add(work.members.get(name));
+      // Include possible version-specific targets conservatively. The
+      // planner has no module cache and does not perform version selection.
+      for (const dir of replacements.get(name) ?? []) add(dir);
+    }
+    packages.set(path, [...edges]);
+  }
+  return unresolved;
+}

@@ -8,6 +8,7 @@ import { guard } from "../../init/scripts/verify-template.mjs";
 import { checklistTier } from "../../checklist/scripts/checklist.mjs";
 import { scanLog } from "../../gm/scripts/journal.mjs";
 import { isLocalOutput } from "../../gm/scripts/local-output.mjs";
+import { addGoImports } from "./go-workspace.mjs";
 import { policyProblem, scriptPolicy } from "./report.mjs";
 
 export const digest = value => createHash("sha256").update(value).digest("hex");
@@ -40,7 +41,7 @@ function checkDirectory(root, repo, path) {
 
 // Preserve explicit edges for every stack. Supplement them with local package
 // names, including test and peer consumers that may be absent from a production graph.
-function addLocalImports(root, repo, packages) {
+function addNodeImports(root, repo, packages) {
   const names = new Map(), manifests = new Map();
   let unresolved = false;
   for (const path of packages.keys()) {
@@ -101,13 +102,14 @@ function declarations(config) {
   return packages;
 }
 
-function graph(packages, root, repo) {
+function graph(packages, root, repo, visible) {
   for (const path of packages.keys()) {
     const parent = owner(packages, path);
     if (parent) throw Error("Overlapping packages: " + parent + " and " + path);
   }
-  const unresolved = addLocalImports(root, repo, packages);
-  return { packages: dependencyOrder(packages), unresolved };
+  const unknownNode = addNodeImports(root, repo, packages);
+  const unknownGo = addGoImports(repo, visible, packages);
+  return { packages: dependencyOrder(packages), unresolved: unknownNode || unknownGo };
 }
 
 // Match depth-first declaration order without depending on the JS call stack.
@@ -219,7 +221,7 @@ function verificationInputs(root, packages, visible) {
   function requireVisible(name) {
     if (!visible.has(name)) throw Error("Missing or ignored workspace input: " + name);
   }
-  const paths = [];
+  const paths = [], goParents = new Set();
   for (const path of [...packages.keys(), "."]) {
     const prefix = path === "." ? "" : path + "/";
     if (isLocalOutput(prefix)) throw Error("Workspace package under local output: " + path);
@@ -228,8 +230,24 @@ function verificationInputs(root, packages, visible) {
       const name = entry.name, file = prefix + name;
       if (name !== "CHECKLIST.md" && !dependencyInput(name) && !scanSettings.has(name)) continue;
       if (!entry.isFile()) throw Error("Expected a regular workspace input: " + file);
+      if (name === "go.mod") {
+        for (let dir = posix.dirname(path); dir !== "." && !goParents.has(dir); dir = posix.dirname(dir)) {
+          goParents.add(dir);
+        }
+      }
       if (name === "CHECKLIST.md" || name === "package.json") requireVisible(file);
       else if (!visible.has(file)) paths.push(file);
+    }
+  }
+  // Go also searches the directories between a module and the Git root.
+  // A private go.work there can shadow the visible workspace declaration.
+  for (const dir of goParents) {
+    for (const name of ["go.work", "go.work.sum"]) {
+      const file = dir + "/" + name;
+      const stat = lstatSync(join(root, file), { throwIfNoEntry: false });
+      if (!stat) continue;
+      if (!stat.isFile()) throw Error("Expected a regular workspace input: " + file);
+      if (!visible.has(file)) paths.push(file);
     }
   }
   // Local go.work and lockfiles can legitimately be ignored. Git cannot
@@ -317,7 +335,7 @@ export function discoverWorkspace(directory) {
   } : null;
   const result = { mode: "discovery", configured, draft, added, custom, unsupported, unmapped };
   if (!draft) return { ...result, ok: false, problem: "No package with a verification entry" };
-  const { packages, unresolved } = graph(declared, root, repo);
+  const { packages, unresolved } = graph(declared, root, repo, visible);
   if (!visible.has("scripts/verify.sh") || !repo.file("scripts/verify.sh")) {
     return { ...result, ok: false, problem: "Missing or ignored root scripts/verify.sh" };
   }
@@ -335,7 +353,7 @@ export function workspacePlan(directory, since, jobs = 1) {
   const { root, repo, visible, configured } = inspectWorkspace(directory);
   if (!configured) throw Error("Missing " + configFile + ". Preview a draft with workspace.mjs discover.");
   const raw = repo.read(configFile);
-  const { packages, unresolved } = graph(declarations(JSON.parse(raw)), root, repo);
+  const { packages, unresolved } = graph(declarations(JSON.parse(raw)), root, repo, visible);
   const localInputs = verificationInputs(root, packages, visible);
   const mode = since === undefined ? "full" : "incremental";
   const base = since === undefined ? null :

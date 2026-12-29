@@ -46,10 +46,11 @@ try {
       'import {value} from "' + (path === "." ? "./" : "../") + 'library/index.mjs";\nif (value !== 42) process.exit(1);\n');
   }
   put(".gmstack/workspace.json", JSON.stringify({ version: 1, packages: [
-    { path: "app", dependsOn: ["library"] }, { path: "library", dependsOn: [] }, { path: "independent", dependsOn: [] },
+    { path: "app", dependsOn: [] }, { path: "library", dependsOn: [] }, { path: "independent", dependsOn: [] },
   ] }));
   put(".gmstack/playbooks/trace.md", "---\nextends:\nwhen: trace this fixture\n---\n1. Inspect logs.\n");
   put(".gitleaks.toml", '[[rules]]\nid="synthetic"\ndescription="fixture"\nregex="GMSTACK_TEST_[0-9]{8}"\n');
+  put("app/go.mod", "module example.test/app\nrequire example.test/library v0.1.0\nreplace example.test/library => ../library\n");
   put("library/go.mod", "module example.test/library\n");
   put("library/item.go", "package library\nfunc Item() {}\n");
   put("library/client/use.go", 'package client\nimport "example.test/library"\nfunc Use() { library.Item() }\n');
@@ -69,6 +70,7 @@ try {
   const workspace = "verify/scripts/workspace", checker = "verify/scripts/check-report";
   const preview = JSON.parse(cli(workspace, 0, "discover"));
   assert.deepEqual(preview.added, []);
+  assert.deepEqual(preview.dependencies.app, ["library"]);
   assert.deepEqual(preview.draft, JSON.parse(readFileSync(join(cwd, ".gmstack/workspace.json"))));
   const run = ["run", "--profile", "smoke-v1", "--jobs", "2"];
   const output = cli(workspace, 0, ...run);

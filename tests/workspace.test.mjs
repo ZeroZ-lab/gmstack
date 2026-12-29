@@ -744,3 +744,158 @@ test("discovery validates generated policies, graph boundaries and cycles before
   assert.match(run("discover").stderr, /same worktree/);
   assert.equal(calls(), "");
 });
+
+function goWorkspace(t) {
+  const fixtureData = fixture(t);
+  const { put, git, cwd, env } = fixtureData;
+  const draft = { version: 1, packages: [
+    { path: app, dependsOn: [api] }, { path: api, dependsOn: [] },
+    { path: lib, dependsOn: [] }, { path: other, dependsOn: [] },
+  ] };
+  put(".gmstack/workspace.json", JSON.stringify(draft));
+  put(lib + "/go.mod", 'module "example.test/lib"\r\n\r\ngo 1.21\r\n');
+  const manifest = [
+    "module example.test/api", "go 1.21", "// replace example.test/lib => ../fake",
+    "require (", "  example.test/lib v0.2.0 // indirect", "  example.test/remote v1.2.3", ")",
+    "replace example.test/remote => example.test/elsewhere v1.0.0", "",
+  ].join("\n");
+  put(api + "/go.mod", manifest);
+  const bin = join(cwd, "../tools");
+  mkdirSync(bin);
+  writeFileSync(join(bin, "go"), '#!/bin/sh\necho go >> "$CALLS"\nexit 9\n', { mode: 0o700 });
+  env.PATH = bin + ":" + env.PATH;
+  function baseline() {
+    git("add", ".");
+    git("-c", "user.name=Fixture", "-c", "user.email=test@example.test", "commit", "-qm", "modules");
+    put(lib + "/value.go", "package lib\nconst Value = 42\n");
+  }
+  return { ...fixtureData, draft, baseline, manifest };
+}
+
+test("Go replace selects consumers, retains manual edges and never invokes the toolchain", t => {
+  const { run, put, baseline, manifest, draft, calls } = goWorkspace(t);
+  put(api + "/go.mod", manifest + [
+    "replace (", '  example.test/lib v0.2.0 => "../lib" // local module',
+    "  example.test/unused => ../../apps/other", ")", "",
+  ].join("\n"));
+  baseline();
+  const preview = run("discover");
+  assert.equal(preview.status, 0, preview.stderr);
+  assert.deepEqual(preview.data.draft, draft);
+  assert.equal(preview.data.unresolved, false);
+  assert.deepEqual(preview.data.dependencies[api], [lib]);
+  const plan = run("plan", "--since", "HEAD", "--jobs", "3");
+  assert.deepEqual(plan.data.dependencies, preview.data.dependencies);
+  assert.deepEqual(plan.data.selected, [lib, api, app, "."]);
+  assert.equal(calls(), "");
+  const actual = run("run", "--since", "HEAD", "--jobs", "3");
+  assert.equal(actual.status, 0, actual.stderr + actual.stdout);
+  assert.deepEqual(actual.data.results.map(row => row.path), [lib, api, app, "."]);
+  assert.doesNotMatch(calls(), /^go$/m);
+});
+
+test("the nearest Go workspace resolves use and replacement paths from the go.work directory", t => {
+  const { run, put, baseline, calls } = goWorkspace(t);
+  put("go.work", "go 1.21\nuse (\n  ./packages/api\n  ./packages/lib\n)\n");
+  baseline();
+  const byName = run("plan", "--since", "HEAD");
+  assert.deepEqual(byName.data.selected, [lib, api, app, "."]);
+  assert.deepEqual(byName.data.dependencies[api], [lib]);
+  put("packages/go.work", 'go 1.21\nuse "./api"\nreplace example.test/lib => ./lib\n');
+  put("go.work", "go 1.21\nuse ./packages/api\nreplace example.test/lib => ./apps/other\n");
+  baseline();
+  put(lib + "/value.go", "package lib\nconst Value = 43\n");
+  const replaced = run("plan", "--since", "HEAD");
+  assert.deepEqual(replaced.data.selected, [lib, api, app, "."]);
+  assert.deepEqual(run("discover").data.dependencies[api], [lib]);
+  assert.equal(calls(), "");
+});
+
+test("unresolved Go references expand incremental plans without reading replacement directories", t => {
+  const { run, put, baseline, manifest, file, calls } = goWorkspace(t);
+  symlinkSync("does-not-exist", file("external"));
+  put(api + "/go.mod", manifest + "replace example.test/lib => ../../external\n");
+  baseline();
+  const plan = run("plan", "--since", "HEAD");
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.equal(plan.data.reason, "unresolved local dependency");
+  assert.equal(plan.data.selected.length, 5);
+  for (const bad of ["replace (\n", "replace example.test/lib => /outside/private",
+    "replace example.test/lib => ../../../other", "replace example.test/lib =>"]) {
+    put(api + "/go.mod", manifest + bad + "\n");
+    const preview = run("discover");
+    assert.equal(preview.data.unresolved, true);
+    assert.doesNotMatch(preview.stdout + preview.stderr, /outside|private/);
+  }
+  assert.equal(calls(), "");
+});
+
+test("Go inference keeps external versions separate and rejects cycles before launching checks", t => {
+  const { run, put, baseline, manifest, calls } = goWorkspace(t);
+  baseline();
+  const external = run("plan", "--since", "HEAD");
+  assert.deepEqual(external.data.selected, [lib, "."]);
+  put(api + "/go.mod", manifest + "replace example.test/lib => ../lib\n");
+  put(lib + "/go.mod", "module example.test/lib\nrequire example.test/api v0.1.0\nreplace example.test/api => ../api\n");
+  for (const cmd of ["discover", "run"]) {
+    const result = run(cmd);
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /cycle/);
+  }
+  assert.equal(calls(), "");
+});
+
+test("a Go workspace member's local replacement applies to the other listed consumers", t => {
+  const { run, put, calls } = goWorkspace(t);
+  for (const [dir, target] of [[other, "../../packages/lib"], [".", "./packages/lib"]]) {
+    put(dir + "/go.mod", "module example.test/base\nreplace example.test/lib => " + target + "\n");
+    put("go.work", "go 1.21\nuse (\n  ./packages/api\n  ./" + dir + "\n)\n");
+    const preview = run("discover");
+    assert.equal(preview.status, 0, preview.stderr);
+    assert.equal(preview.data.unresolved, false);
+    assert.deepEqual(preview.data.dependencies[api], [lib]);
+  }
+  put("go.work", "go 1.21\nuse ./apps/other\n");
+  assert.deepEqual(run("discover").data.dependencies[api], []);
+  put("go.work", "go 1.21\nuse ./unmapped\n");
+  assert.equal(run("discover").data.unresolved, true);
+  assert.equal(calls(), "");
+});
+
+test("invalid or oversized Go declarations never silently narrow the selection", t => {
+  const { run, put, baseline, calls } = goWorkspace(t);
+  put(api + "/go.mod", "module example.test/api\n" + " ".repeat(1024 * 1024));
+  baseline();
+  const plan = run("plan", "--since", "HEAD");
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.equal(plan.data.reason, "unresolved local dependency");
+  assert.equal(plan.data.selected.length, 5);
+  put(api + "/go.mod", "module unknown\nmodule duplicate\n");
+  assert.equal(run("discover").data.unresolved, true);
+  put(api + "/go.mod", "module example.test/api\n");
+  put("go.work", "go 1.21\nuse (\n");
+  assert.equal(run("discover").data.unresolved, true);
+  assert.equal(calls(), "");
+});
+
+test("ignored go.work files above a package invalidate evidence and expand the selection", t => {
+  const { run, put, file, baseline } = goWorkspace(t);
+  put(".git/info/exclude", "packages/go.work\npackages/go.work.sum\n");
+  baseline();
+  const options = ["--profile", "go-env"];
+  assert.equal(run("run", ...options).status, 0);
+  put("packages/go.work", "go 1.21\nuse ./lib\n// private-setting\n");
+  put("packages/go.work.sum", "private-sum");
+  const incremental = run("plan", "--since", "HEAD");
+  assert.equal(incremental.data.reason, "ignored verification inputs");
+  assert.equal(incremental.data.selected.length, 5);
+  assert.deepEqual(incremental.data.localInputs.paths, ["packages/go.work", "packages/go.work.sum"]);
+  assert.doesNotMatch(incremental.stdout, /private-setting|private-sum/);
+  assert.equal(run("check", ...options).status, 1);
+  assert.equal(run("run", ...options).status, 0);
+  put("packages/go.work.sum", "new sum");
+  assert.equal(run("check", ...options).status, 1);
+  rmSync(file("packages/go.work"));
+  symlinkSync("go.work.sum", file("packages/go.work"));
+  assert.match(run("discover").stderr, /regular workspace input/);
+});

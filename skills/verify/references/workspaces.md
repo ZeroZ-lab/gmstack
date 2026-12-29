@@ -16,7 +16,7 @@ node "$workspace" discover
 |---|---|
 | `draft` | Only this object goes in `.gmstack/workspace.json` after review. It preserves existing package order and explicit dependencies. |
 | `added` | Newly discovered directories with a verification policy declaration. Inspect the commands and remove fixtures or examples before adoption. |
-| `dependencies` | Effective edges including local Node references. Inferred edges stay out of the draft. Check `unresolved` and add missing relationships. |
+| `dependencies` | Effective edges including local Node and Go references. Inferred edges stay out of the draft. Check `unresolved` and add missing relationships. |
 | `unmapped` | Directories outside the draft with a Node, Python or Go manifest and no visible verification entry. Decide which need onboarding. |
 | `custom` and `unsupported` | Scripts without a policy declaration and directory names outside the supported path format. Keep custom pipelines intact. |
 
@@ -38,15 +38,23 @@ Keep `.gmstack/workspace.json` visible to Git and share it with CI. The root is 
 }
 ~~~
 
-Use non-overlapping paths from the Git root, with simple directory names separated by `/`. Links, nested repositories, unknown dependencies and cycles require separate handling. Each `dependsOn` list names directly used packages. Include indirect integration boundaries such as schema generation and test fixtures in the graph. The coordinator adds edges from local Node package names used in dependencies, devDependencies, peerDependencies and optionalDependencies. It also resolves local aliases such as `"client": "workspace:@org/api@*"` and relative paths such as `workspace:../lib`, `file:../lib`, `link:../lib` and `portal:../lib` against the declared paths. An unresolved local reference expands incremental selection to all packages. Declare all other aliases, runtime imports and non-Node dependencies explicitly.
+Use non-overlapping paths from the Git root, with simple directory names separated by `/`. Links, nested repositories, unknown dependencies and cycles require separate handling. Each `dependsOn` list names directly used packages. Include indirect integration boundaries such as schema generation and test fixtures in the graph. The coordinator adds edges from local Node package names used in dependencies, devDependencies, peerDependencies and optionalDependencies. It also resolves local aliases such as `"client": "workspace:@org/api@*"` and relative paths such as `workspace:../lib`, `file:../lib`, `link:../lib` and `portal:../lib` against the declared paths. An unresolved local reference expands incremental selection to all packages. Declare other aliases, runtime imports, Python dependencies and shared build inputs explicitly.
 
 Keep `scripts/verify.sh`, project manifests and any CHECKLIST.md files visible to Git. Review the [seven-stage contract](verify-contract.md) for each entry. Reserve `.gmstack/reports/` for untracked logs and records. Never ignore the entire `.gmstack/` directory. Keep the root entry independent of the coordinator to avoid recursion.
+
+### Go module dependencies
+
+For each declared package with a Git-visible `go.mod`, the coordinator matches `require` entries to local `replace` directories. It also reads the nearest visible `go.work` up to the Git root. Listed modules can use other listed modules by name, plus replacements declared by the workspace or one of its members. Relative paths start in the directory containing the directive.
+
+For example, if `packages/api/go.mod` requires `example.test/lib` and contains `replace example.test/lib => ../lib`, an edit in `packages/lib` selects the library, API and their declared consumers. The root runs last. Review `discover` before applying the draft. Inferred dependencies do not overwrite `dependsOn`.
+
+The planner runs no Go commands and never opens replacement targets outside the declared packages. It does not select module versions. Possible version-specific targets may add extra checks. Unsupported local paths, ambiguous modules and unrecognized replacement syntax expand the incremental run to all packages. Declare imports without a matching `require`, nested modules and custom `GOWORK` behavior explicitly. Check the graph for cycles before running in parallel.
 
 ### Local verification inputs
 
 A lockfile or Go workspace can be intentionally ignored. At the root and every declared package, the coordinator checks common Go, Python and Node dependency files, `requirements*.txt`, `.gitleaks.toml` and `.gitleaksignore`. Ignored files in this set appear in `localInputs` as relative paths and one digest. Their contents stay local. Added, removed or edited files invalidate reuse. An incremental plan selects all packages when Git has no baseline for these inputs. Linked inputs are rejected. Keep `package.json`, `CHECKLIST.md` and the verification entries visible to Git.
 
-The check covers the package directories themselves. Include other ignored files, nested configurations, environment variables and external tools in the verification profile. A local result cannot establish that another checkout uses identical settings.
+For Go modules it also checks ignored `go.work` and `go.work.sum` files between the package and the Git root. Include other ignored files, nested configurations, environment variables and external tools in the verification profile. A local result cannot establish that another checkout uses identical settings.
 
 ## Choose a scope
 

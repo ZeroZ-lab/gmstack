@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.0
+
+- Include Go consumers in workspace discovery, incremental plans and parallel scheduling. Match required modules to local replacements and Go workspace members without invoking Go or resolving external directories. Preserve manual dependencies and expand incremental checks when local targets are uncertain.
+- Bind evidence to ignored go.work and go.work.sum files between Go modules and the Git root. Exercise inferred Go dependencies in the installed package.
+
 ## 1.11.4
 
 - Report the source and available position of malformed JSON without echoing input fragments in task, feature, gate and setup diagnostics. Reject invalid UTF-8 in commands, previews, journals, supplied evidence, bindings, catalogs and challenge cases.
