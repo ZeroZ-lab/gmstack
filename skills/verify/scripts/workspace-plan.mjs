@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { join, posix } from "node:path";
-import { inspectPackage, repositoryRoot } from "../../init/scripts/files.mjs";
+import { inspectMetadata, repositoryRoot } from "../../init/scripts/files.mjs";
 import { guard } from "../../init/scripts/verify-template.mjs";
 import { checklistTier } from "../../checklist/scripts/checklist.mjs";
 import { scanLog } from "../../gm/scripts/journal.mjs";
@@ -275,7 +275,7 @@ function verificationInputs(root, packages, visible) {
 
 function entry(root, path, features) {
   const dir = join(root, path);
-  const repo = inspectPackage(dir);
+  const repo = inspectMetadata(dir);
   const source = repo.read("scripts/verify.sh");
   const policy = scriptPolicy(source);
   if (!policy) throw Error("Expected a generated scripts/verify.sh in " + path);
@@ -290,7 +290,7 @@ function entry(root, path, features) {
 
 function inspectWorkspace(directory) {
   const root = realpathSync(directory);
-  const repo = inspectPackage(root);
+  const repo = inspectMetadata(root);
   if (decode(git(root, "rev-parse", "--show-toplevel")) !== root + "\n") throw Error("Run at the Git root");
   if (git(root, "ls-files", "-z", "--", ".gmstack/reports/workspace-latest.json").length) {
     throw Error("Workspace evidence must be untracked");

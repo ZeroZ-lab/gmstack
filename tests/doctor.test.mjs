@@ -294,3 +294,26 @@ test("doctor enforces the same UTF-8 byte budget for a preview file and a pipe",
     }
   }
 });
+
+test("doctor distinguishes invalid metadata bytes from a literal Unicode replacement character", t => {
+  const { put, run } = fixture(t);
+  const valid = JSON.stringify({ name: "lib", description: "中文 �" });
+  put("package.json", valid);
+  assert.equal(run(null).status, 0);
+  for (const [name, value] of [
+    ["package.json", '{"name":"lib","description":"PRIVATE X"}'],
+    [".github/workflows/test.yml", "# PRIVATE X\njobs: {}\n"],
+    [".nvmrc", "22.0.0 # PRIVATE X"],
+  ]) {
+    const bytes = Buffer.from(value);
+    bytes[bytes.indexOf("X")] = 0xff;
+    put(name, bytes);
+    const result = run(null);
+    assert.equal(result.status, 2, name);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /UTF-8/);
+    assert.ok(result.stderr.includes(name));
+    assert.doesNotMatch(result.stderr, /PRIVATE/);
+    put(name, name === "package.json" ? valid : "");
+  }
+});

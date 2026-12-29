@@ -1,4 +1,5 @@
-import { lstatSync, realpathSync } from "node:fs";
+import { isUtf8 } from "node:buffer";
+import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { inspect } from "./inspect.mjs";
 
@@ -21,6 +22,25 @@ export function inspectPackage(root) {
   const repo = inspect(absolute);
   // Reject symlinks in every component before checking the final entry type.
   return { ...repo, file: name => repo.has(name) && lstatSync(join(absolute, name)).isFile() };
+}
+
+// Doctor and workspace planning use text as identifiers or hash inputs.
+// Never substitute a replacement character for malformed bytes. Reuse
+// the package inspector's path checks before opening a regular file.
+export function inspectMetadata(root) {
+  const repo = inspectPackage(root);
+  const absolute = resolve(root);
+  const limit = 1024 * 1024;
+  function read(name) {
+    const path = join(absolute, name);
+    const info = repo.has(name) && lstatSync(path);
+    if (!info || !info.isFile() || info.size > limit) throw Error("Invalid manifest: " + name);
+    const bytes = readFileSync(path);
+    if (bytes.length > limit) throw Error("Invalid manifest: " + name);
+    if (!isUtf8(bytes)) throw Error("Invalid UTF-8 in " + name);
+    return bytes.toString("utf8");
+  }
+  return { ...repo, read };
 }
 
 // A Git file is also a checkout boundary (linked worktrees and submodules).

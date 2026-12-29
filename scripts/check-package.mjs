@@ -91,6 +91,12 @@ try {
   assert.match(failed.results.at(-1).problem, /secret-scan/);
   rmSync(join(cwd, "library/candidate.txt"));
   cli(checker, 1, report);
+  // A corrupt dependency name must stop planning before launching a check.
+  put("app/package.json", Buffer.concat([
+    Buffer.from('{"dependencies":{"lib'), Buffer.from([0xff]), Buffer.from('":"*"}}'),
+  ]));
+  assert.equal(cli(workspace, 2, "plan", "--since", "HEAD"), "");
+  rmSync(join(cwd, "app/package.json"));
   assert.equal(git("status", "--porcelain").length, 0);
   console.log("Installed plugin passed discovery, routing, source tracing, verification, reuse and failure controls.");
 } finally {

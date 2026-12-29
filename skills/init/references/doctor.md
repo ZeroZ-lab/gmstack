@@ -10,6 +10,8 @@ node "$skills/init/scripts/doctor.mjs" --root "$pkg" --plan "$preview" --json
 
 The second command expects the complete JSON preview printed by [blueprint.mjs](../scripts/blueprint.mjs). Set `preview` to a regular file outside the project or use `--plan -` to read stdin. Both accept UTF-8 JSON up to 16 MiB. Omit `--root` to inspect the current directory.
 
+Use UTF-8 for package manifests, version files and CI configuration. The inspector reads regular text files up to 1 MiB each. An encoding error identifies the file without quoting its contents.
+
 ## Read the result
 
 - **Scope** distinguishes a Git root, a nested package and a source export. Nested packages include CI hints from the root. A source export has no index or history evidence.

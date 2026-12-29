@@ -5,7 +5,7 @@ import { accessSync, constants, existsSync, lstatSync, readFileSync, readdirSync
 import { delimiter, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
-import { inspectPackage, repositoryRoot, repositoryScope } from "./files.mjs";
+import { inspectMetadata, repositoryRoot, repositoryScope } from "./files.mjs";
 import { packageInfo } from "./adapt.mjs";
 import { declarationsOnly, declarationReview } from "./project.mjs";
 import { checklistTier } from "../../checklist/scripts/checklist.mjs";
@@ -206,7 +206,7 @@ function inheritedPins(root, top, local, stacks, runtime, review) {
   if (stacks.some(stack => ["javascript", "typescript"].includes(stack))) pins.add(".nvmrc").add(".node-version");
   for (const file of pins) if (local.has(file)) pins.delete(file);
   for (let parent = dirname(root); pins.size; parent = dirname(parent)) {
-    const repo = inspectPackage(parent);
+    const repo = inspectMetadata(parent);
     for (const file of pins) {
       if (!repo.has(file)) continue;
       pins.delete(file);
@@ -240,7 +240,7 @@ async function readPreview(path) {
 }
 
 async function doctor({ root = ".", plan }) {
-  const repo = inspectPackage(root);
+  const repo = inspectMetadata(root);
   root = realpathSync(root);
   const problems = [], review = [], detected = new Set(), runtime = {};
   const top = repositoryRoot(root);
@@ -313,7 +313,7 @@ async function doctor({ root = ".", plan }) {
   for (const tool of tools) if (!tool.path) problems.push("Missing executable: " + tool.name);
   const ci = inspectCI(repo, root);
   if (scope === "nested") {
-    ci.push(...inspectCI(inspectPackage(top), top).map(hint => "Git root " + hint));
+    ci.push(...inspectCI(inspectMetadata(top), top).map(hint => "Git root " + hint));
   }
   return { version, node: process.versions.node, scope, stacks, runtime, inherited, ci,
     detected: [...detected].sort(), policy, tier, tools, problems: [...new Set(problems)], review: [...new Set(review)] };

@@ -1,7 +1,7 @@
 import { join, posix } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { candidateId, verificationRuntime } from "../../gm/scripts/candidate.mjs";
-import { inspectPackage } from "../../init/scripts/files.mjs";
+import { inspectMetadata } from "../../init/scripts/files.mjs";
 import { readReport, readWorkspaceReport } from "./log-reader.mjs";
 import { pendingPackageProblem, reportProblem } from "./report.mjs";
 import { digest, workspacePlan } from "./workspace-plan.mjs";
@@ -24,7 +24,7 @@ function validate(root, item, result) {
   if (!isDeepStrictEqual(result.command, command(item)) ||
       result.path !== path || result.log !== log || !logName.test(name) ||
       result.deferred !== deferred || result.exit !== (deferred ? 3 : 0)) return "Unexpected package result";
-  if (!inspectPackage(root).file(log)) return "Missing regular log for " + path;
+  if (!inspectMetadata(root).file(log)) return "Missing regular log for " + path;
   const report = readReport(join(root, log));
   if (report.hash !== result.digest) return "Log changed for " + path;
   const problem = deferred ? pendingPackageProblem : reportProblem;
@@ -71,7 +71,7 @@ export function latestRecord(repo) {
 
 export function recheck(root, current, options) {
   try {
-    const repo = inspectPackage(root);
+    const repo = inspectMetadata(root);
     const record = latestRecord(repo);
     if (!repo.file(record)) throw Error("Missing workspace record");
     const report = readWorkspaceReport(join(root, record));

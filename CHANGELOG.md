@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.1
+
+- Reject invalid UTF-8 in doctor and workspace inputs, including package metadata, verification entries and CI configuration. Report the filename without embedding its contents. Preserve valid Unicode, including a literal replacement character.
+- Treat malformed Go module text as unresolved during workspace planning. Include every package when an incremental run could otherwise overlook a consumer.
+
 ## 1.13.0
 
 - Include workspace consumers that import a listed Go module without a matching require directive. Check visible imports, including tests and subpackages, within the active go.work. Keep manual edges, skip separate modules and avoid launching Go.

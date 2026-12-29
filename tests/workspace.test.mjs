@@ -966,3 +966,44 @@ test("Go workspace source inference treats unreadable imports conservatively and
   assert.equal(run("discover").data.unresolved, false);
   assert.equal(calls(), "");
 });
+
+test("workspace planning never rewrites invalid dependency names or verification scripts during decoding", t => {
+  const { run, put, calls, file } = fixture(t);
+  const corrupt = text => {
+    const bytes = Buffer.from(text);
+    bytes[bytes.indexOf("X")] = 0xff;
+    return bytes;
+  };
+  put(api + "/package.json", corrupt('{"dependencies":{"liXb":"*"},"description":"PRIVATE"}'));
+  for (const action of ["discover", "plan", "run"]) {
+    const result = run(action);
+    assert.equal(result.status, 2, action);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /UTF-8.*packages\/api\/package\.json/);
+    assert.doesNotMatch(result.stderr, /PRIVATE/);
+  }
+  put(api + "/package.json", '{"description":"中文 �"}');
+  assert.equal(run("plan").status, 0);
+  const original = readFileSync(file("scripts/verify.sh"));
+  put("scripts/verify.sh", Buffer.concat([original, corrupt("# PRIVATE X\n")]));
+  const blocked = run("run");
+  assert.equal(blocked.status, 2);
+  assert.match(blocked.stderr, /UTF-8.*scripts\/verify\.sh/);
+  assert.doesNotMatch(blocked.stderr, /PRIVATE/);
+  assert.equal(calls(), "");
+});
+
+test("damaged Go metadata cannot silently drop a workspace consumer", t => {
+  const { run, put, baseline, calls } = goWorkspace(t);
+  const bad = Buffer.from("module example.test/api\nrequire example.test/liXb v0.1.0\n" +
+    "replace example.test/lib => ../lib\n// PRIVATE\n");
+  bad[bad.indexOf("X")] = 0xff;
+  put(api + "/go.mod", bad);
+  baseline();
+  const plan = run("plan", "--since", "HEAD");
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.equal(plan.data.reason, "unresolved local dependency");
+  assert.equal(plan.data.selected.length, 5);
+  assert.doesNotMatch(plan.stdout + plan.stderr, /PRIVATE/);
+  assert.equal(calls(), "");
+});

@@ -6,7 +6,7 @@ import { lstatSync, mkdirSync, readdirSync, realpathSync, renameSync, writeFileS
 import { join, posix } from "node:path";
 import { parseArgs } from "node:util";
 import { command, latest, latestRecord, logName, recheck, reports, review, snapshot } from "./workspace-evidence.mjs";
-import { inspectPackage } from "../../init/scripts/files.mjs";
+import { inspectMetadata } from "../../init/scripts/files.mjs";
 import { readReport, workspaceReportLimit } from "./log-reader.mjs";
 import { pendingPackageProblem, reportProblem } from "./report.mjs";
 import { digest, discoverWorkspace, workspacePlan } from "./workspace-plan.mjs";
@@ -38,7 +38,7 @@ async function runEntry(root, item, sharedLogs) {
   const dir = join(root, path);
   const result = { path, deferred, command: command(item) };
   try {
-    const repo = inspectPackage(root);
+    const repo = inspectMetadata(root);
     const filename = posix.join(path, "scripts/verify.sh");
     if (digest(repo.read(filename)) !== item.script) throw Error("Verify entry changed during run");
     const folder = posix.join(item.central ? "." : path, reports);
@@ -110,7 +110,7 @@ async function execute(root, current, options) {
   const pointer = join(root, latest);
   const old = lstatSync(pointer, { throwIfNoEntry: false });
   if (old && !old.isFile()) throw Error("Invalid workspace pointer");
-  if (old) latestRecord(inspectPackage(root));
+  if (old) latestRecord(inspectMetadata(root));
   store(temp, { record });
   renameSync(temp, pointer);
   const results = await runEntries(root, current);
@@ -119,7 +119,7 @@ async function execute(root, current, options) {
     const issue = review(root, snapshot(root, options), data);
     if (issue) Object.assign(data, { ok: false, problem: issue });
   }
-  const repo = inspectPackage(root);
+  const repo = inspectMetadata(root);
   if (latestRecord(repo) !== record) throw Error("Newer verification started during this run");
   store(join(root, record), data);
   return data;
