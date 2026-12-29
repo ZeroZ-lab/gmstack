@@ -34,7 +34,7 @@ function nodeEntry(repo, manifest) {
   if (/\.[cm]?js$/.test(path) && path.split("/").every(part => /^[\w][\w.-]*$/.test(part))) return path;
 }
 
-function packageInfo(repo, stack) {
+export function packageInfo(repo, stack) {
   const runtime = {};
   const put = (key, value) => {
     if (typeof value === "string" && value.trim() && value.length <= 128 && !/[\0\n\r]/.test(value)) {

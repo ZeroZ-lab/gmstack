@@ -1,0 +1,21 @@
+{
+  "tier": "S",
+  "stack": "go",
+  "requirements": {
+    "wire": "A UUID must round-trip through the 16-byte binary representation."
+  },
+  "testApi": "package main\nimport \"{{entry}}\"\nfunc roundTrip(data []byte) ([]byte, error) {\n var id uuid.UUID\n if err := id.UnmarshalBinary(data); err != nil { return nil, err }\n return id.MarshalBinary()\n}",
+  "decisions": [
+    {
+      "name": "binary-format",
+      "covers": ["wire"],
+      "why": "A UUID stored in a binary column must preserve all bytes.",
+      "custom": {
+        "type": "check",
+        "allow": "Decode and encode a complete UUID.",
+        "reject": "Lose the last byte or accept a truncated input.",
+        "code": "package main\nimport \"bytes\"\nfunc check(expect func(bool, string)) {\n original := []byte(\"0123456789abcdef\")\n out, err := roundTrip(original)\n expect(err == nil && bytes.Equal(out, original), \"preserve bytes\")\n _, err = roundTrip(original[:15])\n expect(err != nil, \"reject short input\")\n}"
+      }
+    }
+  ]
+}

@@ -238,3 +238,20 @@ test("plugin unload while the routing hook is pending does not register a sectio
   assert.equal(routed.section(), undefined);
   assert.equal(routed.disposed(), 0);
 });
+
+test("routing lists only the effective standalone while retaining both extensions", async t => {
+  const dir = project(t);
+  const config = join(dir, "config");
+  for (const [folder, label] of [["config/gmstack", "user"], [".gm", "legacy"], [".gmstack", "project"]]) {
+    const dest = join(dir, folder, "playbooks");
+    mkdirSync(dest, { recursive: true });
+    for (const [name, base] of [["notes", ""], ["flags", "feature"]]) {
+      writeFileSync(join(dest, name + ".md"),
+        "---\nextends: " + base + "\nwhen: " + label + " " + name + "\n---\n1. Do work.\n");
+    }
+  }
+  const text = await routingContext(dir, { env: { ...process.env, XDG_CONFIG_HOME: config } });
+  assert.doesNotMatch(text, /user notes|legacy notes|legacy flags/);
+  assert.match(text, /project notes/);
+  assert.match(text, /user flags[\s\S]*project flags/);
+});

@@ -35,20 +35,14 @@ if [ -f "$root/CHECKLIST.md" ]; then
   printf '\nThis repository is managed by gmstack: CHECKLIST.md at the repo root tracks checklist items and their evidence. Keep it current through the gmstack checklist skill when work changes an item.\n'
 fi
 
-# Project playbooks: list them so routing can consider them. gm checks and applies them.
-list_playbooks() {
-  for f in "$1"/*.md; do
-    [ -f "$f" ] || continue
-    if [ "$1" = "$root/.gm/playbooks" ] && [ -f "$root/.gmstack/playbooks/${f##*/}" ]; then continue; fi
-    name=$(basename "$f" .md)
-    ext=$(sed -n 's/^extends:[[:space:]]*//p' "$f" | head -n 1)
-    when=$(sed -n 's/^when:[[:space:]]*//p' "$f" | head -n 1)
-    kind=standalone
-    [ -n "$ext" ] && kind="extends $ext"
-    printf -- '- %s (%s): %s\n' "$name" "$kind" "$when"
-  done
-}
-pb=$(list_playbooks "${XDG_CONFIG_HOME:-$HOME/.config}/gmstack/playbooks"; list_playbooks "$root/.gmstack/playbooks"; list_playbooks "$root/.gm/playbooks")
+# Avoid starting Node on the ordinary path with no custom workflows.
+pb=
+for dir in "${XDG_CONFIG_HOME:-$HOME/.config}/gmstack/playbooks" "$root/.gmstack/playbooks" "$root/.gm/playbooks"; do
+  [ -d "$dir" ] || continue
+  pb=$(node "$(dirname "$0")/playbooks.mjs" "$root" 2>/dev/null) ||
+    pb="Inspect project playbooks with check-playbooks.mjs before selection."
+  break
+done
 if [ -n "$pb" ]; then
   printf '\nProject playbooks (gm checks and applies them):\n%s\n' "$pb"
 fi

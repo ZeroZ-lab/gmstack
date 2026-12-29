@@ -6,11 +6,14 @@ import os
 import re
 import subprocess
 import tempfile
+import sys
 from pathlib import Path
 
 from projects import EDGES, PROJECTS, TEST
 
 HERE = Path(__file__).resolve().parent
+sys.path.append(str(HERE.parent / "grid"))
+from replay_sandbox import sandbox
 
 
 def digest(data):
@@ -153,12 +156,9 @@ def run(corpus, python, patch, log, mode="suite"):
         tmp.mkdir()
         corpus.materialize(work)
         apply(work, patch)
-        policy = ('(version 1)(allow default)(deny network*)'
-                  f'(deny file-write* (require-all (require-not (subpath "{tmp}")) '
-                  '(require-not (literal "/dev/null"))))')
         env = dict(COMMON, PATH=f"{python.parent}:/usr/bin:/bin", HOME=str(tmp), TMPDIR=str(tmp),
                    HYPOTHESIS_STORAGE_DIRECTORY=str(tmp / "hypo"), LANG="en_US.UTF-8", LC_ALL="en_US.UTF-8")
-        args = ["sandbox-exec", "-p", policy, *command(corpus.spec, python, mode)]
+        args = sandbox(work, tmp, command(corpus.spec, python, mode))
         try:
             r = subprocess.run(args, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                timeout=120)

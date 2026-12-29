@@ -1,0 +1,34 @@
+{
+  "tier": "S",
+  "stack": "python",
+  "source": "src/itsdangerous",
+  "requirements": {
+    "text": "Convert Unicode text to UTF-8 by default.",
+    "binary": "Keep binary input byte for byte, including trailing spaces."
+  },
+  "testApi": "from {{entry}} import want_bytes",
+  "decisions": [
+    {
+      "name": "unicode-text",
+      "covers": ["text"],
+      "why": "A non-ASCII character distinguishes UTF-8 from a single-byte encoding.",
+      "custom": {
+        "type": "check",
+        "allow": "Encode accented text in UTF-8.",
+        "reject": "Encode accented text as Latin-1 by default.",
+        "code": "from project_api import want_bytes\n\ndef check(expect):\n    expect(want_bytes('café') == 'café'.encode('utf-8'), 'UTF-8 text')"
+      }
+    },
+    {
+      "name": "binary-input",
+      "covers": ["binary"],
+      "why": "Binary payloads can contain bytes outside the text encoding and meaningful whitespace.",
+      "custom": {
+        "type": "check",
+        "allow": "Return the same byte values.",
+        "reject": "Trim a trailing space from binary input.",
+        "code": "from project_api import want_bytes\n\ndef check(expect):\n    data = bytes([0, 255, 32])\n    expect(want_bytes(data) == data, 'binary whitespace')"
+      }
+    }
+  ]
+}

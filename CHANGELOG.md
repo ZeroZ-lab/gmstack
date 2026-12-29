@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.0
+
+- Batch the built-in Gitleaks copy, verify every selected path and scan the Git root from nested packages. Create private logs and reject linked report directories. Generated POSIX entries now need GNU or BSD tar and NUL-aware xargs for the built-in scan.
+- Add read-only package diagnostics, detailed verification log comparison and a checklist citation audit with optional log digests. Detect declaration-only root exports and recommend compiler checks.
+- Add opt-in workspace verification with dependency ordering, incremental runs, explicit profile-based reuse and full-report checks in the feature and release pilots.
+- Use the playbook resolver for startup hints. Omit shadowed standalone names and keep both applicable extensions. Add optional identifiers for instructions already visible in a session.
+- Run isolated offline controls on Linux and macOS, check saved evaluations independently of new trials and exercise generated checks on pinned open-source projects.
+
 ## 1.6.1
 
 - Scan staged changes and current files in newly generated verification scripts, including before the first commit. Keep history scanning and explicit scanner overrides.

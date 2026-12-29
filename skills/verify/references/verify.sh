@@ -2,11 +2,20 @@
 policy='gmstack-verify/v1 tier=S build=run arch=run'
 # Verify entry point — see AGENTS.md. Protected file: changes need human approval.
 set -u
+unset CDPATH
 cd "$(dirname "$0")/.." || exit 1
-mkdir -p .gmstack/reports || exit 1
-ts=$(date -u +%Y%m%dT%H%M%SZ)
-log=".gmstack/reports/verify-$ts-$$.log"
-(set -C; : >"$log") || exit 1
+reports=.gmstack/reports
+case "${1:-}" in
+  --workspace-package|--workspace-log)
+    top=$(git rev-parse --show-toplevel) || exit 2
+    reports="$top/$reports" ;;
+esac
+[ ! -L "${reports%/*}" ] && [ ! -L "$reports" ] ||
+  { echo "Refusing a linked report directory" >&2; exit 1; }
+(umask 077; mkdir -p "$reports") || exit 1
+ts=$(date -u +%Y%m%dT%H%M%SZ) || exit 1
+log="$reports/verify-$ts-$$.log"
+(umask 077; set -C; [ ! -L "$log" ] && [ ! -e "$log" ] && : >"$log") || exit 1
 summary=""
 failed=0
 
@@ -27,12 +36,13 @@ skip_step() { # name, reason
 gmstack_scan() (
   umask 077
   tmp=$(mktemp -d "${TMPDIR:-/tmp}/gmstack-scan.XXXXXXXX") || exit 2
+  tmp=$(cd "$tmp" && pwd -P) || exit 2
   trap 'rm -rf "$tmp"' EXIT
   trap 'exit 2' HUP INT TERM
   mkdir "$tmp/tree" || exit 2
-  case "$(cd "$tmp" && pwd -P)/" in "$(pwd -P)/"*) echo "Use a temporary directory outside the project"; exit 2 ;; esac
   if git rev-parse --show-toplevel >"$tmp/root" 2>/dev/null; then
-    [ "$(cat "$tmp/root")" = "$(pwd -P)" ] || { echo "Run verification at the Git root"; exit 2; }
+    cd "$(cat "$tmp/root")" || exit 2
+    case "$tmp/" in "$(pwd -P)/"*) echo "Use a temporary directory outside the worktree"; exit 2 ;; esac
     if git rev-parse --verify -q HEAD >/dev/null; then
       gitleaks detect --no-banner --redact || exit $?
     else
@@ -47,7 +57,16 @@ gmstack_scan() (
     git ls-files -z --cached --others --exclude-standard \
       --exclude=/.gmstack/reports/ --exclude=/.gmstack/tasks/ --exclude=/.gmstack/trail/ >"$tmp/paths" || exit 2
   else
-    [ ! -e .git ] && [ ! -L .git ] || exit 2
+    # A broken or inaccessible parent checkout cannot become a source-only pass.
+    parent=$(pwd -P) || exit 2
+    while :; do
+      [ ! -e "$parent/.git" ] && [ ! -L "$parent/.git" ] ||
+        { echo "Cannot read Git worktree"; exit 2; }
+      [ "$parent" != / ] || break
+      parent=${parent%/*}
+      parent=${parent:-/}
+    done
+    case "$tmp/" in "$(pwd -P)/"*) echo "Use a temporary directory outside the project"; exit 2 ;; esac
     echo "No Git metadata: scanning source files only"
     find . \( -name .git -o -path ./.gmstack/reports -o -path ./.gmstack/tasks -o -path ./.gmstack/trail \) \
       -prune -o -type f -print0 >"$tmp/paths" || exit 2
@@ -55,7 +74,6 @@ gmstack_scan() (
 
   # Preserve project-relative paths for scanner rules. Never traverse a replaced parent symlink.
   xargs -0 sh -ec '
-    dest=$1; shift
     for path do
       path=${path#./}
       parent=$path
@@ -64,12 +82,29 @@ gmstack_scan() (
         [ ! -L "./$parent" ] || continue 2
       done
       [ ! -L "./$path" ] && [ -f "./$path" ] || continue
-      target="$dest/$path"
-      [ -d "${target%/*}" ] || mkdir -p "${target%/*}"
-      cp "./$path" "$target"
+      printf "./%s\000" "$path"
     done
-  ' sh "$tmp/tree" <"$tmp/paths" || exit 2
-  if [ -z "$(ls -A "$tmp/tree")" ]; then echo "No regular candidate files"; fi
+  ' sh <"$tmp/paths" >"$tmp/regular" || exit 2
+
+  # Keep the NUL list intact. Check both ends of the pipe on POSIX shells,
+  # even when a reader accepts a truncated but otherwise valid archive.
+  unset TAR_OPTIONS
+  export COPYFILE_DISABLE=1
+  (tar --no-recursion --null -cf - -T "$tmp/regular" && : >"$tmp/complete") |
+    tar -xf - -C "$tmp/tree" || exit 2
+  [ -f "$tmp/complete" ] || exit 2
+  if [ -s "$tmp/regular" ]; then
+    # A successful process exit alone cannot prove every selected file arrived.
+    xargs -0 sh -ec '
+      cd "$1"
+      shift
+      for path do
+        [ ! -L "$path" ] && [ -f "$path" ] || exit 2
+      done
+    ' sh "$tmp/tree" <"$tmp/regular" || { echo "Incomplete scan copy"; exit 2; }
+  else
+    echo "No regular candidate files"
+  fi
   if [ -f .gitleaks.toml ] && [ -z "${GITLEAKS_CONFIG:-}${GITLEAKS_CONFIG_TOML:-}" ]; then
     export GITLEAKS_CONFIG="$PWD/.gitleaks.toml"
   fi
@@ -82,7 +117,12 @@ run_step typecheck   npm run typecheck
 run_step build       npm run build
 run_step test        npm test
 run_step arch        npm run arch
+if [ "${1:-}" = "--workspace-package" ]; then
+  summary="$summary| secret-scan | PENDING | - | - |\n"
+  [ "$failed" -ne 0 ] || failed=3
+else
 run_step secret-scan gmstack_scan
+fi
 
 printf '\n%s\n| Step | Result | Exit | Time |\n|---|---|---|---|\n%b' "$policy" "$summary" | tee -a "$log" || exit 1
 printf 'Log: %s\n' "$log"

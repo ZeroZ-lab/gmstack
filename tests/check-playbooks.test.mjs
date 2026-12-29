@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, realpathSync, rmdirSync, cpSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, realpathSync, rmdirSync, cpSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -441,4 +441,35 @@ test("targeted resolution keeps a valid gate and reports unrelated errors", () =
     writeFileSync(join(root, ".gm/playbooks/broken.md"), pb("extends: " + bases + "\nwhen: API", '- **After** "obsolete": stop'));
     assert.equal(cli("--show", "gate").status, 1, bases);
   }
+});
+
+test("context IDs keep new workflows and suppress only visible shared rules", () => {
+  const { root, env } = setup();
+  const cli = (...args) => spawnSync(process.execPath, [SCRIPT, ...args], {
+    cwd: root, env: { ...process.env, ...env }, encoding: "utf8",
+  });
+  const first = cli("--context-ids", "--start", "feature");
+  assert.equal(first.status, 0, first.stderr);
+  const ids = [...first.stdout.matchAll(/^Context #([0-9a-f]{32})$/gm)].map(m => m[1]);
+  assert.equal(ids.length, 2);
+  const repeat = cli(...ids.flatMap(id => ["--seen-context", id]), "--start", "bug-fix");
+  assert.equal(repeat.status, 0, repeat.stderr);
+  assert.match(repeat.stdout, /^# Playbook: bug-fix/);
+  assert.match(repeat.stdout, /Delivery checks = seen/);
+  assert.doesNotMatch(repeat.stdout, /^# Delivery checks/m);
+  const invalid = cli("--seen-context", "short", "--start", "feature");
+  assert.equal(invalid.status, 2);
+});
+
+test("the resolver rejects linked and non-regular project playbooks before reading them", () => {
+  const { root, env } = setup();
+  writeFileSync(join(root, "outside.md"), pb("extends:\nwhen: private", "1. External."));
+  symlinkSync("../../outside.md", join(root, ".gm/playbooks/alias.md"));
+  mkdirSync(join(root, ".gm/playbooks/not-a-file.md"));
+  const result = check(root, { env });
+  assert.equal(result.problems.filter(message => /regular playbook/.test(message)).length, 2);
+  assert.equal(result.playbooks.length, 0);
+  mkdirSync(join(root, ".gmstack"));
+  symlinkSync("../.gm/playbooks", join(root, ".gmstack/playbooks"));
+  has(check(root, { env }).problems, /linked project playbook directory/);
 });

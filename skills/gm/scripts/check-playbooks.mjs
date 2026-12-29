@@ -24,7 +24,7 @@
 //   node check-playbooks.mjs --show <name>   print the playbook with project changes applied
 //                                            (<name> is a bundled or standalone playbook)
 // Exit: 0 ok (notes may print), 1 problems found (nothing is resolved), 2 usage error.
-import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -147,7 +147,11 @@ export function check(root, { bundledDir = BUNDLED, env = process.env, start, ta
   for (const { scope, dir, label } of playbookDirs(root, env)) {
     let files;
     try {
-      if (!lstatSync(dir, { throwIfNoEntry: false })) continue;
+      const info = lstatSync(dir, { throwIfNoEntry: false });
+      if (!info) continue;
+      if (scope === "project" && (info.isSymbolicLink() || lstatSync(dirname(dir)).isSymbolicLink())) {
+        throw Error("Refusing linked project playbook directory");
+      }
       files = readdirSync(dir);
     } catch (error) {
       problem(label + ": " + error.message);
@@ -161,7 +165,11 @@ export function check(root, { bundledDir = BUNDLED, env = process.env, start, ta
       const name = f.slice(0, -3);
       let text;
       try {
-        text = readFileSync(join(dir, f), "utf8");
+        const file = join(dir, f);
+        // Hooks can run without a terminal. Never wait on a named pipe.
+        const info = scope === "project" ? lstatSync(file) : statSync(file);
+        if (!info.isFile()) throw Error("Expected a regular playbook file");
+        text = readFileSync(file, "utf8");
       } catch (error) {
         problem(path + ": " + error.message);
         continue;
@@ -318,7 +326,7 @@ function needsFullWorkflow(root) {
   try {
     // A project entry can require report checks even without a checklist.
     // Leave scripts and broken links to full discovery. Never source an entry.
-    for (const path of ["CHECKLIST.md", "scripts/verify.sh", "scripts/verify.ps1"]) {
+    for (const path of ["CHECKLIST.md", ".gmstack/workspace.json", "scripts/verify.sh", "scripts/verify.ps1"]) {
       if (lstatSync(join(root, path), { throwIfNoEntry: false })) return true;
     }
     // The context reader handles both journal locations and rejects invalid state.
@@ -365,11 +373,24 @@ function localRules(name) {
     "Node test prefix (argv) " + JSON.stringify(["node", logger, "--"])];
 }
 
-function main(argv) {
+async function main(argv) {
   const args = argv.slice(2);
+  let block;
+  try {
+    block = ["--context-ids", "--seen-context"].includes(args[0])
+      ? (await import("./context-blocks.mjs")).contextBlocks(args) : text => text;
+  } catch (error) {
+    console.error(error.message);
+    return 2;
+  }
+  if (args.length !== argv.length - 2 && !args.includes("--start")) {
+    console.error("Context IDs require --start");
+    return 2;
+  }
   const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
   if (args.includes("-h") || args.includes("--help")) {
     console.log("usage: check-playbooks.mjs [--root <dir>] [--start <bundled> | --show <playbook>] or --local <feature|bug-fix|refactor>");
+    console.log("For --start, prepend --context-ids or repeat --seen-context <id> for visible instructions.");
     return 0;
   }
   // Existing custom playbooks and root directories can themselves be called --local.
@@ -420,7 +441,7 @@ function main(argv) {
         }
         sections.push(...localRules(start), localInventory(root));
       }
-      console.log(sections.join("\n\n"));
+      console.log((local ? sections : sections.map(block)).join("\n\n"));
       return 0;
     }
   }
@@ -448,5 +469,5 @@ function main(argv) {
 
 if (process.argv[1] && existsSync(process.argv[1]) &&
     realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
-  process.exitCode = main(process.argv);
+  process.exitCode = await main(process.argv);
 }

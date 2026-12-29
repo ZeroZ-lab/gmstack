@@ -6,8 +6,7 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync } from "nod
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { candidateId, verificationRuntime } from "./candidate.mjs";
-import { projectPolicy } from "../../verify/scripts/report.mjs";
-import { projectReportProblem } from "../../verify/scripts/project-report.mjs";
+import { deliveryReportProblem } from "../../verify/scripts/delivery-report.mjs";
 
 const USAGE = "flow.mjs feature start|run|reuse|review|check <task-id> [options]";
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/;
@@ -93,9 +92,8 @@ function start(dir, root, args, local) {
   return { exitCode: 0, body: { ...first, replayed: true } };
 }
 
-function verificationIssue(root, log) {
-  const policy = projectPolicy(root);
-  return policy && projectReportProblem(root, policy, readFileSync(log, "utf8"));
+function verificationIssue(root, log, profile) {
+  return deliveryReportProblem(root, log, { profile });
 }
 
 function blockersFor(root, history, candidate, includeReview, head) {
@@ -111,7 +109,7 @@ function blockersFor(root, history, candidate, includeReview, head) {
       blockers.push({ code: `${kind}_${why}`, ...(ac ? { ac } : {}) });
     } else if (!validLog(current)) {
       blockers.push({ code: `${kind}_log_invalid`, ...(ac ? { ac } : {}) });
-    } else if (kind === "verify" && verificationIssue(root, current.log)) {
+    } else if (kind === "verify" && verificationIssue(root, current.log, definition.profile)) {
       blockers.push({ code: "verify_failed" });
     }
     if (current) lastEvidenceRevision = Math.max(lastEvidenceRevision, current.revision);
@@ -150,7 +148,7 @@ function run(root, dir, candidate, kind, ac, expectedOutput, command, profile) {
   const stable = candidateId(root, { profile }) === candidate;
   const { hash: logSha256, matched: matchingOutput } = scanLog(log, expectedOutput);
   const matchingExit = kind === "red" ? result.status !== 0 : result.status === 0;
-  const issue = kind === "verify" && verificationIssue(root, log);
+  const issue = kind === "verify" && verificationIssue(root, log, profile);
   return {
     kind, ac, candidate, command, log, logSha256, exitCode: result.status, signal: result.signal,
     ...(issue ? { reportProblem: issue } : {}),
@@ -209,7 +207,7 @@ function reuseVerify(root, history, args) {
   }
   if (event.candidate !== candidateId(root, history[0])) reject("verification candidate changed", 1);
   if (!validLog(event)) reject("verification log missing or changed", 1);
-  const issue = verificationIssue(root, event.log);
+  const issue = verificationIssue(root, event.log, history[0].profile);
   if (issue) reject(issue, 1);
   const { candidate, log, exitCode, revision: evidenceRevision } = event;
   const revision = history.at(-1).revision;

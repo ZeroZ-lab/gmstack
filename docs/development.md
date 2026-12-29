@@ -2,13 +2,19 @@
 
 ## Offline checks
 
-Run in a checkout. The published npm package contains plugin resources, while development scripts and study fixtures live in the repository.
+Run in a checkout. The published npm package contains plugin resources, while development scripts and study fixtures live in the repository. Use Node 24, Python 3.11 or newer, Git and a POSIX shell for the full offline suite.
+
+Replay needs macOS `sandbox-exec` or Linux `bubblewrap` with permission to create user and network namespaces. On Debian or Ubuntu, the package name is `bubblewrap`. A host policy can block the namespace even with the binary installed. Use a host that supports isolation. The runner never retries outside the sandbox. The complex suite tests scratch writes, source protection and isolation from a host listener. On Windows use a Linux environment with those capabilities. Native Windows support for the POSIX entry and replay has not been verified.
 
 ```sh
-for suite in grid real complex resilience; do
+for suite in grid real complex resilience onboarding; do
   python3 -B -m unittest discover -s "evals/$suite" || exit 1
 done
-sh -n hooks/session-start.sh
+python3 -B evals/real/verify_saved.py
+for suite in adapt architecture blind blueprint challenge evolution; do
+  node "evals/$suite/check.mjs" || exit 1
+done
+for file in hooks/*.sh skills/verify/references/verify.sh; do sh -n "$file" || exit 1; done
 ```
 
 Keep local release archives and install copies out of task snapshots. Prefer `npm pack --pack-destination <existing-directory-outside-the-repo>`. The narrow root ignore rules leave scripts and unrelated files under `dist/` visible. Preserve local journals before cleaning ignored files.
@@ -19,7 +25,25 @@ npm run validate
 npm test
 ```
 
-`validate` checks the manifest, skill frontmatter, relative links in skills, that `gm` lists every playbook and principle, checklist item IDs, the hook config, that every bundled playbook has numbered steps, and the eval suites' shape. `npm test` runs all Node tests. CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs both on Node 20, 22, and 24, plus a syntax check of the hook scripts.
+`validate` checks the manifest, skill frontmatter, relative links in skills, that `gm` lists every playbook and principle, checklist item IDs, the hook config, that every bundled playbook has numbered steps, and the eval suites' shape. `npm test` runs all Node tests. CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs both on Node 20, 22, and 24, plus shell syntax checks. A second matrix runs offline controls and saved evidence checks on Linux and macOS. The Linux job downloads a checksum-pinned Gitleaks, runs synthetic controls and tests the installed npm archive. The macOS job also exercises the generated entry and workspace with BSD tar.
+
+### Scanner controls and benchmarks
+
+The [scanner control](../scripts/check-scan.mjs) uses an installed Gitleaks supporting `detect`, `git --staged` and `dir`. It initializes a temporary repository, configures a synthetic rule and checks redaction, ignored files, untracked files, sibling package coverage, staged-only changes, current files and history.
+
+~~~sh
+node scripts/check-scan.mjs
+node scripts/check-package.mjs
+node scripts/bench-scan.mjs 3000 5
+~~~
+
+The [package smoke test](../scripts/check-package.mjs) packs and installs the plugin offline in a disposable path with spaces. It exercises skill discovery, routing, workspace evidence, reuse and a synthetic finding under a child package. Pass the path to a trusted local npm archive to check an existing build.
+
+The [benchmark](../scripts/bench-scan.mjs) requires one fixture scan of all sample files on every trial and times the whole shell entry with other commands stubbed. Pass an older trusted template as the third argument to compare on the same machine. Keep timing comparisons separate from scan coverage. Performance depends on filesystem, process startup cost, file size and cache state.
+
+### Pinned project checks
+
+Use the [onboarding replay](../evals/onboarding/README.md) to inspect four pinned repositories and exercise JavaScript and Python behavior checks. Optional trials compile a TypeScript consumer and compare Go verification logs. The [observations](evals/2026-12-29-onboarding.md) cover two introduced regressions per package and the original Go format failure. These deterministic controls require no model quota.
 
 ## Live evaluations
 

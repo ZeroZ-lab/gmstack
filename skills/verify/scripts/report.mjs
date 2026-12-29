@@ -9,18 +9,42 @@ export function projectPolicy(root) {
   const file = join(dir, "verify.sh");
   if (!lstatSync(dir, { throwIfNoEntry: false })?.isDirectory() ||
       !lstatSync(file, { throwIfNoEntry: false })?.isFile()) return;
-  const declarations = readFileSync(file, "utf8").match(/^[ \t]*policy=['"]?gmstack-verify\/.*$/gm);
+  return scriptPolicy(readFileSync(file, "utf8"));
+}
+
+export function scriptPolicy(source) {
+  const declarations = source.match(/^[ \t]*policy=['"]?gmstack-verify\/.*$/gm);
   if (!declarations) return;
   if (declarations.length !== 1) return "invalid";
   return declarations[0].trim().match(/^policy='([^']+)'$/)?.[1] ?? "invalid";
 }
 
 export function reportProblem(policy, output, tier) {
+  return inspectReport(policy, output, tier, false);
+}
+
+// Only a workspace coordinator may combine this incomplete report with a
+// separate successful root scan. Standalone callers always reject PENDING.
+export function pendingPackageProblem(policy, output, tier) {
+  return inspectReport(policy, output, tier, true);
+}
+
+function parsePolicy(policy, tier) {
   const match = /^gmstack-verify\/v1 tier=([MSC]) build=(run|skip) arch=(run|skip)$/.exec(policy);
-  if (!match) return "Invalid verification policy";
+  if (!match) return { problem: "Invalid verification policy" };
   const [, declaredTier, build, arch] = match;
-  if (tier && tier !== declaredTier) return "Verification policy tier differs from CHECKLIST.md";
-  if (declaredTier !== "M" && arch === "skip") return "Required arch check disabled by policy";
+  if (tier && tier !== declaredTier) return { problem: "Verification policy tier differs from CHECKLIST.md" };
+  if (declaredTier !== "M" && arch === "skip") return { problem: "Required arch check disabled by policy" };
+  return { build, arch };
+}
+
+export function policyProblem(policy, tier) {
+  return parsePolicy(policy, tier).problem;
+}
+
+function inspectReport(policy, output, tier, pending) {
+  const { problem, build, arch } = parsePolicy(policy, tier);
+  if (problem) return problem;
 
   const marker = /^(gmstack-verify\/\S+ tier=\S+ build=\S+ arch=\S+)\r?\n\| Step \| Result \| Exit \| Time \|\r?\n/gm;
   const start = marker.exec(output);
@@ -32,6 +56,10 @@ export function reportProblem(policy, output, tier) {
   if (lines.shift() !== "|---|---|---|---|") return "Invalid verification table";
   for (const name of steps) {
     const line = lines.shift() ?? "";
+    if (pending && name === "secret-scan") {
+      if (line !== "| secret-scan | PENDING | - | - |") return "Expected a deferred workspace scan";
+      continue;
+    }
     const skip = (name === "build" && build === "skip") || (name === "arch" && arch === "skip");
     const valid = skip ? line === `| ${name} | SKIPPED | - | - |`
       : /^\| (\S+) \| PASS \| 0 \| \d+s \|$/.exec(line)?.[1] === name;

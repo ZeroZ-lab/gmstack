@@ -1,0 +1,21 @@
+{
+  "tier": "S",
+  "stack": "typescript",
+  "source": "source",
+  "requirements": {
+    "tuple": "A nonempty tuple must require a first value and expose a read-only sequence."
+  },
+  "decisions": [
+    {
+      "name": "tuple-shape",
+      "covers": ["tuple"],
+      "why": "The public API is a type, so consumers need a compile-time check.",
+      "custom": {
+        "type": "check",
+        "allow": "Accept one or more numbers.",
+        "reject": "Allow an empty or writable sequence.",
+        "command": ["node", "node_modules/typescript/bin/tsc", "--ignoreConfig", "--noEmit", "--strict", "--exactOptionalPropertyTypes", "--listFiles", "--module", "NodeNext", "--target", "ESNext", "--pretty", "false", ".gmstack/tuple.ts"]
+      }
+    }
+  ]
+}

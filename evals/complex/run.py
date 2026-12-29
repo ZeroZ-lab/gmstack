@@ -15,10 +15,21 @@ from study import CASES, HERE, READ_ONLY, SETS, TEST, project, prompt
 
 ROOT = HERE.parents[1]
 MODEL = "gpt-6.3-astra"
-# The same executable pair as grid 44065ea. Never trust a replacement by filename alone.
-HOOKS = {
-    "hooks.json": "9755e693bc82981638290f0ca5bbf3142a47c7857887e33b1384b38919fe3a95",
-    "session-start.sh": "bc8cd8f4772cba93cce11fa6d2e0e7753ed6b715e6b60bdd16102cfa7ac0fe4b",
+# Keep the frozen grid pair and the complete resolver-based hook separate.
+# A mixture of files from two executable snapshots must fail the check.
+GRID_HOOK = {
+    "hooks/hooks.json": "9755e693bc82981638290f0ca5bbf3142a47c7857887e33b1384b38919fe3a95",
+    "hooks/session-start.sh": "bc8cd8f4772cba93cce11fa6d2e0e7753ed6b715e6b60bdd16102cfa7ac0fe4b",
+}
+RESOLVER_HOOK = {
+    "hooks/hooks.json": "9755e693bc82981638290f0ca5bbf3142a47c7857887e33b1384b38919fe3a95",
+    "hooks/session-start.sh": "2712a269a6ccb3b6282e5a28092192375890744f64d8a476bb7fb298f4917608",
+    "hooks/playbooks.mjs": "ec37a9c1b4134a3343596c48842a019e525ed7ba49294383cc1176848780a35c",
+    "skills/gm/scripts/check-playbooks.mjs": "6fc68be5a312d376db6c0b27a714e5b8870194facb0f750be9cae5322fd7f64b",
+    "skills/gm/scripts/task.mjs": "5c046200be676d8d8d14e9c715b8768853c6870d13badb73250b4c1951e75436",
+    "skills/gm/scripts/task-snapshot.mjs": "9015c43eca56685752751136c8acbd9c10a8daf71237fe2fab9e44de79088765",
+    "skills/gm/scripts/journal.mjs": "81f73d02088dd03593c39f58831a344073a881f48f8b5528e41eafc91d4f8e36",
+    "skills/gm/scripts/local-output.mjs": "faf933f2fb547e0ef3e1dd024fbd86af743720c461256ff41519a8d5f4dc6f38",
 }
 PLUGIN = "gmstack@gmstack"
 
@@ -84,6 +95,14 @@ def hook_status(env, work):
             proc.wait(timeout=10)
 
 
+def verify_hook_files(cache):
+    for expected in (GRID_HOOK, RESOLVER_HOOK):
+        if all((cache / name).is_file() and not (cache / name).is_symlink()
+               and sha((cache / name).read_bytes()) == digest for name, digest in expected.items()):
+            return
+    raise ValueError("unreviewed hook or resolver")
+
+
 def configure(cfg, work, plugin, arm, env):
     settings = f'[features]\nhooks = true\n[projects.{json.dumps(str(work))}]\ntrust_level = "trusted"\n'
     config = cfg / "config.toml"
@@ -97,9 +116,7 @@ def configure(cfg, work, plugin, arm, env):
         raise ValueError("invalid plugin version")
     cache = cfg / "plugins/cache/gmstack/gmstack" / version
     shutil.copytree(plugin, cache)
-    for name, digest in HOOKS.items():
-        if sha((cache / "hooks" / name).read_bytes()) != digest:
-            raise ValueError("unreviewed hook: " + name)
+    verify_hook_files(cache)
     settings += f'[plugins."{PLUGIN}"]\nenabled = true\n[hooks.state."{PLUGIN}:hooks/hooks.json:session_start:0:0"]\n'
     settings += 'trusted_hash = "sha256:54507ecc466b8a777a685419f0b338fb7b7cde438f5565166ac19e714d9a1e3c"\n'
     config.write_text(settings)
@@ -125,7 +142,7 @@ def check_hook(cache, env, work):
 
 def code_hash():
     files = [HERE / name for name in ("run.py", "study.py", "score.py", "report.py", "protocol.md")]
-    files += [HERE.parent / "grid" / name for name in ("evidence.py", "efficiency.py", "cases.py")]
+    files += [HERE.parent / "grid" / name for name in ("evidence.py", "efficiency.py", "cases.py", "replay_sandbox.py")]
     return sha(dump({str(p.relative_to(HERE.parent)): sha(p.read_bytes()) for p in files})
                + dump(snapshot(HERE / "fixtures")))
 

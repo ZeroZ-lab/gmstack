@@ -16,4 +16,5 @@ These records describe their own revisions. Use current skill files for present 
 - [Original design](DESIGN.md), [early plans](plans/) and [later plans](../.gmstack/plans/) record decisions and superseded proposals.
 - [Study archive](evals/) contains reports, paired results and regression inputs. [Protocols and fixtures](../evals/) describe replay conditions.
 - [Adaptive experiment](evals/2026-12-26-adaptive.md) and [local delivery study](evals/2026-12-27-efficiency.md) document earlier candidates. Their costs cannot predict current performance.
+- [Onboarding and verification](evals/2026-12-29-onboarding.md) records pinned project checks and isolated preparation timings.
 - [Blind trials](evals/2026-12-27-blind.md), [adaptation](evals/2026-12-27-adapt.md), [evolution](evals/2026-12-27-evolution.md) and [challenges](evals/2026-12-27-challenge.md) document the rule generator.

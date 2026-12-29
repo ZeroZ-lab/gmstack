@@ -92,3 +92,23 @@ test("combined reads preserve incomplete and invalid source diagnostics", t => {
     assert.ok(result.stdout.endsWith(expected.stdout));
   }
 });
+
+test("feature context suppresses only matching guides while refreshing source and diagnostics", t => {
+  const { cwd, put } = fixture(t, "original();\n");
+  const batch = (...args) => spawnSync(process.execPath, [context, ...args], { cwd, encoding: "utf8" });
+  const first = batch("--context-ids", "a.js:1-1");
+  assert.equal(first.status, 0, first.stderr);
+  const ids = [...first.stdout.matchAll(/^Context #([0-9a-f]{32})$/gm)].map(match => match[1]);
+  assert.equal(ids.length, 3);
+  put("a.js", "updated();\n");
+  const repeat = batch(...ids.flatMap(id => ["--seen-context", id]), "a.js:1-1");
+  assert.equal(repeat.status, 0, repeat.stderr);
+  assert.match(repeat.stdout, /updated\(\)/);
+  assert.doesNotMatch(repeat.stdout, /^# (Plan|TDD|Good tests)$/m);
+  assert.ok(repeat.stdout.length < first.stdout.length / 4);
+  const partial = batch("--seen-context", ids[0], "-s", "unknown", "a.js");
+  assert.equal(partial.status, 1);
+  assert.match(partial.stdout, /# Good tests/);
+  assert.match(partial.stderr, /unknown/);
+  assert.equal(batch("--seen-context", "invalid").status, 2);
+});

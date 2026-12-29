@@ -4,7 +4,7 @@ The release CLI checks extension resolution against the supplied worktree and cu
 
 Update `CHECKLIST.md` before collecting evidence for the final candidate. The `Release gate — GATE` section uses the [v1.3 checklist format](../../checklist/SKILL.md#file-format). Its `Blocking` cells use `Yes` or `No`. GATE-01 through GATE-06 require `Yes`. Every row marked `Yes` requires PASS with a dated evidence reference and a separate confirmation from the reviewer.
 
-For [generated entries](../../verify/references/verify-contract.md#check-a-report), the gate checks the digest-bound log against the declared stages and checklist tier. Missing or failed required stages block GATE-03. For custom entries the trusted exporter and reviewer must check the native report.
+For [generated entries](../../verify/references/verify-contract.md#check-a-report), the gate checks the digest-bound log against the declared stages and checklist tier. For a [configured workspace](../../verify/references/workspaces.md), retain the full run’s stdout JSON as the digest-bound log and keep its package records available in the original worktree. Missing or failed required stages block GATE-03. For custom entries the trusted exporter and reviewer must check the native report.
 
 Check protected verification files from the release baseline through the candidate, including staged, unstaged, and new files. The reviewer checks this audit and the verify result for GATE-03. When a required project gate extension could not be applied, resolve it before accepting a review. Keep release evidence outside the checkout or in untracked, excluded report directories. Changes to the checklist after collection require evidence for the new candidate.
 
@@ -18,7 +18,7 @@ candidate_after=$(node "$gmstack_dir/skills/gm/scripts/candidate.mjs") || exit 2
 test "$candidate_before" = "$candidate_after" || exit 1
 ```
 
-The host or CI exporter records the observed exit code, the actual command arguments, a unique run identifier, and the retained verify log and its SHA-256 digest. Use the verify entry point's own log when it writes one. Obtain an independent review of that exact candidate and verify run after the final checklist update. The host records the reviewer and all candidate authors using canonical identities from one namespace. Each finding and cited artifact remains available through the source reference.
+The host or CI exporter records the observed exit code, the actual command arguments, a unique run identifier, and the retained verify log and its SHA-256 digest. For a single entry, use its own log when it writes one. Obtain an independent review of that exact candidate and verify run after the final checklist update. The host records the reviewer and all candidate authors using canonical identities from one namespace. Each finding and cited artifact remains available through the source reference.
 
 The gate accepts a version 1 JSON file from the trusted exporter. The candidate and digest values below are placeholders. Use the candidate ID captured at each observation, including the independent review. For `source.kind`, use `host` or `ci`.
 

@@ -57,7 +57,7 @@ command is classified once in priority order (tests, source helper, plugin
 instructions, Git status/diff, inspection, other). Duplicate characters count
 exact repeated nonempty outputs within a trial. These diagnostics cannot assign
 token costs to stages or establish whether a repeated check was necessary.
-Run offline tests with `python3 -B -m unittest discover -s evals/grid`.
+Run offline tests with `python3 -B -m unittest discover -s evals/grid`. Replay supports [macOS sandbox-exec and Linux bubblewrap](../../docs/development.md#offline-checks). The grid sandbox allows writes inside its disposable project. Grading now includes the sandbox helper in the cache fingerprint. The live grid protocol retains its original executable hook pair.
 
 ## P3 paired confirmation
 

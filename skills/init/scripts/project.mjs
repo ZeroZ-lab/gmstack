@@ -1,6 +1,6 @@
 import { steps } from "../../verify/scripts/report.mjs";
 import { readFileSync } from "node:fs";
-import { inspectPackage, safePath } from "./files.mjs";
+import { inspectPackage, repositoryScope, safePath } from "./files.mjs";
 import { command, guard, rejectRecursion, render } from "./verify-template.mjs";
 import { detect } from "./inspect.mjs";
 import { architecture } from "./architecture.mjs";
@@ -239,7 +239,7 @@ function requirements(project, commands, facts, input, hasGraph) {
   for (const args of [...Object.values(commands), ...custom, input.ci?.setup]) {
     if (!args) continue;
     const executable = args[0] === "env" ? args.slice(1).find(arg => !arg.includes("=")) : args[0];
-    if (executable === "gmstack_scan") tools.add("git").add("gitleaks");
+    if (executable === "gmstack_scan") tools.add("git").add("gitleaks").add("tar").add("xargs");
     else if (executable) tools.add(executable.replace(/^\.\/node_modules\/\.bin\//, ""));
   }
   if (project.stack === "go") {
@@ -258,12 +258,30 @@ function requirements(project, commands, facts, input, hasGraph) {
   return [...tools].sort();
 }
 
+// A "types" field alone is common in JavaScript packages. Only infer a
+// declaration-only entry from an explicit root export with no runtime branch.
+export function declarationsOnly(exports) {
+  const root = exports && Object.hasOwn(exports, ".") ? exports["."] : exports;
+  const target = root && typeof root === "object" && Object.keys(root).length === 1 ? root.types : root;
+  return typeof target === "string" && /^\.\/.+\.d\.[cm]?ts$/.test(target);
+}
+
+export const declarationReview = "The root export declares types only. Use a compile-time assertion for its public API.";
+
 function context(input, root, allowFile = false) {
   keys(input, ["stack", "kind", "tier", "source", "roles", "forbid", "commands", "ci", "tooling", "policies", "architecture"], "brief");
   if (input.source !== undefined && input.source !== ".") safePath(input.source);
   if (input.tooling !== undefined && root !== undefined) throw new Error("Use tooling before creation only. Inspect existing package tools with --root.");
   const repo = root === undefined ? null : inspectPackage(root);
   const facts = repo ? detect(repo, input) : null;
+  // Keep explicit stack choices and real JavaScript sources. A types-only export
+  // disambiguates a declaration package even when it has no tsconfig.json.
+  if (facts?.manager && declarationsOnly(JSON.parse(repo.read("package.json")).exports)) {
+    facts.typesOnly = true;
+    if (!input.stack && !["js", "jsx", "mjs", "cjs"].some(ext => repo.has(facts.source + "/index." + ext))) {
+      facts.stack = "typescript";
+    }
+  }
   const { tier, kind } = input;
   if (tier !== undefined && !["M", "S", "C"].includes(tier)) throw new Error("Expected tier M, S or C");
   const stack = facts?.stack ?? input.stack;
@@ -350,7 +368,7 @@ export function suggest(input, root, extra) {
 export function verificationScript({ stack, tier }, commands) {
   const localNodeTools = stack === "javascript" || stack === "typescript";
   return render({ tier, ...commands }, localNodeTools)
-    .replace("\nmkdir -p .gmstack/reports", "\n" + guard("VERIFY") + "mkdir -p .gmstack/reports");
+    .replace("\nreports=.gmstack/reports", "\n" + guard("VERIFY") + "reports=.gmstack/reports");
 }
 
 export function blueprint(input, root, extra, allowFile = false) {
@@ -389,9 +407,13 @@ export function blueprint(input, root, extra, allowFile = false) {
   const ci = ciPreview(input.ci, files);
   const tools = requirements(project, commands, selected, input, rules.length > 0);
   const conflicts = repo ? Object.keys(files).filter(repo.has) : [];
+  if (repo && repositoryScope(root) === "nested") {
+    review.push("Nested package. Keep CI and cross-package checks at the Git root. The default scanner covers the entire worktree. Use workspace.mjs to share the root scan.");
+  }
   if (repo?.has("scripts/verify.sh") || facts?.scripts?.includes("verify")) review.push("Keep the existing verify entry and merge only approved checks.");
   if (repo?.directory(".github/workflows")) review.push("Integrate with existing CI and retain its required jobs.");
   if (facts?.importConfigs?.length) review.push("Keep existing Import Linter rules: " + facts.importConfigs.join(", "));
+  if (facts?.typesOnly) review.push(declarationReview);
   if (stack === "typescript" && !facts?.tsconfig) review.push("Provide tsconfig.json for compilation and module resolution.");
   if (conflicts.length) review.push("Review conflicts. Do not overwrite project files.");
   return { project, facts, rules, policies: input.policies ?? [], ...(selection && { selection }), commands, tools, ci, files, conflicts, review };

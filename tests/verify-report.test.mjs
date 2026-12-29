@@ -104,3 +104,17 @@ test("managed verification reads the current checklist tier without requiring co
   mkdirSync(file);
   check(log, 1, /CHECKLIST.md/);
 });
+
+test("delivery checks load only managed logs and can inspect bytes already verified by the gate", async t => {
+  const { deliveryReportProblem } = await import("../skills/verify/scripts/delivery-report.mjs");
+  const { cwd, entry } = fixture(t);
+  const path = join(cwd, "input.log");
+  entry("custom");
+  assert.equal(deliveryReportProblem(cwd, path), undefined);
+  entry(marker);
+  assert.throws(() => deliveryReportProblem(cwd, path), /ENOENT/);
+  writeFileSync(path, example);
+  assert.equal(deliveryReportProblem(cwd, path), undefined);
+  assert.equal(deliveryReportProblem(cwd, Buffer.from(example)), undefined);
+  assert.match(deliveryReportProblem(cwd, Buffer.from(example.replace(arch, ""))), /arch/);
+});

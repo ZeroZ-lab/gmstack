@@ -15,6 +15,7 @@ from study import CASES, FAULTS, HERE, READ_ONLY, SETS, TEST, alter, project, pr
 sys.path.append(str(HERE.parent / "grid"))
 from evidence import validate_trace
 from efficiency import measure
+from replay_sandbox import sandbox
 
 PROBES = {
     "cache": "merge lateSuccess lateFailure tuple expiry retry",
@@ -36,10 +37,7 @@ def execute(files, entry, log):
         for name, data in files.items():
             write(work / name, data.encode() if isinstance(data, str) else data)
         # No network or writes outside disposable scratch space, including the source copy.
-        policy = ('(version 1)(allow default)(deny network*)'
-                  f'(deny file-write* (require-all (require-not (subpath "{tmp}")) '
-                  '(require-not (literal "/dev/null"))))')
-        command = ["sandbox-exec", "-p", policy, "node", "--test-reporter=tap", entry]
+        command = sandbox(work, tmp, ["node", "--test-reporter=tap", entry])
         try:
             result = subprocess.run(command, cwd=work, timeout=20, stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT, env=dict(PATH=os.environ["PATH"],

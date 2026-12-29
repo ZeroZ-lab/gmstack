@@ -1,0 +1,67 @@
+# Verify a workspace
+
+Use this opt-in coordinator for a Git worktree with reviewed, generated POSIX entries in the root and each package. Existing custom pipelines can keep their own orchestration. Review protected changes before adopting this contract.
+
+## Declare the packages
+
+Keep `.gmstack/workspace.json` visible to Git and share it with CI. The root is implicit. Declare every package, including packages without dependencies.
+
+~~~json
+{
+  "version": 1,
+  "packages": [
+    {"path": "packages/lib", "dependsOn": []},
+    {"path": "services/api", "dependsOn": ["packages/lib"]},
+    {"path": "apps/store", "dependsOn": ["services/api"]},
+    {"path": "tools/docs", "dependsOn": []}
+  ]
+}
+~~~
+
+Use non-overlapping paths from the Git root, with simple directory names separated by `/`. Links, nested repositories, unknown dependencies and cycles require separate handling. Each `dependsOn` list names directly used packages. Include indirect integration boundaries such as schema generation and test fixtures in the graph. The coordinator adds edges from local Node package names used in dependencies, devDependencies, peerDependencies and optionalDependencies. Review aliases, runtime imports and non-Node dependencies explicitly.
+
+Keep `scripts/verify.sh`, project manifests and any CHECKLIST.md files visible to Git. Review the [seven-stage contract](verify-contract.md) for each entry. Reserve `.gmstack/reports/` for untracked logs and records. Never ignore the entire `.gmstack/` directory. Keep the root entry independent of the coordinator to avoid recursion.
+
+## Choose a scope
+
+Set `workspace` to the absolute path of [workspace.mjs](../scripts/workspace.mjs). Run at the Git root or pass `--root`.
+
+~~~sh
+node "$workspace" plan
+node "$workspace" plan --since origin/main
+node "$workspace" run --since origin/main
+~~~
+
+Planning reads configuration and Git state without running project checks. A run executes the selected scripts and needs a trusted checkout and toolchain. The supplied revision is the comparison point. Use a merge base when that matches the intended scope. Changes include committed, staged, unstaged and non-ignored new paths. A change to `packages/lib` selects the library, API and store in dependency order, followed by the root. Shared or unmapped changes, recognized dependency metadata and no visible changes select all packages. Hidden index paths stop incremental planning. Every `--since` result stays incremental, even when every package ran.
+
+## Verify for delivery
+
+Run the full command locally and in CI. Save stdout in a fresh file outside the candidate. Keep the actual exit code. Use Node 20 or newer and set `verify` to the installed verify skill directory.
+
+~~~sh
+workspace="$verify/scripts/workspace.mjs"
+report=$(mktemp) || exit 1
+node "$workspace" run >"$report" || exit $?
+node "$verify/scripts/check-report.mjs" "$report"
+~~~
+
+The root runs last. Matching built-in scanners can defer the package scan to the shared root scan. Such a package prints `PENDING` and exits 3 on otherwise successful checks. A deferred package can never pass independently. Entries with custom shell configuration, a different scanner or a local override of a scan executable run separately. Older entries may write package-local logs. Keep those logs untracked and outside the delivery candidate. The coordinator validates every stage, script, policy, checklist tier, fresh log and final candidate. A failed package or failed root scan fails the run. Investigate the per-package `results` and logs. Fixes require a fresh run.
+
+Declaring the workspace makes a **full run** mandatory for [check-report.mjs](../scripts/check-report.mjs), the [feature pilot](../../gm/references/feature-pilot.md) and the [release gate](../../gm/references/gate-pilot.md). Supply the exact stdout JSON and retain all referenced logs and records in the same worktree. A root-only table, an incremental run, a plan or a read-only check cannot satisfy delivery. Keep independent review, host identity checks and CI requirements in place.
+
+## Recheck or reuse
+
+~~~sh
+node "$workspace" run --profile "$profile"
+node "$workspace" check --profile "$profile"
+node "$workspace" run --profile "$profile" --reuse
+~~~
+
+Choose a nonempty, non-secret profile identifier covering the dependency installation, tool versions, environment, external inputs and CI conditions. Use the same profile as the pilot when configured. Change it whenever those conditions change. Use `--reuse` only when the [reuse conditions](../../gm/references/delivery.md#reusing-the-cleanup-run) hold. When uncertain, run without it.
+
+- `check` reads the latest attempt without running commands. Supply the original `--since` and `--profile` options to recheck an incremental run.
+- `run --reuse` requires an explicit profile. It returns `reused: true` on a match and executes the requested scope on a miss.
+- `.gmstack/reports/workspace-latest.json` points to the latest attempt. A failed or interrupted attempt supersedes older successes. Preserve earlier records when investigating failures.
+- Identity includes the worktree location, branch, HEAD, index, visible file contents, Node runtime, selected graph and script hashes. Copied reports, later commits, changed commands, missing logs and changed log bytes invalidate the evidence. Ignored dependencies and external services require caller checks.
+
+Exit 0 means the requested operation succeeded. Exit 1 indicates failed checks or stale evidence. Exit 2 indicates configuration, input or execution setup errors. Local files cannot authenticate a result. Only trust reports produced and retained by a trusted runner.

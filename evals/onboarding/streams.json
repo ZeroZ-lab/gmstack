@@ -1,0 +1,34 @@
+{
+  "tier": "S",
+  "stack": "javascript",
+  "source": "index.js",
+  "requirements": {
+    "duplex": "A duplex stream must support both reading and writing.",
+    "closed": "Only an explicit opt-out may admit a closed stream."
+  },
+  "testApi": "export {isDuplexStream, isStream} from '{{entry}}';",
+  "decisions": [
+    {
+      "name": "both-sides",
+      "covers": ["duplex"],
+      "why": "A one-way stream cannot satisfy both halves of the interface.",
+      "custom": {
+        "type": "check",
+        "allow": "Accept a PassThrough instance.",
+        "reject": "Accept a read-only stream as duplex.",
+        "code": "import {Readable, PassThrough} from 'node:stream';\nimport {isDuplexStream} from './project_api.mjs';\nfunction check(expect) {\n  expect(isDuplexStream(new PassThrough()), 'pass-through');\n  expect(!isDuplexStream(Readable.from(['x'])), 'one-way input');\n}"
+      }
+    },
+    {
+      "name": "open-default",
+      "covers": ["closed"],
+      "why": "Consumers must explicitly request closed streams.",
+      "custom": {
+        "type": "check",
+        "allow": "Recognize the closed stream when checkOpen is false.",
+        "reject": "Treat a closed stream as open by default.",
+        "code": "import {PassThrough} from 'node:stream';\nimport {isStream} from './project_api.mjs';\nfunction check(expect) {\n  const stream = new PassThrough();\n  stream.destroy();\n  expect(!isStream(stream), 'closed by default');\n  expect(isStream(stream, {checkOpen: false}), 'explicit override');\n}"
+      }
+    }
+  ]
+}

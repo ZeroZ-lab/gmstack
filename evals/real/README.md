@@ -16,6 +16,9 @@ reserved tasks are Django, Python-Markdown, attrs, SQLGlot and Werkzeug.
 ## Offline checks
 
 Run these from the project root. They need no credentials, network or model calls.
+Use [macOS sandbox-exec or Linux bubblewrap](../../docs/development.md#offline-checks)
+for isolated replays. Historical results have distinct suite and handoff
+fingerprints. The offline checker pins both the captured and current runners.
 
 ~~~sh
 python3 -B -m unittest discover -s evals/real
@@ -29,8 +32,9 @@ of a model answer.
 
 ## Preparing historical tests
 
-Use a private temporary root outside this checkout, Git, Node, macOS with
-sandbox-exec and CPython 3.12.9. The driver and the pinned test environments
+Use a private temporary root outside this checkout, Git, Node, a supported
+sandbox and CPython 3.12.9. The original study used macOS with sandbox-exec.
+Preserve platform and dependency information when collecting new results. The driver and the pinned test environments
 can use different interpreters. The two wheel inventories are intentionally
 separate. Store local Git clones under "$lab/repos", named after the final
 component of the GitHub slug. The clone must contain each listed fix and

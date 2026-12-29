@@ -9,7 +9,7 @@ A project can change gmstack's bundled playbooks or add its own, without forking
 | `.gmstack/playbooks/` at the repo root | this repository (commit it). Also read legacy `.gm/playbooks/` unless the same filename exists in the new directory |
 | `~/.config/gmstack/playbooks/` (or `$XDG_CONFIG_HOME/gmstack/playbooks/`) | every repository, for one user |
 
-One Markdown file per playbook. The file name, minus `.md`, is the playbook's name. When both folders change the same bundled playbook, the user folder's changes come first, then the project's. A standalone playbook in the project folder shadows a user one of the same name.
+Use a regular Markdown file for each playbook. Keep the project directory and its playbooks free of symlinks. The file name, minus `.md`, is the playbook's name. When both folders change the same bundled playbook, the user folder's changes come first, then the project's. A standalone playbook in the project folder shadows a user one of the same name.
 
 ## Frontmatter
 

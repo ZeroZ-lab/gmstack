@@ -1,13 +1,9 @@
 #!/usr/bin/env node
-import { readFileSync } from "node:fs";
-import { projectPolicy } from "./report.mjs";
-import { projectReportProblem } from "./project-report.mjs";
+import { deliveryReportProblem } from "./delivery-report.mjs";
 
 try {
   if (process.argv.length !== 3) throw new Error("usage: check-report.mjs <verify-log>");
-  const policy = projectPolicy(process.cwd());
-  if (!policy) throw new Error("No generated policy in scripts/verify.sh");
-  const issue = projectReportProblem(process.cwd(), policy, readFileSync(process.argv[2], "utf8"));
+  const issue = deliveryReportProblem(process.cwd(), process.argv[2], { requirePolicy: true });
   if (issue) {
     console.error(issue);
     process.exitCode = 1;

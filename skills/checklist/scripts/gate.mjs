@@ -8,7 +8,7 @@ import { parseArgs } from "node:util";
 import { check as checkPlaybooks } from "../../gm/scripts/check-playbooks.mjs";
 import { candidateId } from "../../gm/scripts/candidate.mjs";
 import { analyzeReleaseChecklist } from "./checklist.mjs";
-import { projectPolicy, reportProblem } from "../../verify/scripts/report.mjs";
+import { deliveryReportProblem } from "../../verify/scripts/delivery-report.mjs";
 
 const USAGE = "usage: gate.mjs [--json] [--root <worktree-root>] [--evidence <trusted-evidence.json>] [--profile <id> --review-context <id>]";
 const SHA256 = /^sha256:[0-9a-f]{64}$/;
@@ -59,8 +59,7 @@ function checkVerification(verify, candidate, evidenceDir, block, { profile, roo
     block("VERIFY", "The verify log differs from the recorded digest");
     return;
   }
-  const policy = projectPolicy(root);
-  const issue = policy && reportProblem(policy, bytes.toString("utf8"), tier);
+  const issue = deliveryReportProblem(root, bytes, { profile, tier });
   if (issue) block("GATE-03", issue);
 }
 

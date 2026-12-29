@@ -18,7 +18,7 @@ Record every step in order, continuing after failures. Avoid global `set -e`.
 
 ## Output
 
-Write full step output and the summary to a fresh log under `.gmstack/reports/`. Git-ignore the directory. The POSIX template uses `verify-<UTC timestamp>-<pid>.log`. Print a final `Step | Result | Exit | Time` table with every step, then `Log: <path>`. Consumers should read that path directly. Use PASS or FAIL with exit code and elapsed time, or `SKIPPED | - | -`. Exit nonzero on any FAIL, zero otherwise.
+Write full step output and the summary to a fresh log under `.gmstack/reports/`. Git-ignore the directory. Keep it and its parent free of symlinks. The POSIX template creates private logs and refuses existing log paths. It uses `verify-<UTC timestamp>-<pid>.log`. Print a final `Step | Result | Exit | Time` table with every step, then `Log: <path>`. Consumers should read that path directly. Use PASS or FAIL with exit code and elapsed time, or `SKIPPED | - | -`. Exit nonzero on any FAIL, zero otherwise.
 
 For shared evidence prefer a readable CI run or retained artifact tied to the tested revision. Follow [Recheck](../../checklist/SKILL.md#recheck) when another checkout lacks the log.
 
@@ -43,7 +43,7 @@ node "$init/scripts/render-verify.mjs" <<'JSON'
 JSON
 ~~~
 
-The built-in `gmstack_scan` shell function runs Gitleaks over available Git history, staged changes and a private temporary copy of regular candidate files (tracked and non-ignored new files). Use a Gitleaks version supporting `detect`, `git --staged` and `dir`. Run at the Git root with space outside the project for the copy. Keep local task, trail and report directories untracked. Symlinks and submodule contents need separate review. A source export without Git metadata can only establish file coverage. For older or custom entries, check actual scope and supplement missing scans before claiming coverage. Never count a history-only result as proof about uncommitted files.
+The built-in `gmstack_scan` shell function runs Gitleaks over available Git history, staged changes and a private temporary copy of regular candidate files (tracked and non-ignored new files). Use a Gitleaks version supporting `detect`, `git --staged` and `dir`. Nested entries locate the Git root and scan the whole worktree. Supply Git, `xargs -0` and GNU or BSD tar with `--null` and `--no-recursion`. Keep enough temporary space outside the checkout. The scanner streams a NUL-delimited file list through one archive and checks every selected path after extraction. Keep local task, trail and report directories untracked. Symlinks and submodule contents need separate review. A source export without Git metadata can only establish file coverage. For older or custom entries, check actual scope and supplement missing scans before claiming coverage. Never count a history-only result as proof about uncommitted files.
 
 Supply a nonempty argument array per step. Use project scripts for compound commands. Pass `null` explicitly for no build or for a disabled tier M architecture check. A missing key, unknown step, invalid command shape or invalid tier returns exit 2 without a script. Keep secrets out of arguments and logs. Review commands before running them. Approval for protected files still applies.
 
@@ -61,9 +61,21 @@ node "$verify/scripts/check-report.mjs" "$log"
 
 Use the path printed by `Log:`. The [checker](../scripts/check-report.mjs) reads the declaration and the report without running the project. With a root CHECKLIST.md, its single visible tier declaration must match the generated policy. This check does not require completed gates. Exit 0 confirms seven results in order with the expected skips and zero exits for every required stage. Exit 1 means failed, incomplete, inconsistent or ambiguous evidence, or a malformed or unsupported policy version. Exit 2 indicates an input error or no detected declaration. Keep the observed process exit as a separate requirement. Always check the rule coverage, including the negative control.
 
-The feature and gate pilots apply this check automatically for a generated regular file at `scripts/verify.sh`. The release gate also matches the checklist tier. Pass the full unmodified log to the trusted exporter. For feature runs preserve the final summary and `Log:` line on stdout. Keep wrapper diagnostics before the summary. For an aggregate run, save package reports separately and emit one summary for the project.
+The feature and gate pilots apply this check automatically for a generated regular file at `scripts/verify.sh`. The release gate also matches the checklist tier. Pass the full unmodified log to the trusted exporter. For feature runs preserve the final summary and `Log:` line on stdout. Keep wrapper diagnostics before the summary. A root .gmstack/workspace.json activates the [full workspace report](workspaces.md#verify-for-delivery). Keep its stdout JSON and all package records. The checker rejects individual tables and partial results for this scope.
 
 Existing unmarked entries, custom locations and symlinks retain their own reporting contracts. Review native reports explicitly. To opt in, review a newly rendered preview and obtain approval before replacing an entry. Removing the declaration or weakening the command is a protected change. The checker cannot determine which rules a command actually applied or authenticate an untrusted log.
+
+## Compare two runs
+
+Use [compare-logs.mjs](../scripts/compare-logs.mjs) with two detailed logs from the same generated entry, such as a baseline captured before onboarding and a run on the updated package. Keep the logs printed by the entry. Console summaries and deferred package reports lack the required stage details.
+
+~~~sh
+node "$verify/scripts/compare-logs.mjs" "$before" "$after"
+~~~
+
+The JSON names new, changed, preexisting and resolved failures. A repeated failure counts as preexisting only when the recorded command header, nonzero exit and nonempty diagnostic output match. Timing or path changes in diagnostics can move a failure to the changed list. Check any changed commands against the approved coverage. The v1 header joins arguments with spaces and cannot prove exact argument boundaries or reveal changes inside a wrapper. Inspect the source and original logs before attributing a failure.
+
+Exit 0 means all required stages now pass without a tier reduction or newly skipped stage. Exit 1 means a failure remains or coverage decreased. Exit 2 means unusable evidence. The comparison never executes a command or prints its diagnostics. Keep native baseline checks for custom entries. A preexisting failure still blocks a passing verification result.
 
 ## Enforce project boundaries
 

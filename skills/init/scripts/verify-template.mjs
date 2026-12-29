@@ -62,6 +62,7 @@ export function render(spec, localNodeTools = false) {
   if (!source.startsWith("#!/bin/sh\npolicy=" + quote(policy) + "\n")) throw new Error("Missing verification policy");
   // Custom scanners keep their exact command and do not need the built-in scanner.
   if (spec["secret-scan"]?.[0] !== "gmstack_scan") {
+    source = source.replace(/^if [^\n]*"--workspace-package".*?^else\n(run_step secret-scan gmstack_scan)\nfi$/ms, "$1");
     source = source.replace(/^gmstack_scan\(\) \([\s\S]*?^\)\n\n/m, "");
   }
   const seen = [];

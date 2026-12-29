@@ -75,6 +75,16 @@ Keep tier, tags and evidence in the root CHECKLIST.md. At M, README holds requir
 
 For shared reviews, cite accessible results for the tested revision. If a local log is missing in another checkout, [recheck the evidence](skills/checklist/SKILL.md#recheck) before retaining PASS.
 
+### Check an existing package
+
+Run the [read-only doctor](skills/init/references/doctor.md) from the plugin checkout. It reports runtime pins, CI hints, package scripts and workflow issues. Add `--plan preview.json` to check a proposed command list without installing or executing project tools.
+
+~~~sh
+node skills/init/scripts/doctor.mjs --root /path/to/package --json
+~~~
+
+For a monorepo with generated entries, [declare package dependencies](skills/verify/references/workspaces.md) and preview the affected checks with `workspace.mjs plan --since origin/main`. Use a full run for delivery. [Compare detailed logs](skills/verify/references/verify-contract.md#compare-two-runs) to separate new failures from baseline failures. [Recheck PASS citations](skills/checklist/references/recheck.md) when resuming a review.
+
 ## Before the first feature
 
 Tell `gm` what users must be able to do and which dependencies must stay separate. For example, “Build a booking service. Customers can install the query package without write handlers. Rejecting an invalid change leaves the reservation intact.”

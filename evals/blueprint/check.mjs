@@ -1,5 +1,6 @@
 // Verify saved summaries without a network connection or executing upstream code.
 import assert from "node:assert/strict";
+import { capturedEntry } from "./captured-entry.mjs";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -23,6 +24,12 @@ for (const [id, spec] of Object.entries(cases)) {
   assert.equal(r.revision, spec.revision);
   assert.equal(r.study, study, id + " changed replay inputs. Collect a new run.");
   const plan = blueprint({ ...spec.brief, stack: spec.stack, source: spec.source, ...spec.planned });
+  // Compare archived files with the scanner and log setup used at capture.
+  if (!dir) {
+    assert.deepEqual(plan.commands["secret-scan"], ["gmstack_scan"]);
+    plan.commands["secret-scan"] = ["gitleaks", "detect", "--no-banner", "--redact"];
+    plan.files["scripts/verify.sh"] = capturedEntry(plan.project, plan.commands);
+  }
   assert.equal(r.sameFiles, true);
   assert.deepEqual(r.project, plan.project);
   assert.deepEqual(r.rules, plan.rules);

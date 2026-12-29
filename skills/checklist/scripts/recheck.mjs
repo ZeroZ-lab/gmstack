@@ -1,0 +1,167 @@
+#!/usr/bin/env node
+// Read-only citation triage. Never execute cited commands or fetch remote links.
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { lstatSync, readFileSync, realpathSync } from "node:fs";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+import { isLocalOutput } from "../../gm/scripts/local-output.mjs";
+import { deliveryReportProblem } from "../../verify/scripts/delivery-report.mjs";
+import { analyzeChecklist } from "./checklist.mjs";
+
+const usage = "recheck.mjs [--root worktree] [--max-age-days N] [--json]";
+function fileAt(root, relative) {
+  let path = root;
+  for (const part of relative.replace(/^\.\//, "").split("/")) {
+    if (!part || part === "." || part === ".." || /^\.git$/i.test(part) || /[\\:\x00-\x1f]/.test(part)) {
+      return { issue: "unsafe_path" };
+    }
+    path = join(path, part);
+    const info = lstatSync(path, { throwIfNoEntry: false });
+    if (!info) return { issue: "missing" };
+    if (info.isSymbolicLink()) return { issue: "unsafe_path" };
+  }
+  const info = lstatSync(path);
+  if (!info.isFile()) return { issue: "unsafe_path" };
+  return { path, info };
+}
+
+function revisions(root, days) {
+  const git = (...args) => execFileSync("git", ["--no-optional-locks", "-c", "core.fsmonitor=false", ...args],
+    { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
+  const cache = new Map();
+  const cutoff = days === undefined ? null : Date.now() - Number(days) * 86400000;
+  const tracked = new Set();
+  const inputs = text => text.split("\0").some(name => name && name !== "CHECKLIST.md");
+  const diff = ["diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--name-only", "-z", "--ignore-submodules=none"];
+  let head, dirty, uncertain;
+  try {
+    if (git("rev-parse", "--show-prefix") !== "\n") throw Error();
+    head = git("rev-parse", "--verify", "HEAD").trim();
+    dirty = inputs(git(...diff, "--cached", "HEAD", "--")) || inputs(git(...diff, "--")) ||
+      inputs(git("ls-files", "--others", "--exclude-standard", "-z").split("\0").filter(p => !isLocalOutput(p)).join("\0"));
+    uncertain = false;
+    for (const line of git("ls-files", "-v", "-z").split("\0")) {
+      if (/^[a-zS] /.test(line)) uncertain = true;
+      if (line) tracked.add(line.slice(2));
+    }
+  } catch { uncertain = true; }
+
+  function commit(id) {
+    if (cache.has(id)) return cache.get(id);
+    const issues = [];
+    try {
+      const revision = git("rev-parse", "--verify", "--end-of-options", id + "^{commit}").trim();
+      if (!revision.startsWith(id.toLowerCase())) throw Error();
+      if (revision !== head) {
+        try { git("merge-base", "--is-ancestor", revision, head); }
+        catch { issues.push("different_history"); }
+        if (inputs(git(...diff, revision, head, "--"))) issues.push("inputs_changed");
+      }
+      if (cutoff && Number(git("show", "-s", "--format=%ct", revision)) * 1000 < cutoff) issues.push("expired");
+    } catch { issues.push("unknown_commit"); }
+    cache.set(id, issues);
+    return issues;
+  }
+
+  function checkRevision(text) {
+    const tokens = text.split(/[\s·(),;]+/);
+    const commits = tokens.filter(word => /^[a-f0-9]{7,40}$/i.test(word));
+    const issues = [];
+    if (uncertain) issues.push("unverified_worktree");
+    if (dirty) issues.push("inputs_changed");
+    if (!commits.length) issues.push("date_only");
+    if (commits.length > 1) issues.push("ambiguous_revision");
+    for (const id of commits) issues.push(...commit(id));
+    for (const date of tokens.filter(word => /^\d{4}-\d{2}-\d{2}$/.test(word))) {
+      const time = Date.parse(date);
+      if (time > Date.now()) issues.push("future_date");
+      if (cutoff && time + 86400000 <= cutoff) issues.push("expired");
+    }
+    return issues;
+  }
+  return { checkRevision, tracked };
+}
+
+function citation(root, text, tier, tracked) {
+  if (/\bhttps?:\/\/|\bPR\s+#[1-9]/i.test(text)) return "remote_review";
+  const fields = text.split("·").map(field => field.trim());
+  const index = fields.findIndex(field => /^exit\s*=\s*0$/i.test(field));
+  const command = index > 0 && fields[index - 1];
+  const references = [...text.matchAll(/(?:^|[\s·(\[])(?=[^\s:]*\p{L})([\p{L}\d_./\\-]+):([1-9]\d*)(?:-([1-9]\d*))?\b/gu)];
+  const [line] = references;
+  if ((!command && references.length > 1) || fields.filter(field => /^exit\s*=/i.test(field)).length > 1) {
+    return "ambiguous_reference";
+  }
+  if (!command && !line) return "manual_review";
+  const path = command ? fields[index + 1] : line[1];
+  if (!path) return "missing_log";
+  const file = fileAt(root, path);
+  if (file.issue === "missing") return command ? "missing_log" : "missing_file";
+  if (file.issue) return file.issue;
+  if (!file.info.size) return command ? "empty_log" : "missing_line";
+  if (!command) {
+    if (!tracked.has(path.replace(/^\.\//, ""))) return "untracked_reference";
+    const contents = readFileSync(file.path, "utf8");
+    const count = contents.split("\n").length - Number(contents.endsWith("\n"));
+    if (Number(line[2]) > count || (line[3] && (+line[3] > count || +line[3] < +line[2]))) return "missing_line";
+  } else {
+    let log = file.path;
+    const digests = fields.filter(value => /^sha256:/i.test(value));
+    if (digests.length) {
+      if (digests.length !== 1 || !/^sha256:[0-9a-f]{64}$/i.test(digests[0])) return "invalid_digest";
+      log = readFileSync(file.path);
+      const hash = createHash("sha256").update(log).digest("hex");
+      if ("sha256:" + hash !== digests[0].toLowerCase()) return "changed_log";
+    }
+    // Recognize the documented quoted paths and variable without evaluating a shell.
+    const invocation = command.replace(/["']/g, "");
+    const workspace = /(?:^|[\s/])(?:workspace\.mjs|\$workspace|\$\{workspace\})\s+run(?:\s|$)/.test(invocation);
+    if (workspace || /(?:^|\s)(?:\.\/)?scripts\/verify\.sh(?:\s|$)/.test(invocation)) {
+      if (deliveryReportProblem(root, log, { tier, requireWorkspace: workspace })) {
+        return "invalid_report";
+      }
+    }
+  }
+}
+
+function audit(root, days) {
+  const input = fileAt(root, "CHECKLIST.md");
+  if (input.issue) throw Error("Expected a regular root CHECKLIST.md");
+  const list = analyzeChecklist(readFileSync(input.path, "utf8"));
+  const { checkRevision, tracked } = revisions(root, days);
+  const citations = new Map();
+  const rows = list.rows.filter(row => row.status === "PASS").map(({ id, line, evidence }) => {
+    const text = evidence.replaceAll("`", "").trim();
+    const issues = checkRevision(text);
+    try {
+      if (!citations.has(text)) citations.set(text, citation(root, text, list.tier, tracked));
+      const reference = citations.get(text);
+      if (reference) issues.push(reference);
+    } catch { issues.push("unreadable"); }
+    return { id, line, reasons: [...new Set(issues)] };
+  });
+  return { formatProblems: list.problems.length, rows, flagged: rows.filter(row => row.reasons.length).length };
+}
+
+try {
+  const { values } = parseArgs({ options: {
+    root: { type: "string" }, json: { type: "boolean" }, help: { type: "boolean" }, "max-age-days": { type: "string" },
+  } });
+  const days = values["max-age-days"];
+  if (days !== undefined && !/^[1-9]\d{0,5}$/.test(days)) throw Error(usage);
+  if (values.help) console.log(usage);
+  else {
+    const result = audit(realpathSync(values.root ?? "."), days);
+    if (values.json) console.log(JSON.stringify(result));
+    else {
+      console.log(result.rows.length + " PASS citations, " + result.flagged + " need follow-up, " +
+        result.formatProblems + " format problems. Confirm coverage and approvals independently.");
+      for (const row of result.rows) if (row.reasons.length) console.log(row.id, row.line, row.reasons.join(", "));
+    }
+    if (result.flagged || result.formatProblems) process.exitCode = 1;
+  }
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 2;
+}

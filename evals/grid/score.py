@@ -2,16 +2,16 @@
 import concurrent.futures,hashlib,json,os,re,shutil,subprocess,sys,tempfile
 from pathlib import Path
 from cases import cases
+from replay_sandbox import sandbox
 from evidence import normalize, fingerprint, validate_trace, parse_probes, passed_regression
 here=Path(__file__).resolve().parent
 out=Path(sys.argv[1]).resolve()
 manifest=json.loads((out/'manifest.json').read_text())
 assert hashlib.sha256((here/'probes.mjs').read_bytes()).hexdigest()==manifest['code']['probes.mjs']
-context=b''.join((here/name).read_bytes() for name in ['score.py','evidence.py','probes.mjs','cases.py'])
+context=b''.join((here/name).read_bytes() for name in ['score.py','replay_sandbox.py','evidence.py','probes.mjs','cases.py'])
 context+=(out/'manifest.json').read_bytes()+subprocess.check_output(['node','--version'])
 def run(w,args,log):
-    policy=f'(version 1)(allow default)(deny network*)(deny file-write* (require-all (require-not (subpath "{w.parent}")) (require-not (literal "/dev/null"))))'
-    r=subprocess.run(['sandbox-exec','-p',policy,'node',*args],cwd=w,timeout=90,
+    r=subprocess.run(sandbox(w,w.parent,['node',*args]),cwd=w,timeout=90,
         env=dict(PATH=os.environ['PATH'],TMPDIR=str(w.parent),HOME=str(w.parent)),stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     log.write_bytes(r.stdout)
     return r.returncode==0

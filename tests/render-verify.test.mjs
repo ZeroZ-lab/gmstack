@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, statSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -202,4 +202,165 @@ exit 0
   put("a b", "clean");
   git("add", "a b");
   scan(1);
+});
+
+test("bulk scan copies regular candidate paths literally without following replaced parents", t => {
+  const root = project(t);
+  const git = (...args) => {
+    const r = spawnSync("git", args, { cwd: root, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+  };
+  git("init", "-q");
+  const tricky = ["-C", "a b", "double\"quote", "break\nline", "问号", "sub/a"];
+  mkdirSync(join(root, "sub"));
+  mkdirSync(join(root, "was"));
+  writeFileSync(join(root, "was/a"), "tracked");
+  writeFileSync(join(root, "deleted"), "tracked");
+  git("add", "was", "deleted");
+  rmSync(join(root, "was"), { recursive: true });
+  rmSync(join(root, "deleted"));
+  symlinkSync("sub", join(root, "was"));
+  symlinkSync("sub/a", join(root, "link"));
+  for (const path of tricky) writeFileSync(join(root, path), "fixture");
+  writeFileSync(join(root, "gitleaks"), `#!/bin/sh
+if [ "$1" = dir ]; then
+  for tree do :; done
+  [ ! -e "$tree/link" ] && [ ! -e "$tree/was" ] && [ ! -e "$tree/deleted" ] || exit 21
+  ${tricky.map(p => `[ "$(cat "$tree/${p.replaceAll('"', '\\"')}")" = fixture ] || exit 22`).join("\n  ")}
+fi
+`, { mode: 0o755 });
+  const script = render(pipeline({ "secret-scan": ["gmstack_scan"] }), root).stdout;
+  const env = { ...process.env, PATH: root + ":" + process.env.PATH };
+  const result = verify(root, script, env);
+  assert.equal(result.status, 0, result.log);
+  writeFileSync(join(root, "tar"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+  const broken = verify(root, script, env);
+  assert.equal(broken.status, 1, "failure to archive must not pass a partial scan");
+});
+
+test("a nested package scans the whole worktree, with deferral never passing alone", t => {
+  const root = project(t);
+  const sub = join(root, "packages/lib");
+  mkdirSync(join(sub, "scripts"), { recursive: true });
+  assert.equal(spawnSync("git", ["init", "-q"], { cwd: root }).status, 0);
+  writeFileSync(join(root, "root-file"), "fixture");
+  writeFileSync(join(root, "gitleaks"), `#!/bin/sh
+if [ "$1" = dir ]; then
+  for tree do :; done
+  [ -f "$tree/root-file" ] && [ -f "$tree/packages/lib/scripts/verify.sh" ] || exit 8
+fi
+`, { mode: 0o755 });
+  const script = render(pipeline({ "secret-scan": ["gmstack_scan"] }), sub).stdout;
+  const env = { ...process.env, PATH: root + ":" + process.env.PATH };
+  const result = verify(sub, script, env);
+  assert.equal(result.status, 0, result.log);
+  const deferred = spawnSync("sh", ["scripts/verify.sh", "--workspace-package"], { cwd: sub, env, encoding: "utf8" });
+  assert.equal(deferred.status, 3);
+  assert.match(deferred.stdout, /secret-scan \| PENDING/);
+});
+
+test("compare full logs separates baseline failures from new, changed and resolved checks", t => {
+  const root = project(t);
+  const cli = fileURLToPath(new URL("../skills/verify/scripts/compare-logs.mjs", import.meta.url));
+  const compare = () => spawnSync(process.execPath, [cli, "before.log", "after.log"], { cwd: root, encoding: "utf8" });
+  const fail = ["sh", "-c", "echo private-diagnostic; exit 7"];
+  const trial = steps => verify(root, render(pipeline(steps), root).stdout).log;
+  const before = trial({ lint: fail, build: fail, arch: fail });
+  const after = trial({ lint: fail, test: fail, arch: ["sh", "-c", "echo different; exit 7"] });
+  writeFileSync(join(root, "before.log"), before);
+  writeFileSync(join(root, "after.log"), after);
+  const r = compare();
+  assert.equal(r.status, 1, r.stderr);
+  assert.doesNotMatch(r.stdout + r.stderr, /private-diagnostic/);
+  const data = JSON.parse(r.stdout);
+  assert.deepEqual(data.preexisting, ["lint"]);
+  assert.deepEqual(data.newFailures, ["test"]);
+  assert.deepEqual(data.changedFailures, ["arch"]);
+  assert.deepEqual(data.resolved, ["build"]);
+  writeFileSync(join(root, "after.log"), trial({}));
+  assert.equal(compare().status, 0);
+  writeFileSync(join(root, "after.log"), trial({ build: null }));
+  assert.equal(compare().status, 1);
+  for (const bad of [after + after, after.split("gmstack-verify")[0], after.replace("FAIL | 7", "FAIL | 0")]) {
+    writeFileSync(join(root, "after.log"), bad);
+    assert.equal(compare().status, 2);
+  }
+});
+
+test("bulk scan uses one archive for many files and rejects a successful but empty copy", t => {
+  const root = project(t);
+  for (let i = 0; i < 500; i++) writeFileSync(join(root, i + ".sample"), "data");
+  const script = render(pipeline({ "secret-scan": ["gmstack_scan"] }), root).stdout;
+  const bin = mkdtempSync(join(tmpdir(), "gm-archive-"));
+  t.after(() => rmSync(bin, { recursive: true, force: true }));
+  const env = { ...process.env, ORIGINAL_PATH: process.env.PATH, PATH: bin + ":" + process.env.PATH,
+    CALLS: join(bin, "calls"), TAR_OPTIONS: "--exclude=*.sample" };
+  const tool = (name, body) => writeFileSync(join(bin, name), "#!/bin/sh\n" + body + "\n", { mode: 0o755 });
+  tool("tar", 'echo tar >>"$CALLS"\nPATH="$ORIGINAL_PATH" exec tar "$@"');
+  tool("cp", "exit 4");
+  tool("gitleaks", 'if [ "$1" = dir ]; then for tree do :; done; [ -e "$tree/499.sample" ] || exit 5; fi');
+  const result = verify(root, script, env);
+  assert.equal(result.status, 0, result.log);
+  assert.equal(readFileSync(env.CALLS, "utf8"), "tar\ntar\n");
+  tool("tar", "exit 0");
+  tool("gitleaks", "exit 0");
+  const incomplete = verify(root, script, env);
+  assert.equal(incomplete.status, 1);
+  assert.match(incomplete.log, /Incomplete scan copy/);
+});
+
+test("nested packages do not silently fall back to export mode with broken parent Git metadata", t => {
+  const root = project(t);
+  const sub = join(root, "nested");
+  mkdirSync(join(sub, "scripts"), { recursive: true });
+  writeFileSync(join(root, ".git"), "gitdir: nowhere\n");
+  writeFileSync(join(root, "gitleaks"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+  const script = render(pipeline({ "secret-scan": ["gmstack_scan"] }), sub).stdout;
+  const result = verify(sub, script, { ...process.env, PATH: root + ":" + process.env.PATH });
+  assert.equal(result.status, 1);
+  assert.match(result.log, /Cannot read Git worktree/);
+});
+
+test("new verification logs stay private under a permissive caller umask and CDPATH", t => {
+  const root = project(t);
+  const other = project(t);
+  const source = render(pipeline(), root).stdout;
+  writeFileSync(join(root, "scripts/verify.sh"), source);
+  const run = spawnSync("sh", ["-c", "umask 000; exec sh scripts/verify.sh"], {
+    cwd: root, env: { ...process.env, CDPATH: other }, encoding: "utf8",
+  });
+  assert.equal(run.status, 0, run.stderr);
+  const path = run.stdout.match(/^Log: (.+)$/m)?.[1];
+  assert.ok(path);
+  assert.equal(existsSync(join(other, path)), false);
+  assert.equal(statSync(join(root, path)).mode & 0o777, 0o600);
+  assert.equal(statSync(join(root, ".gmstack/reports")).mode & 0o777, 0o700);
+});
+
+test("a linked report directory cannot redirect verification logs outside the project", t => {
+  for (const link of [".gmstack", ".gmstack/reports"]) {
+    const root = project(t);
+    const other = project(t);
+    const source = render(pipeline(), root).stdout;
+    writeFileSync(join(root, "scripts/verify.sh"), source);
+    if (link.includes("/")) mkdirSync(join(root, ".gmstack"));
+    symlinkSync(other, join(root, link));
+    const run = spawnSync("sh", ["scripts/verify.sh"], { cwd: root, encoding: "utf8" });
+    assert.equal(run.status, 1, run.stdout);
+    assert.deepEqual(readdirSync(other), ["scripts"]);
+  }
+});
+
+test("the scan benchmark requires one complete fixture scan on every trial", t => {
+  const benchmark = fileURLToPath(new URL("../scripts/bench-scan.mjs", import.meta.url));
+  const run = (...args) => spawnSync(process.execPath, [benchmark, "5", "2", ...args], { encoding: "utf8" });
+  const good = run();
+  assert.equal(good.status, 0, good.stderr);
+  assert.equal(JSON.parse(good.stdout).samples.length, 2);
+  const incomplete = join(project(t), "incomplete.sh");
+  writeFileSync(incomplete, 'if [ ! -d copy ]; then mkdir copy; cp ./*.sample copy; gitleaks dir copy; fi\n');
+  const bad = run(incomplete);
+  assert.notEqual(bad.status, 0);
+  assert.match(bad.stderr, /one complete fixture scan/);
+  assert.equal(bad.stdout, "");
 });

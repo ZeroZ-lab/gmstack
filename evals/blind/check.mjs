@@ -1,10 +1,10 @@
 #!/usr/bin/env node
+import { capturedEntry } from "../blueprint/captured-entry.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { design } from "../../skills/init/scripts/design.mjs";
-import { verificationScript } from "../../skills/init/scripts/project.mjs";
 import { reportProblem, steps } from "../../skills/verify/scripts/report.mjs";
 import { packet } from "./packet.mjs";
 import { projects, read, submission } from "./projects.mjs";
@@ -39,8 +39,8 @@ function historicalScanner(plan) {
   const original = structuredClone(plan);
   assert.deepEqual(original.commands["secret-scan"], ["gmstack_scan"]);
   original.commands["secret-scan"] = ["gitleaks", "detect", "--no-banner", "--redact"];
-  original.tools = original.tools.filter(tool => tool !== "git");
-  original.files["scripts/verify.sh"] = verificationScript(original.project, original.commands);
+  original.tools = original.tools.filter(tool => !["git", "tar", "xargs"].includes(tool));
+  original.files["scripts/verify.sh"] = capturedEntry(original.project, original.commands);
   return original;
 }
 
@@ -50,7 +50,7 @@ function atCapture(plan) {
     delete original.files[".gmstack/require-tests.sh"];
     original.commands.test = plan.project.stack === "go" ? ["go", "test", "./..."] : ["node", "--test"];
     if (plan.project.stack !== "go" || !plan.rules.length) original.tools = original.tools.filter(t => t !== "awk");
-    original.files["scripts/verify.sh"] = verificationScript(original.project, original.commands);
+    original.files["scripts/verify.sh"] = capturedEntry(original.project, original.commands);
   }
   const initial = JSON.parse(read("initial-contracts.json"));
   for (const [path, source] of Object.entries(original.files)) {

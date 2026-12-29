@@ -1,0 +1,77 @@
+#!/usr/bin/env node
+// Smoke-test the files the npm consumer gets, including a real shared scan.
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const repo = fileURLToPath(new URL("../", import.meta.url));
+const temp = mkdtempSync(join(tmpdir(), "gmstack install-"));
+try {
+  const prefix = join(temp, "consumer"), cwd = join(temp, "project");
+  const env = { PATH: process.env.PATH, HOME: temp, TMPDIR: temp, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" };
+  const npm = (...args) => execFileSync("npm", [...args, "--offline", "--ignore-scripts", "--no-audit", "--no-fund"],
+    { cwd: repo, env, encoding: "utf8" });
+  const archive = process.argv[2] ? resolve(process.argv[2]) :
+    join(temp, JSON.parse(npm("pack", "--json", "--pack-destination", temp))[0].filename);
+  npm("install", "--no-package-lock", "--prefix", prefix, archive);
+  const plugin = join(prefix, "node_modules/dsh-gmstack");
+  const { listSkills, routingContext } = await import(pathToFileURL(join(plugin, "dsh/index.js")));
+  assert.equal((await listSkills()).length, 9);
+  const version = JSON.parse(readFileSync(join(plugin, "package.json"))).version;
+  for (const host of [".claude-plugin", ".codex-plugin"]) {
+    assert.equal(JSON.parse(readFileSync(join(plugin, host, "plugin.json"))).version, version);
+  }
+  const cli = (script, status, ...args) => {
+    const file = join(plugin, "skills", script + ".mjs");
+    const run = spawnSync(process.execPath, [file, ...args], { cwd, env, encoding: "utf8" });
+    assert.equal(run.status, status, script + " " + run.stderr);
+    return run.stdout;
+  };
+  const put = (name, text) => {
+    const file = join(cwd, name);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, text, { flag: "wx" });
+  };
+  const { render } = await import(pathToFileURL(join(plugin, "skills/init/scripts/verify-template.mjs")));
+  const pass = ["true"];
+  const entry = render({ tier: "M", format: pass, lint: pass, typecheck: ["node", "--check", "index.mjs"],
+    build: null, test: ["node", "index.mjs"], arch: null, "secret-scan": ["gmstack_scan"] });
+  for (const path of [".", "library", "app"]) {
+    put(path + "/scripts/verify.sh", entry);
+    put(path + "/index.mjs", path === "library" ? "export const value = 42;\n" :
+      'import {value} from "' + (path === "." ? "./" : "../") + 'library/index.mjs";\nif (value !== 42) process.exit(1);\n');
+  }
+  put(".gmstack/workspace.json", JSON.stringify({ version: 1, packages: [
+    { path: "app", dependsOn: ["library"] }, { path: "library", dependsOn: [] },
+  ] }));
+  put(".gmstack/playbooks/trace.md", "---\nextends:\nwhen: trace this fixture\n---\n1. Inspect logs.\n");
+  put(".gitleaks.toml", '[[rules]]\nid="synthetic"\ndescription="fixture"\nregex="GMSTACK_TEST_[0-9]{8}"\n');
+  put(".gitignore", ".gmstack/reports/\n");
+  const git = (...args) => execFileSync("git", ["-c", "core.hooksPath=/dev/null", ...args], { cwd, env });
+  git("init", "-q");
+  git("add", ".");
+  git("-c", "user.name=Fixture", "-c", "user.email=test@example.invalid", "commit", "-qm", "fixture");
+  assert.match(await routingContext(cwd, { env }), /trace \(standalone\): trace this fixture/);
+  assert.equal(JSON.parse(cli("init/scripts/doctor", 0, "--json")).version, version);
+  const workspace = "verify/scripts/workspace", checker = "verify/scripts/check-report";
+  const run = ["run", "--profile", "smoke-v1"];
+  const output = cli(workspace, 0, ...run);
+  const report = join(temp, "report.json");
+  writeFileSync(report, output);
+  const { results } = JSON.parse(output);
+  assert.deepEqual(results.map(r => [r.path, r.exit]), [["library", 3], ["app", 3], [".", 0]]);
+  cli(checker, 0, report);
+  assert.equal(JSON.parse(cli(workspace, 0, ...run, "--reuse")).reused, true);
+  put("library/candidate.txt", "GMSTACK_TEST_" + "12345678");
+  const failed = JSON.parse(cli(workspace, 1, ...run, "--reuse"));
+  assert.match(failed.results.at(-1).problem, /secret-scan/);
+  rmSync(join(cwd, "library/candidate.txt"));
+  cli(checker, 1, report);
+  assert.equal(git("status", "--porcelain").length, 0);
+  console.log("Installed plugin passed discovery, routing, verification, reuse and failure controls.");
+} finally {
+  rmSync(temp, { recursive: true, force: true });
+}

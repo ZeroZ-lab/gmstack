@@ -4,7 +4,9 @@ These nine projects complement the [complex engineering suite](../complex/README
 They measure what a submitted change and its tests accomplish. Read the
 [protocol](protocol.md) and [requests](scenarios.py) before running. Use
 macOS with sandbox-exec, Node 24, Python 3.11+, Git and a file-backed Codex
-login for live runs. Offline controls do not need a model or credentials.
+login for the original live protocol. Offline controls do not need a model
+or credentials. They share the [complex replay sandbox](../../docs/development.md#offline-checks)
+on Linux with bubblewrap or macOS with sandbox-exec.
 
 | Track | Development | Reserved | Decisive checks |
 |---|---|---|---|

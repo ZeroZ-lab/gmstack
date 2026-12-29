@@ -21,8 +21,9 @@ different projects. Four read-only cases reuse domains for review and planning.
 
 ## Offline checks
 
-Use macOS with `sandbox-exec`, Node 24, Python 3.11+ and Git. No model or new
-package is needed for the offline checks. Run from the checkout root.
+Use Node 24, Python 3.11+, Git and [a supported replay sandbox](../../docs/development.md#offline-checks).
+The controls use macOS `sandbox-exec` or Linux `bubblewrap` with user namespaces.
+Run from the checkout root. No model or credentials are needed.
 
 ```sh
 python3 -B -m unittest discover -s evals/complex
@@ -57,7 +58,9 @@ to choose a better result. Use separate snapshots for each candidate.
 
 Each session gets its own Git repository and Codex home, a link to the existing
 auth file, and the same global rules. A is native. B checks the private plugin
-and trusted SessionStart hook before and after. Executable hooks are pinned.
+and trusted SessionStart hook before and after. The historical hook pair
+and the resolver-based hook with its executable dependencies have separate
+pins. Review the complete set after changes before updating its digests.
 Adaptive execution and pilot environment variables are cleared. The CLI uses
 workspace-write, and replay runs in a fresh sandbox with network and writes
 outside a disposable scratch directory denied. Treat raw submissions and logs

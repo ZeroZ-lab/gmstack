@@ -21,7 +21,7 @@ from score import load_manifest, measure, validate_trace
 def suite_id():
     files = [HERE / name for name in ("projects.py", "collect.py", "corpus.py", "scorecard.py",
                                        "protocol.md", "requirements.txt")]
-    files.append(HERE.parent / "resilience/trial.py")
+    files.extend([HERE.parent / "resilience/trial.py", HERE.parent / "grid/replay_sandbox.py"])
     return digest(b"\0".join(f.read_bytes() for f in files))
 
 

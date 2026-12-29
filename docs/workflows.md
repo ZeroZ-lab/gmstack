@@ -16,6 +16,26 @@ It is on by default. To turn it off:
 | One project | `mkdir -p .gmstack && echo off > .gmstack/routing` at the repo root |
 | All projects | `mkdir -p ~/.config/gmstack && echo off > ~/.config/gmstack/routing` |
 
+Session hints follow the same precedence as [project playbooks](../skills/gm/references/project-playbooks.md). The project standalone wins over a user standalone of the same name. Extensions from both scopes still apply. With custom workflows and no Node executable, the hook prints a reminder to inspect them. Keep project workflow files and directories free of links.
+
+### Avoid rereading the same instructions
+
+For a repeated lookup in one conversation, set `gm` to the installed gm skill directory and run the following from the project root.
+
+~~~sh
+node "$gm/scripts/check-playbooks.mjs" --context-ids --start feature
+node "$gm/scripts/feature-context.mjs" --context-ids --ids src/entry.mjs:1-25
+~~~
+
+An instruction block ends with `Context #` and a 32-character ID. For each block still visible, prepend `--seen-context ID` on a later call. Omit the hash sign. For example, given a shared delivery ID, a guide ID and a separate source range ID, run
+
+~~~sh
+node "$gm/scripts/check-playbooks.mjs" --seen-context "$delivery" --start bug-fix
+node "$gm/scripts/feature-context.mjs" --seen-context "$guide" --seen "$range" src/entry.mjs:1-25
+~~~
+
+Repeat the flags for additional blocks. Changed content returns in full. The workflow helper always reports custom discovery and problems. The feature helper preserves source diagnostics and exit status. The tools store no session cache. Omit seen IDs after a context reset or handoff, or whenever the original instructions are unavailable. Use the normal resolver for custom workflows and local delivery.
+
 ## Planning
 
 [Plan](../skills/plan/SKILL.md) chooses the depth of a proposal independently of the project's checklist tier. Check L3 first. Changing a shared schema can require a full plan even when it touches one file.
@@ -69,6 +89,8 @@ For confirmed user changes outside scope, follow [external edits on resume](../s
 ## Delivery and follow-up
 
 Feature, bug-fix and refactor use [shared delivery](../skills/gm/references/delivery.md#shared-delivery). Keep needed baselines and pilot evidence. Check the diff and use manual cleanup only where needed. Run full verification on the final snapshot. Reuse a previous run only if the [conditions](../skills/gm/references/delivery.md#reusing-the-cleanup-run) still hold. Keep independent review on the same snapshot.
+
+For multi-package projects with generated entries, [workspace verification](../skills/verify/references/workspaces.md) supports targeted feedback and an explicit full delivery run. After a handoff, [check local citations](../skills/checklist/references/recheck.md) and renew missing or stale evidence.
 
 The generated POSIX entry records project policy and seven stage results. From the project root, use `node <verify directory>/scripts/check-report.mjs <log>` to [validate its report](../skills/verify/references/verify-contract.md#check-a-report). The feature and gate pilots enforce this for generated entries. Existing custom pipelines keep their native report checks.
 

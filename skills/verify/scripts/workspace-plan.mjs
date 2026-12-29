@@ -1,0 +1,200 @@
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { lstatSync, readFileSync, realpathSync } from "node:fs";
+import { join } from "node:path";
+import { inspectPackage, repositoryRoot } from "../../init/scripts/files.mjs";
+import { guard } from "../../init/scripts/verify-template.mjs";
+import { checklistTier } from "../../checklist/scripts/checklist.mjs";
+import { isLocalOutput } from "../../gm/scripts/local-output.mjs";
+import { policyProblem, scriptPolicy } from "./report.mjs";
+
+export const digest = value => createHash("sha256").update(value).digest("hex");
+export const configFile = ".gmstack/workspace.json";
+const git = (cwd, ...args) => execFileSync("git", ["--no-optional-locks", "-c", "core.fsmonitor=false", ...args],
+  { cwd, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 128 * 1024 * 1024 });
+const decode = data => new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(data);
+
+// Preserve explicit edges for every stack. Supplement them with local package
+// names, including test and peer consumers that may be absent from a production graph.
+function addLocalImports(root, repo, packages) {
+  const names = new Map(), manifests = new Map();
+  for (const path of packages.keys()) {
+    if (!repo.directory(path)) throw Error("Missing workspace package: " + path);
+    if (repositoryRoot(join(root, path)) !== root) throw Error("Not in the same worktree: " + path);
+    const file = path + "/package.json";
+    if (!repo.file(file)) continue;
+    const manifest = JSON.parse(repo.read(file));
+    if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) throw Error("Invalid manifest in " + path);
+    manifests.set(path, manifest);
+    if (!manifest.name) continue;
+    if (typeof manifest.name !== "string" || names.has(manifest.name)) throw Error("Ambiguous workspace name in " + path);
+    names.set(manifest.name, path);
+  }
+  for (const [path, manifest] of manifests) {
+    const edges = new Set(packages.get(path));
+    for (const type of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]) {
+      if (manifest[type] === undefined) continue;
+      if (!manifest[type] || typeof manifest[type] !== "object" || Array.isArray(manifest[type])) {
+        throw Error("Invalid " + type + " in " + path);
+      }
+      for (const name of Object.keys(manifest[type])) {
+        const dep = names.get(name);
+        if (dep && dep !== path) edges.add(dep);
+      }
+    }
+    packages.set(path, [...edges]);
+  }
+}
+
+// Walk directory components once per path instead of scanning every package.
+function owner(packages, file) {
+  for (let i = file.indexOf("/"); i !== -1; i = file.indexOf("/", i + 1)) {
+    const prefix = file.slice(0, i);
+    if (packages.has(prefix)) return prefix;
+  }
+}
+
+function graph(config, root, repo) {
+  if (config?.version !== 1 || !Array.isArray(config.packages) || !config.packages.length ||
+      Object.keys(config).some(k => !["version", "packages"].includes(k))) throw Error("Expected version 1 workspace packages");
+  const packages = new Map();
+  for (const item of config.packages) {
+    const path = item?.path;
+    if (typeof path !== "string" || !path.split("/").every(part =>
+      /^[\p{L}\p{N}_@][\p{L}\p{N}\p{M}_.@+ -]*$/u.test(part) && part === part.trimEnd())) {
+      throw Error("Expected a relative workspace package path");
+    }
+    if (Object.keys(item).some(k => !["path", "dependsOn"].includes(k)) || !Array.isArray(item.dependsOn) ||
+        item.dependsOn.some(name => typeof name !== "string")) throw Error("Declare dependsOn for " + path);
+    if (packages.has(path)) throw Error("Duplicate workspace package: " + path);
+    packages.set(path, item.dependsOn);
+  }
+  for (const path of packages.keys()) {
+    const parent = owner(packages, path);
+    if (parent) throw Error("Overlapping packages: " + parent + " and " + path);
+  }
+  addLocalImports(root, repo, packages);
+  const visiting = new Set(), ordered = new Map();
+  function visit(path) {
+    if (ordered.has(path)) return;
+    if (!packages.has(path)) throw Error("Unknown dependency: " + path);
+    if (visiting.has(path)) throw Error("Workspace cycle at " + path);
+    visiting.add(path);
+    for (const dep of packages.get(path)) visit(dep);
+    visiting.delete(path);
+    ordered.set(path, packages.get(path));
+  }
+  for (const name of packages.keys()) visit(name);
+  return ordered;
+}
+
+function changes(root, base) {
+  const names = (...args) => decode(git(root, ...args)).split("\0").slice(0, -1);
+  const diff = ["diff", "--name-only", "-z", "--no-ext-diff", "--no-textconv", "--no-renames", "--ignore-submodules=none"];
+  const flags = names("ls-files", "-v", "-z");
+  if (flags.some(line => /^[a-zS] /.test(line))) throw Error("Index flags hide paths. Run full verification.");
+  return new Set([
+    ...names(...diff, base, "HEAD", "--"),
+    ...names(...diff, "--cached", "HEAD", "--"),
+    ...names(...diff, "--"),
+    ...names("ls-files", "--others", "--exclude-standard", "-z").filter(name => !isLocalOutput(name)),
+  ]);
+}
+
+function select(packages, files) {
+  const selected = new Set();
+  for (const file of files) {
+    if (/(^|\/)(package\.json|go\.(?:mod|sum|work|work\.sum)|pyproject\.toml|setup\.(?:cfg|py)|requirements[^/]*\.txt|[^/]+\.lock|Pipfile|bun\.lockb|pnpm-(?:lock|workspace)\.yaml|(?:package-lock|npm-shrinkwrap)\.json)$/.test(file)) {
+      return { selected: [...packages.keys()], reason: "dependency metadata changed" };
+    }
+    const path = owner(packages, file);
+    if (!path) return { selected: [...packages.keys()], reason: "shared or unmapped change" };
+    selected.add(path);
+  }
+  if (!selected.size) return { selected: [...packages.keys()], reason: "no visible changes" };
+  // Topological order guarantees every affected dependency precedes its consumers.
+  for (const [path, dependencies] of packages) {
+    if (dependencies.some(dep => selected.has(dep))) selected.add(path);
+  }
+  return { selected: [...packages.keys()].filter(name => selected.has(name)), reason: "changed packages and consumers" };
+}
+
+// Compare the entire generated shell around the scanner. An otherwise
+// identical function can still use a package-specific config or executable.
+// Normalize only the renderer's literal argv lines, declared policy and guard.
+const stage = /^(?:run_step|skip_step) (format|lint|typecheck|build|test|arch)(?: '(?:[^'\n]|'\\'')*')+$/gm;
+const localPath = '\nexport PATH="$PWD/node_modules/.bin:$PATH"\n';
+function scanContract(source) {
+  return source.replace(/^policy='gmstack-verify\/v1 tier=[MSC] build=(run|skip) arch=(run|skip)'$/m, "policy")
+    .replace("\n" + guard("VERIFY") + "reports=", "\nreports=")
+    .replace(localPath, "\n")
+    .replace(stage, "stage $1")
+    .replace(/^run_step secret-scan 'gmstack_scan'$/m, "run_step secret-scan gmstack_scan");
+}
+
+function capabilities() {
+  const template = readFileSync(new URL("../references/verify.sh", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+  const contract = scanContract(template.replace(/^run_step +(format|lint|typecheck|build|test|arch) .+$/gm, "stage $1"));
+  return { template, contract, logging: template.match(/^case .*?^esac\n/ms)?.[0] };
+}
+
+function sharedScan(dir, source, { template, contract }) {
+  if (source === template) return true;
+  if (source.includes(localPath) && ["gitleaks", "git", "tar", "xargs"].some(name =>
+    lstatSync(join(dir, "node_modules/.bin", name), { throwIfNoEntry: false }))) return false;
+  return scanContract(source) === contract;
+}
+
+function visibleInputs(root, repo, packages) {
+  const required = [configFile];
+  for (const path of [...packages.keys(), "."]) {
+    const prefix = path === "." ? "" : path + "/";
+    if (isLocalOutput(prefix)) throw Error("Workspace package under local output: " + path);
+    required.push(prefix + "scripts/verify.sh");
+    for (const name of ["CHECKLIST.md", "package.json"]) {
+      if (repo.has(prefix + name)) required.push(prefix + name);
+    }
+  }
+  const visible = new Set(decode(git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ...required)).split("\0"));
+  for (const name of required) {
+    if (!visible.has(name)) throw Error("Missing or ignored workspace input: " + name);
+  }
+}
+
+function entry(root, path, features) {
+  const dir = join(root, path);
+  const repo = inspectPackage(dir);
+  const source = repo.read("scripts/verify.sh");
+  const policy = scriptPolicy(source);
+  if (!policy) throw Error("Expected a generated scripts/verify.sh in " + path);
+  const tier = repo.has("CHECKLIST.md") ? checklistTier(repo.read("CHECKLIST.md")) : null;
+  if (repo.has(".gmstack/reports") && !repo.directory(".gmstack/reports")) throw Error("Invalid report directory");
+  const issue = policyProblem(policy, tier);
+  if (issue) throw Error(path + ": " + issue);
+  const builtin = sharedScan(dir, source, features);
+  const central = path !== "." && Boolean(features.logging) && source.includes(features.logging);
+  return { path, policy, tier, central, script: digest(source), builtin };
+}
+
+export function workspacePlan(directory, since) {
+  const root = realpathSync(directory);
+  const repo = inspectPackage(root);
+  if (decode(git(root, "rev-parse", "--show-toplevel")) !== root + "\n") throw Error("Run at the Git root");
+  const raw = repo.read(configFile);
+  const packages = graph(JSON.parse(raw), root, repo);
+  visibleInputs(root, repo, packages);
+  const mode = since === undefined ? "full" : "incremental";
+  const base = since === undefined ? null :
+    decode(git(root, "rev-parse", "--verify", "--end-of-options", since + "^{commit}")).trim();
+  const { selected, reason } = base ? select(packages, changes(root, base)) :
+    { selected: [...packages.keys()], reason: "full verification" };
+  selected.push(".");
+  const features = capabilities();
+  const entries = selected.map(path => entry(root, path, features));
+  const shared = entries.at(-1).builtin;
+  if (git(root, "ls-files", "-z", "--", ".gmstack/reports/workspace-latest.json").length) {
+    throw Error("Workspace evidence must be untracked");
+  }
+  for (const item of entries) item.deferred = item.central && shared && item.builtin;
+  return { mode, base, selected, reason, config: digest(raw), dependencies: Object.fromEntries(packages), entries };
+}

@@ -53,7 +53,7 @@ function git(root, ...args) {
   return result.stdout.trim();
 }
 
-function withEvidence(t, { content = checklist(), commit = true, entry } = {}) {
+function withEvidence(t, { content = checklist(), commit = true, entry, setup } = {}) {
   const host = fixture(t);
   const root = join(host, "worktree");
   mkdirSync(root);
@@ -63,6 +63,7 @@ function withEvidence(t, { content = checklist(), commit = true, entry } = {}) {
     mkdirSync(join(root, "scripts"));
     writeFileSync(join(root, "scripts/verify.sh"), entry);
   }
+  setup?.(root);
   git(root, "init", "-q");
   if (commit) {
     git(root, "add", ".");
@@ -436,4 +437,34 @@ test("direct gate rejects unresolved release extensions even with passing eviden
   blockedBy(judge(), "PLAYBOOK", /frontmatter/);
   rmSync(join(dir, "rule.md"));
   assert.equal(judge().status, 0);
+});
+
+test("gate requires fresh full workspace evidence when the root opts into package verification", async t => {
+  const { render } = await import("../skills/init/scripts/verify-template.mjs");
+  const ok = ["true"];
+  const entry = render({ tier: "M", format: ok, lint: ok, typecheck: ok, build: null, test: ok, arch: null, "secret-scan": ok });
+  const { root, logPath, evidence, judge } = withEvidence(t, {
+    entry, setup(dir) {
+      mkdirSync(join(dir, ".gmstack"));
+      writeFileSync(join(dir, ".gmstack/workspace.json"), JSON.stringify({ version: 1, packages: [{ path: "app", dependsOn: [] }] }));
+      mkdirSync(join(dir, "app/scripts"), { recursive: true });
+      writeFileSync(join(dir, "app/scripts/verify.sh"), entry);
+    },
+  });
+  function observe(...command) {
+    const result = spawnSync(command[0], command.slice(1), { cwd: root, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr + result.stdout);
+    writeFileSync(logPath, result.stdout);
+    evidence.verify.command = command;
+    evidence.verify.log.digest = evidence.review.verifyLogDigest =
+      "sha256:" + createHash("sha256").update(result.stdout).digest("hex");
+    return judge();
+  }
+  blockedBy(observe("sh", "scripts/verify.sh"), "GATE-03", /workspace/);
+  const cli = fileURLToPath(new URL("../skills/verify/scripts/workspace.mjs", import.meta.url));
+  blockedBy(observe(process.execPath, cli, "run", "--since", "HEAD"), "GATE-03", /full workspace/);
+  const full = observe(process.execPath, cli, "run");
+  assert.equal(full.verdict, "releasable", JSON.stringify(full.blockers));
+  rmSync(join(root, JSON.parse(readFileSync(logPath)).results[0].log));
+  blockedBy(judge(), "GATE-03", /log/);
 });

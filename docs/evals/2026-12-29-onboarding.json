@@ -1,0 +1,215 @@
+{
+  "projects": {
+    "is-stream": {
+      "stacks": [
+        "javascript"
+      ],
+      "runtime": {
+        "engines.node": ">=18"
+      },
+      "ci": [
+        ".github/workflows/main.yml",
+        ".github/workflows/main.yml node-version: 23",
+        ".github/workflows/main.yml node-version: 18"
+      ],
+      "detected": [
+        "ava",
+        "script:test",
+        "tsd",
+        "xo"
+      ]
+    },
+    "type-fest": {
+      "stacks": [
+        "typescript"
+      ],
+      "runtime": {
+        "engines.node": ">=22"
+      },
+      "ci": [
+        ".github/workflows/main.yml",
+        ".github/workflows/main.yml node-version: 26",
+        ".github/workflows/ts-canary.yml"
+      ],
+      "detected": [
+        "eslint",
+        "script:test",
+        "types-only root",
+        "typescript",
+        "xo"
+      ]
+    },
+    "itsdangerous": {
+      "stacks": [
+        "python"
+      ],
+      "runtime": {
+        "requires-python": ">=3.10"
+      },
+      "ci": [
+        ".github/workflows/lock.yaml",
+        ".github/workflows/pre-commit.yaml",
+        ".github/workflows/publish.yaml",
+        ".github/workflows/tests.yaml",
+        ".github/workflows/tests.yaml python: 3.13",
+        ".github/workflows/tests.yaml python: 3.12",
+        ".github/workflows/tests.yaml python: 3.11",
+        ".github/workflows/tests.yaml python: 3.10",
+        ".github/workflows/tests.yaml python: pypy-3.11"
+      ],
+      "detected": [
+        "mypy",
+        "pyright",
+        "pytest",
+        "ruff"
+      ]
+    },
+    "uuid": {
+      "stacks": [
+        "go"
+      ],
+      "runtime": {},
+      "ci": [
+        ".github/workflows/apidiff.yaml",
+        ".github/workflows/apidiff.yaml go-version: 1.21",
+        ".github/workflows/tests.yaml",
+        ".github/workflows/tests.yaml go-version: [1.19, 1.20.x, 1.21]"
+      ],
+      "detected": []
+    }
+  },
+  "javascript": {
+    "original": {
+      "exit": 0,
+      "assertion": null
+    },
+    "legal": {
+      "exit": 0,
+      "assertion": null
+    },
+    "duplex": {
+      "exit": 1,
+      "assertion": "one-way input"
+    },
+    "closed": {
+      "exit": 1,
+      "assertion": "closed by default"
+    },
+    "restored": {
+      "exit": 0,
+      "assertion": null
+    }
+  },
+  "python": {
+    "original": {
+      "exit": 0,
+      "assertion": null
+    },
+    "legal": {
+      "exit": 0,
+      "assertion": null
+    },
+    "encoding": {
+      "exit": 1,
+      "assertion": "UTF-8 text"
+    },
+    "trim": {
+      "exit": 1,
+      "assertion": "binary whitespace"
+    },
+    "restored": {
+      "exit": 0,
+      "assertion": null
+    }
+  },
+  "typescript": {
+    "original": {
+      "exit": 0,
+      "assertion": null
+    },
+    "legal": {
+      "exit": 0,
+      "assertion": null
+    },
+    "empty": {
+      "exit": 2,
+      "assertion": "RejectsEmpty"
+    },
+    "writable": {
+      "exit": 2,
+      "assertion": "RejectsWrite"
+    },
+    "restored": {
+      "exit": 0,
+      "assertion": null
+    }
+  },
+  "go": {
+    "original": {
+      "exit": 1,
+      "failures": [
+        "format"
+      ],
+      "failedTests": [],
+      "assertion": null
+    },
+    "legal": {
+      "exit": 1,
+      "failures": [
+        "format"
+      ],
+      "failedTests": [],
+      "assertion": null,
+      "preexisting": [
+        "format"
+      ],
+      "newFailures": []
+    },
+    "truncated": {
+      "exit": 1,
+      "failures": [
+        "format",
+        "test",
+        "arch"
+      ],
+      "failedTests": [
+        "TestNullUUIDMarshalBinary"
+      ],
+      "assertion": "preserve bytes",
+      "preexisting": [
+        "format"
+      ],
+      "newFailures": [
+        "test",
+        "arch"
+      ]
+    },
+    "short": {
+      "exit": 1,
+      "failures": [
+        "format",
+        "arch"
+      ],
+      "failedTests": [],
+      "assertion": "reject short input",
+      "preexisting": [
+        "format"
+      ],
+      "newFailures": [
+        "arch"
+      ]
+    },
+    "restored": {
+      "exit": 1,
+      "failures": [
+        "format"
+      ],
+      "failedTests": [],
+      "assertion": null,
+      "preexisting": [
+        "format"
+      ],
+      "newFailures": []
+    }
+  }
+}

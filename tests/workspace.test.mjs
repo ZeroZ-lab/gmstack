@@ -1,0 +1,331 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync, execFileSync } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync, symlinkSync, appendFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { render } from "../skills/init/scripts/verify-template.mjs";
+import { verificationScript } from "../skills/init/scripts/project.mjs";
+import { reportProblem } from "../skills/verify/scripts/report.mjs";
+
+const script = fileURLToPath(new URL("../skills/verify/scripts/workspace.mjs", import.meta.url));
+const api = "packages/api", lib = "packages/lib", app = "apps/web", other = "apps/other";
+const config = { version: 1, packages: [
+  { path: app, dependsOn: [api] }, { path: api, dependsOn: [lib] },
+  { path: lib, dependsOn: [] }, { path: other, dependsOn: [] },
+] };
+
+function fixture(t) {
+  const temp = mkdtempSync(join(tmpdir(), "gm workspace-"));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const cwd = join(temp, "work");
+  const file = path => join(cwd, path);
+  const put = (path, text) => {
+    mkdirSync(dirname(file(path)), { recursive: true });
+    writeFileSync(file(path), text);
+  };
+  const git = (...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+  const calls = join(temp, "calls");
+  writeFileSync(join(temp, "gitleaks"), '#!/bin/sh\necho "scan $1" >> "$CALLS"\n[ ! -f fail-scan ]\n', { mode: 0o700 });
+  const env = { ...process.env, PATH: temp + ":" + process.env.PATH, CALLS: calls };
+  put(".gmstack/workspace.json", JSON.stringify(config));
+  const entry = (path, custom) => put(path + "/scripts/verify.sh", render({
+    tier: "S", format: ["true"], lint: ["true"], typecheck: ["true"], build: null,
+    test: ["sh", "-c", 'echo "$PWD" >> "$CALLS"; test ! -e fail'],
+    arch: ["true"], "secret-scan": custom ?? ["gmstack_scan"],
+  }));
+  for (const path of [".", lib, api, app, other]) {
+    entry(path);
+    put(path + "/index.js", "export default 1;");
+  }
+  git("init", "-q");
+  git("add", ".");
+  git("-c", "user.name=Fixture", "-c", "user.email=test@example.test", "commit", "-qm", "initial");
+  const run = (...args) => {
+    const r = spawnSync(process.execPath, [script, ...args], { cwd, env, encoding: "utf8" });
+    return { ...r, data: r.stdout && JSON.parse(r.stdout) };
+  };
+  return { cwd, env, put, file, entry, git, run, calls: () => existsSync(calls) ? readFileSync(calls, "utf8") : "" };
+}
+
+test("incremental verification selects transitive consumers and always runs root last", t => {
+  const { put, git, run, calls } = fixture(t);
+  put(lib + "/index.js", "changed");
+  git("add", lib);
+  put(lib + "/index.js", "export default 1;");
+  const plan = run("plan", "--since", "HEAD");
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.deepEqual(plan.data.selected, [lib, api, app, "."]);
+  assert.equal(calls(), "");
+  const r = run("run", "--since", "HEAD");
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  assert.equal(r.data.mode, "incremental");
+  assert.deepEqual(r.data.results.map(item => item.path), [lib, api, app, "."]);
+  assert.equal(calls().match(/scan dir/g)?.length, 1);
+  assert.equal(run("check").status, 1, "incremental cannot be reused as full");
+  assert.equal(run("check", "--since", "HEAD").status, 0);
+  put("shared.conf", "shared");
+  assert.equal(run("plan", "--since", "HEAD").data.selected.length, 5);
+});
+
+test("a full run validates logs, candidate, profile and latest attempt across sessions", t => {
+  const { run, put, file, calls } = fixture(t);
+  const full = run("run", "--profile", "toolset-v1");
+  assert.equal(full.status, 0, full.stderr + full.stdout);
+  const log = file(full.data.results[0].log);
+  const body = readFileSync(log, "utf8");
+  assert.match(body, /PENDING/);
+  assert.ok(reportProblem("gmstack-verify/v1 tier=S build=skip arch=run", body));
+  const original = calls();
+  assert.equal(run("check", "--profile", "toolset-v2").status, 1);
+  const reused = run("run", "--reuse", "--profile", "toolset-v1");
+  assert.equal(reused.status, 0, reused.stderr);
+  assert.equal(reused.data.reused, true);
+  assert.equal(calls(), original);
+  appendFileSync(log, "edited");
+  assert.equal(run("check", "--profile", "toolset-v1").status, 1);
+  writeFileSync(log, body);
+  put(api + "/index.js", "changed");
+  assert.equal(run("check", "--profile", "toolset-v1").status, 1);
+  put(api + "/index.js", "export default 1;");
+  put(api + "/fail", "1");
+  const failed = run("run", "--profile", "toolset-v1");
+  assert.equal(failed.status, 1);
+  assert.equal(failed.data.results.length, 5);
+  rmSync(file(api + "/fail"));
+  assert.equal(run("check", "--profile", "toolset-v1").status, 1);
+  assert.equal(run("run", "--reuse").status, 2);
+});
+
+test("custom scanners run separately and a root failure blocks every deferred result", t => {
+  const { run, put, entry, calls } = fixture(t);
+  entry(other, ["sh", "-c", 'echo custom >> "$CALLS"']);
+  put("fail-scan", "1");
+  const r = run("run");
+  assert.equal(r.status, 1);
+  assert.match(calls(), /custom/);
+  assert.equal(r.data.results.find(row => row.path === other).deferred, false);
+  assert.equal(r.data.results.at(-1).exit, 1);
+  assert.equal(r.data.ok, false);
+});
+
+test("invalid paths, cycles, unknown revisions and symlinked packages fail before execution", t => {
+  const { run, put, file, calls } = fixture(t);
+  assert.equal(run("run", "--since", "missing-revision").status, 2);
+  symlinkSync("lib", file("packages/alias"));
+  for (const packages of [
+    [{ path: "../outside", dependsOn: [] }], [{ path: "packages/alias", dependsOn: [] }],
+    [{ path: lib, dependsOn: ["unknown"] }], [{ path: lib, dependsOn: [lib] }],
+    [{ path: api, dependsOn: [lib] }, { path: lib, dependsOn: [api] }],
+    [{ path: api, dependsOn: [] }, { path: api, dependsOn: [] }],
+  ]) {
+    put(".gmstack/workspace.json", JSON.stringify({ version: 1, packages }));
+    assert.equal(run("run").status, 2);
+  }
+  assert.equal(calls(), "");
+});
+
+test("workspace reuse rejects edited commands, duplicated logs and an interrupted latest attempt", t => {
+  const { run, put, file, calls } = fixture(t);
+  const first = run("run", "--profile", "ci-42");
+  assert.equal(first.status, 0, first.stderr);
+  const record = first.data.record;
+  const previous = calls();
+  const edited = structuredClone(first.data);
+  edited.results[0].command = ["echo", "ignored"];
+  put(record, JSON.stringify(edited));
+  assert.equal(run("check", "--profile", "ci-42").status, 1);
+  const duplicate = structuredClone(first.data);
+  Object.assign(duplicate.results[1], { log: duplicate.results[0].log, digest: duplicate.results[0].digest });
+  put(record, JSON.stringify(duplicate));
+  assert.equal(run("check", "--profile", "ci-42").status, 1);
+  put(record, JSON.stringify(first.data));
+  assert.equal(run("check", "--profile", "ci-42").status, 0);
+  rmSync(file(first.data.results[0].log));
+  assert.equal(run("check", "--profile", "ci-42").status, 1);
+  put(".gmstack/reports/workspace-latest.json", JSON.stringify({
+    record: ".gmstack/reports/workspace-00000000-0000-4000-8000-000000000000.json",
+  }));
+  assert.equal(run("check", "--profile", "ci-42").status, 1);
+  assert.equal(calls(), previous);
+});
+
+test("protect user-owned pointers and detect in-run writes even for otherwise passing scripts", t => {
+  const { run, put, file, calls, entry } = fixture(t);
+  const pointer = ".gmstack/reports/workspace-latest.json";
+  put(pointer, "local user file");
+  assert.equal(run("run").status, 2);
+  assert.equal(readFileSync(file(pointer), "utf8"), "local user file");
+  assert.equal(calls(), "");
+  rmSync(file(pointer));
+  entry(app, ["sh", "-c", "echo changed > index.js"]);
+  const unstable = run("run");
+  assert.equal(unstable.status, 1);
+  assert.match(unstable.data.problem, /candidate/);
+});
+
+test("package metadata adds local consumers and manifest changes trigger a full selection", t => {
+  const { run, put, git } = fixture(t);
+  put(lib + "/package.json", JSON.stringify({ name: "@demo/lib" }));
+  put(other + "/package.json", JSON.stringify({ name: "other", dependencies: { "@demo/lib": "workspace:*" } }));
+  git("add", ".");
+  git("-c", "user.name=Fixture", "-c", "user.email=test@example.test", "commit", "-qm", "deps");
+  put(lib + "/untracked.js", "new");
+  const changed = run("plan", "--since", "HEAD");
+  assert.equal(changed.status, 0, changed.stderr);
+  assert.ok(changed.data.selected.includes(other));
+  put(other + "/package.json", "{}");
+  assert.equal(run("plan", "--since", "HEAD").data.reason, "dependency metadata changed");
+});
+
+test("a delivery report must match the latest full workspace run and all package logs", t => {
+  const checker = join(dirname(script), "check-report.mjs");
+  const { cwd, env, run, put, file } = fixture(t);
+  const output = ".gmstack/reports/observed.json";
+  function check(text, status) {
+    put(output, text);
+    const result = spawnSync(process.execPath, [checker, output], { cwd, env, encoding: "utf8" });
+    assert.equal(result.status, status, result.stdout + result.stderr);
+  }
+  const full = run("run", "--profile", "ci-v1");
+  check(full.stdout, 0);
+  check(readFileSync(file(full.data.results.at(-1).log)), 1);
+  check(run("check", "--profile", "ci-v1").stdout, 1);
+  check(run("run", "--profile", "ci-v1", "--reuse").stdout, 0);
+  check(JSON.stringify({ ...full.data, results: full.data.results.slice(1) }), 1);
+  check(run("run", "--since", "HEAD").stdout, 1);
+  check(full.stdout, 1);
+  const next = run("run");
+  check(next.stdout, 0);
+  rmSync(file(next.data.results[0].log));
+  check(next.stdout, 1);
+});
+
+test("feature run and reuse respect all workspace packages, the requested profile and log integrity", t => {
+  const { cwd, env, file } = fixture(t);
+  const cli = fileURLToPath(new URL("../skills/gm/scripts/flow.mjs", import.meta.url));
+  env.GMSTACK_VERIFY_PROFILE = "ci-v1";
+  function flow(status, ...args) {
+    const result = spawnSync(process.execPath, [cli, "feature", ...args], { cwd, env, encoding: "utf8" });
+    assert.equal(result.status, status, result.stdout + result.stderr);
+    return result.stdout ? JSON.parse(result.stdout) : result.stderr;
+  }
+  flow(0, "start", "demo", "--author", "me", "--ac", "ui:probe:homepage", "--profile", "ci-v1");
+  const run = (status, revision, ...command) => flow(status, "run", "demo", "verify", "--request", "try" + revision,
+    "--revision", String(revision), "--", ...command);
+  assert.match(run(1, 0, "sh", "scripts/verify.sh").evidence.reportProblem, /workspace/);
+  const command = [process.execPath, script, "run"];
+  assert.match(run(1, 1, ...command, "--since", "HEAD").evidence.reportProblem, /full workspace/);
+  assert.match(run(1, 2, ...command).evidence.reportProblem, /profile/);
+  command.push("--profile", "ci-v1");
+  const { evidence } = run(0, 3, ...command);
+  const reuse = ["reuse", "demo", "--request", "try3", "--", ...command];
+  flow(0, ...reuse);
+  const { results } = JSON.parse(readFileSync(evidence.log, "utf8"));
+  appendFileSync(file(results[0].log), "drift");
+  flow(1, ...reuse);
+  assert.ok(flow(1, "check", "demo").blockers.some(b => b.code === "verify_failed"));
+});
+
+test("ignored workspace declarations, broken policies and tier drift are rejected before running tools", t => {
+  const { run, put, file, git, calls } = fixture(t);
+  put(lib + "/CHECKLIST.md", "- Tier: M\n");
+  assert.match(run("run").stderr, /tier differs/);
+  put(lib + "/CHECKLIST.md", "- Tier: S\n");
+  const path = lib + "/scripts/verify.sh";
+  const source = readFileSync(file(path), "utf8");
+  put(path, source.replace("arch=run", "arch=skip"));
+  assert.match(run("run").stderr, /disabled/);
+  put(path, source);
+  git("rm", "-q", "--cached", ".gmstack/workspace.json");
+  put(".gitignore", ".gmstack/\n");
+  assert.match(run("run").stderr, /ignored workspace input/);
+  assert.equal(calls(), "");
+});
+
+test("editing the built-in scanner disables sharing even when the function name matches", t => {
+  const { run, put, file, calls } = fixture(t);
+  const path = lib + "/scripts/verify.sh";
+  put(path, readFileSync(file(path), "utf8").replace("gmstack_scan() (", 'gmstack_scan() (\n  echo specialized >> "$CALLS"'));
+  const result = run("run");
+  assert.equal(result.status, 0, result.stderr + result.stdout);
+  assert.equal(result.data.results[0].deferred, false);
+  assert.match(calls(), /specialized/);
+  assert.equal(calls().match(/scan dir/g).length, 2);
+});
+
+test("copied worktrees cannot inherit workspace results from the original location", t => {
+  const { run, cwd } = fixture(t);
+  const result = run("run", "--profile", "ci");
+  assert.equal(result.status, 0, result.stderr);
+  const other = cwd + "-copy";
+  cpSync(cwd, other, { recursive: true });
+  const check = run("check", "--root", other, "--profile", "ci");
+  assert.equal(check.status, 1);
+  assert.match(check.data.problem, /worktree/);
+});
+
+test("workspace planning uses a bounded number of Git processes and handles scoped and Unicode paths", t => {
+  const { cwd, env, run, put, entry } = fixture(t);
+  const paths = ["modules/@example/应用 A", ...Array.from({ length: 32 }, (_, i) => "modules/lib-" + i)];
+  for (const path of paths) entry(path);
+  put(".gmstack/workspace.json", JSON.stringify({ version: 1, packages: paths.map(path => ({ path, dependsOn: [] })) }));
+  const bin = dirname(cwd);
+  env.GIT_CALLS = join(bin, "git-calls");
+  env.ORIGINAL_PATH = process.env.PATH;
+  writeFileSync(join(bin, "git"), '#!/bin/sh\necho call >>"$GIT_CALLS"\nPATH="$ORIGINAL_PATH" exec git "$@"\n', { mode: 0o755 });
+  const plan = run("plan");
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.deepEqual(plan.data.selected, [...paths, "."]);
+  assert.ok(readFileSync(env.GIT_CALLS, "utf8").trim().split("\n").length <= 4);
+});
+
+test("workspace planning refuses overlapping, nested or malformed packages even before selection", t => {
+  const { put, run, calls } = fixture(t);
+  for (const pair of [["packages", lib], [lib, "packages"]]) {
+    put(".gmstack/workspace.json", JSON.stringify({ version: 1, packages: pair.map(path => ({ path, dependsOn: [] })) }));
+    assert.match(run("plan").stderr, /Overlapping/);
+  }
+  put(".gmstack/workspace.json", JSON.stringify(config));
+  put(lib + "/go.sum", "dependency metadata");
+  assert.equal(run("plan", "--since", "HEAD").data.reason, "dependency metadata changed");
+  put(other + "/package.json", '{"dependencies":["invalid"]}');
+  assert.match(run("run", "--since", "HEAD").stderr, /Invalid dependencies/);
+  put(other + "/package.json", "{}");
+  put(other + "/.git", "gitdir: elsewhere");
+  assert.match(run("run", "--since", "HEAD").stderr, /same worktree/);
+  assert.equal(calls(), "");
+});
+
+test("package-specific scan configuration outside the built-in function stays effective", t => {
+  const { run, put, file, cwd } = fixture(t);
+  const path = app + "/scripts/verify.sh";
+  const override = "export GITLEAKS_CONFIG=config.local.toml";
+  put(path, readFileSync(file(path), "utf8").replace("set -u", "set -u\n" + override));
+  writeFileSync(join(dirname(cwd), "gitleaks"), '#!/bin/sh\n[ "$GITLEAKS_CONFIG" != config.local.toml ]\n');
+  const result = run("run");
+  assert.equal(result.status, 1, result.stderr);
+  const affected = result.data.results.find(item => item.path === app);
+  assert.equal(affected.deferred, false);
+  assert.match(affected.problem, /secret-scan/);
+  assert.equal(result.data.results.at(-1).exit, 0);
+});
+
+test("standard guarded entries can share scans until a package shadows the scanner", t => {
+  const { run, put, file, cwd } = fixture(t);
+  const script = verificationScript({ stack: "javascript", tier: "M" }, {
+    format: ["true"], lint: ["true"], typecheck: ["true"], build: null,
+    test: ["printf", "%s", "it's a test"], arch: null, "secret-scan": ["gmstack_scan"],
+  });
+  put(lib + "/scripts/verify.sh", script);
+  const first = run("run");
+  assert.equal(first.status, 0, first.stderr + first.stdout);
+  assert.equal(first.data.results[0].deferred, true);
+  mkdirSync(file(lib + "/node_modules/.bin"), { recursive: true });
+  writeFileSync(join(cwd, lib, "node_modules/.bin/gitleaks"), "#!/bin/sh\nexit 42\n", { mode: 0o755 });
+  const override = run("run");
+  assert.equal(override.status, 1, override.stderr);
+  assert.equal(override.data.results[0].deferred, false);
+  assert.match(override.data.results[0].problem, /secret-scan/);
+});

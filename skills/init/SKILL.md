@@ -9,7 +9,7 @@ If gm hasn't run, invoke `gmstack:gm`. Follow its init playbook including indepe
 
 ## Step 0 — Mode
 
-For single scripts or demos, follow the requested scope. Clarify only if onboarding intent is unclear. Missing or empty directory → new. Otherwise onboard. Inventory tools, docs, CI and satisfied items. Prefer existing tools and paths. Get explicit approval before creating or modifying protected files or adding ignores, including on new projects. Classify each item before writing:
+For single scripts or demos, follow the requested scope. Clarify only if onboarding intent is unclear. Missing or empty directory → new. Otherwise onboard. Inventory tools, docs, CI and satisfied items. Use [doctor](references/doctor.md) to check a package and preview without running its commands. Prefer existing tools and paths. Get explicit approval before creating or modifying protected files or adding ignores, including on new projects. Classify each item before writing:
 
 - Missing and due → create it. Satisfied → reuse it unchanged.
 - Incomplete → show the smallest addition and preserve custom content. If denied, leave the file intact and report the blocked requirement.
@@ -43,7 +43,7 @@ Use the [verify contract](../verify/references/verify-contract.md) for local and
 
 Record the first real architecture decision in README at M or an ADR at S/C. Apply catalog tags even at M (e.g. API-01 requires OpenAPI). Never invent a decision to populate a directory.
 
-Map secret scanning, dependency checks, upgrades and commit conventions to approved project tools. Use the [stack defaults](../verify/references/verify-contract.md#default-tools-by-stack) only for gaps. In a monorepo, aggregate package checks in the root pipeline and keep package evidence distinct.
+Map secret scanning, dependency checks, upgrades and commit conventions to approved project tools. Use the [stack defaults](../verify/references/verify-contract.md#default-tools-by-stack) only for gaps. In a monorepo, aggregate package checks in the root pipeline and keep package evidence distinct. For generated entries see [workspaces](../verify/references/workspaces.md).
 
 ## Step 3 — CHECKLIST.md
 

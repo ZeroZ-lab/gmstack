@@ -16,6 +16,13 @@ from stability import decide
 
 EVIDENCE = HERE.parents[1] / "docs/evals/real-impact"
 
+# The archived panels used the original macOS runner. New trials include
+# replay_sandbox.py in their fingerprint. Verify both sets of pins separately.
+CAPTURED_SUITE = "f287c781e577a61b753ad6acc421a3f44fb830f67dede95ceef4df73bf15bf7c"
+CAPTURED_HANDOFF = "3c6786f473758610a4432579ab9d5b95086464743d93fda59153a2c8a7ea4d77"
+CURRENT_SUITE = "c53a3df8510147b915e4b9051cbf509907567b45fad2b741cae5a96e054102f6"
+CURRENT_HANDOFF = "2b1ce682c8eacd5dfe72eb2bc41d68c0252b21c72e03308b6807df874445ad59"
+
 
 def read(name):
     return json.loads((EVIDENCE / (name + ".json")).read_bytes())
@@ -27,6 +34,7 @@ def require(ok, message):
 
 
 def verify():
+    require(suite_id() == CURRENT_SUITE and signature() == CURRENT_HANDOFF, "live replay code changed")
     # A shared A/B record can occur in multiple reports. Count it once
     # and reject a reused trace for a different task or condition.
     trials, digests = {}, {}
@@ -53,7 +61,7 @@ def verify():
         panels.extend(prefix+str(n) for n in (1,2,3))
     for name in panels:
         p = read(name)
-        require(p["conditions"] == base and p["suite"] == suite_id(), name)
+        require(p["conditions"] == base and p["suite"] == CAPTURED_SUITE, name)
         keys = p["projects"]
         require(set(p["rows"]) == {k+a for k in keys for a in "ABK"}, name)
         for a in "ABK":
@@ -113,12 +121,12 @@ def verify():
 
     require(set(read("partial-controls")) == set(HANDOFF), "missing partial controls")
     for k, v in read("partial-controls").items():
-        require(k in HANDOFF and v["identity"]["study"] == signature() and
+        require(k in HANDOFF and v["identity"]["study"] == CAPTURED_HANDOFF and
                 red(v["results"]["partial-later"]) and green(v["results"]["repair-later"]), k)
     original_handoff = read("handoff")
     for panel in ("handoff", "hand-release"):
         h = read(panel)
-        require(h["study"] == signature() and compare(h) == read(panel+"-summary"), panel)
+        require(h["study"] == CAPTURED_HANDOFF and compare(h) == read(panel+"-summary"), panel)
         require(h["conditions"] == original_handoff["conditions"], "changed handoff control")
         for tag, r in h["rows"].items():
             if tag[1] != "K":
