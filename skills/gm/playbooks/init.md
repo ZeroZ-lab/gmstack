@@ -2,7 +2,7 @@
 
 **When**: creating a new project, or bringing an existing repo under gmstack.
 
-**Start**: before step 1, create the task list and follow [gm execution](../SKILL.md#execution) for named skills and evidence.
+**Start**: before step 1, create the task list and follow [gm execution](../SKILL.md#execution) for named skills and evidence. Apply the [init evidence rules](../../init/SKILL.md#step-4--verify-and-deliver) during steps 5–9.
 
 1. Restate the goal: project name, what it is for, new or onboard.
 2. Run the `init` skill's Step 0 (mode) and Step 1 (collect). Before creating files, define module ownership, allowed and forbidden dependencies and how this project will enforce them. For supported stacks, run [blueprint.mjs --design](../../init/references/design.md) on the requirements or [--suggest](../../init/references/rule-library.md) on a layout or existing package. Select applicable rules and [preview their enforcement](../../init/references/blueprint.md). Group unresolved material design questions for the user. For an existing package with requirements, [bind the design](../../init/references/adaptation.md) using `--design --root` and compare against the original checks.

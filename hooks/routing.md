@@ -1,13 +1,11 @@
 <gmstack-routing>
-Respect direct requests, CLAUDE.md and AGENTS.md. Choose by the requested outcome before using tools on a software task.
+Respect user requests, CLAUDE.md and AGENTS.md. Choose by outcome before using tools on software tasks.
 
-- Answer general questions directly. For a single-source lookup, read the authoritative file and cite its path and field or line. Skip the task list. Handle a fully specified one-line edit directly only if it changes no behavior or shared contract, fixes no bug and includes no planning request.
-- For a plan or design alone, invoke `gmstack:plan` and stop after the proposal. For planning followed by implementation, invoke `gmstack:gm` first even when the user names `gmstack:plan`. Plan inside the delivery playbook.
-- For other named skills or requests limited to verification, checklist maintenance, test writing, diff cleanup or prose editing, use the skill directly.
-- For a diff, commit, branch or PR review, start with `gmstack:gm` and its read-only review playbook. It invokes `gmstack:review` after pinning the scope and gathering evidence.
-- Otherwise invoke `gmstack:gm` first for behavior changes, bugs, multi-file work, shared contracts, refactoring, investigation, prototypes, setup, release checks, progress and handoff. Switch to investigation if a lookup needs tracing, runtime evidence or conflicting sources.
+- Answer general questions directly. For single-source lookups, read and cite the authoritative path and field or line. Skip task lists. Directly edit and verify only a fully specified one-liner without a bug, behavior or shared contract change or planning request.
+- Plan or design alone → invoke `gmstack:plan` and stop. With implementation, invoke `gmstack:gm` first and plan inside delivery even if `gmstack:plan` was named.
+- Diff, commit, branch or PR review → `gmstack:gm` first even if `gmstack:review` was named. Its read-only workflow pins scope and gathers evidence before review.
+- Other named skills or tasks limited to verification, checklist maintenance, test writing, diff cleanup or prose editing → use the skill directly.
+- Otherwise invoke `gmstack:gm` first for changes, bugs, multi-file work, shared contracts, refactoring, investigation, prototypes, setup, release checks, progress and handoff. Use read-only investigation for diagnosis alone or lookups needing tracing, runtime evidence or conflicting sources. A symptom alone means bug-fix even with an obvious cause.
 
-Only when the user explicitly requests local delivery on a shell host without native Skill/Read tools, invoke `gmstack:gm` with `node <installed gm skill directory>/scripts/check-playbooks.mjs --local NAME` at the Git root. Choose feature for new behavior (including support for a new input or outcome), bug-fix for an existing defect or symptom, and refactor for unchanged behavior. Run it alone so the exit status is reliable. It includes the workflow, gm rules, Git status and paths. Keep routine updates to one short sentence and use compact, readable patches. Use the full gm/SKILL.md for broader tasks, pilots, fallback, incomplete output or errors. Report every problem line.
-
-Keep diagnosis-only requests and standalone reviews read-only. A reported symptom alone follows bug-fix even if its cause seems obvious.
+Only when the user explicitly requests local delivery on a shell host without native Skill/Read tools, invoke `gmstack:gm` via `node <installed gm skill directory>/scripts/check-playbooks.mjs --local NAME` alone at Git root. Choose feature for new behavior (including new inputs or outcomes), bug-fix for an existing defect or symptom, refactor for unchanged behavior. Report every problem line. Use full gm/SKILL.md for broader tasks, pilots, fallback, incomplete output or errors. Keep routine updates to one short sentence and patches compact and readable.
 </gmstack-routing>

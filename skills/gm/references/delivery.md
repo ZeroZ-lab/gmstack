@@ -2,7 +2,7 @@
 
 ## Shared delivery
 
-Use one record across steps, extensions and pilots. Map criteria to observed tests or probes and real-entry results. Keep red/green evidence, original incidents and refactor baselines. Cite a result once for all criteria it proves.
+Use one record across steps, extensions and pilots. Cite each observed test, probe or real-entry result once for all criteria it proves. Keep red/green evidence, original incidents and refactor baselines.
 
 For reviewed generated designs, [compare before editing](../../init/references/evolution.md). Keep affected IDs, both generations of checks and results. Use native evidence for manual integrations.
 
@@ -14,7 +14,7 @@ Reuse only a permitted complete pass with an available log. Confirm identical st
 
 ## After review
 
-Keep the reviewed diff or commit including new files. Full verification, affected acceptance and fresh independent review must cover one snapshot. Fix blockers and repeat all three after any edit through handoff, including extensions. Inspect the entire delta for a [prose exception](prose-exception.md). Rerun if unsure.
+Keep the reviewed diff or commit including new files. Full verification, affected acceptance and fresh independent review must cover one snapshot. Fix blockers within permissions. Repeat all three after any edit through handoff, including extensions. Inspect the entire delta for a [prose exception](prose-exception.md). Rerun if unsure.
 
 ## Field observations
 

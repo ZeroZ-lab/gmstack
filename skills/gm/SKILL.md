@@ -9,12 +9,14 @@ Agree on boundaries and observable checks before edits. Choose methods within th
 
 ## Routing
 
-- Answer general questions directly. Cite the declaration for single-source lookups. Direct edits require a fully specified one-liner, no bug, behavior or contract change, and no planning request. Verify it.
-- Design alone → [plan](../plan/SKILL.md) and stop. With implementation, plan inside delivery even if named.
-- New behavior → feature. Broken → bug-fix. Unchanged → refactor. Diagnosis → investigation. Diff assessment → review. Otherwise consult the [index](references/playbook-index.md).
+- Answer general questions directly. For single-source lookups cite the authoritative path and field or line. Verify direct edits. Limit them to fully specified one-liners without bugs, behavior or contract changes or planning requests.
+- Design alone → [plan](../plan/SKILL.md) and stop. With implementation, plan inside delivery even if `plan` was named.
+- Diff, commit, branch or PR review → review playbook even if `review` was named.
+- Diagnosis alone or lookups needing tracing, runtime evidence or conflicting sources → investigation. Otherwise, new behavior → feature, defect or symptom → bug-fix, unchanged behavior → refactor. See the [index](references/playbook-index.md) for other tasks.
 - At repo root run `node <gm directory>/scripts/check-playbooks.mjs` once. Add `--start <name>` only for clear bundled matches without native Skill/Read tools.
-- Only when the user explicitly requests local delivery on such a host, substitute `--local NAME` for a bounded feature, bug-fix or refactor. Use full instructions for pilots, fallback, uncertainty or broader work.
-- Listing → consider standalone matches first, then run alone with `--show <selected-name>`. On discovery errors report every `problem:` and retry resolution with `--show <selected-name>`. Keep unrelated diagnostics visible. If resolution fails, block release for gate. For other tasks use bundled files only and report omissions. Read the full workflow and appended rules once before investigation, opening missing files. No match → [default loop](#default-loop).
+- Only when the user explicitly requests local delivery on such hosts, use `--local NAME` for a bounded feature, bug-fix or refactor. Use full instructions for pilots, fallback, uncertainty or broader work.
+- From a listing, prefer matching standalones. Run `--show <selected-name>` alone. On discovery errors report every `problem:` and retry with `--show`. Include unrelated diagnostics. If resolution fails, block release for gate requests or use bundled files only and report omissions for other tasks.
+- Read the full workflow and shared rules once before investigating. Load missing files. Use the [default loop](#default-loop) only when no workflow matches.
 - No CHECKLIST.md → stop release requests at `not releasable: no CHECKLIST.md`. Otherwise note once, skip row updates and Count, use available checks and make no gate claim. Onboard only on request.
 
 ## Execution

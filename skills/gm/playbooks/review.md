@@ -4,7 +4,7 @@
 
 **Start**: before step 1, create the task list and follow [gm execution](../SKILL.md#execution) for named skills and evidence.
 
-Keep the review read-only. If the user also requests fixes, handle them after the verdict as a separate change under the applicable delivery playbook.
+Read-only. Step 2 pins scope only. Dispatch once at step 5. Handle requested fixes separately after the verdict.
 
 1. Restate the goal: review `<range>` against `<spec or stated goal>`.
 2. Pin the range with the `review` skill's caller steps. Bad ref or empty diff → stop and say so.

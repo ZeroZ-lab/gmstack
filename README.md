@@ -46,15 +46,22 @@ Diagnosis, status and standalone reviews stay read-only. A fix starts with a rep
 
 ## Skills
 
+### Seven core skills
+
 | Skill | Use it for |
 |---|---|
 | [gm](skills/gm/SKILL.md) | Choose a [workflow](skills/gm/references/playbook-index.md) and apply project extensions |
 | [plan](skills/plan/SKILL.md) | Scope, dependencies, risks and acceptance checks |
 | [tdd](skills/tdd/SKILL.md) | Regression evidence and required test-first work |
 | [verify](skills/verify/SKILL.md) | Run project checks and inspect actual coverage and results |
-| [review](skills/review/SKILL.md) | Independent review of a pinned change and evidence |
-| [init](skills/init/SKILL.md) | Set up or onboard a project while preserving existing tools |
+| [review](skills/review/SKILL.md) | Independently assess a pinned change and its evidence. Start a standalone review with the [gm review playbook](skills/gm/playbooks/review.md) |
+| [init](skills/init/SKILL.md) | Set up or onboard a project with the [gm init playbook](skills/gm/playbooks/init.md) while preserving existing tools |
 | [checklist](skills/checklist/SKILL.md) | Track requirements, evidence and approved exceptions |
+
+### On-demand tools
+
+| Skill | Use it for |
+|---|---|
 | [deslop](skills/deslop/SKILL.md) | Clean up an in-scope diff when needed |
 | [unslop](skills/unslop/SKILL.md) | Edit English or Chinese prose on request or by project rule |
 

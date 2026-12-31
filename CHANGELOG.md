@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.14.5
+
+- Let the init and review playbooks own execution order. Apply isolated controls and final scan coverage within init, pin review scope before dispatch and renew independent review after delivery edits. Preserve all 96 numbered steps and project anchors.
+- Shorten session guidance and clarify precedence for named reviews, planning plus implementation, read-only diagnoses and verified one-line edits. Document seven core skills, two on-demand tools and the existing adaptive fallback. Keep all nine public entries and the approval rules on both hosts.
+
 ## 1.14.4
 
 - Reuse a stable ordinary command log's SHA-256 within one checklist recheck, even across distinct notes. Check every row's expected digest, revision and age separately. Keep managed reports isolated and skip content reads for ordinary citations without a digest.

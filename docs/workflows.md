@@ -4,11 +4,11 @@
 
 A SessionStart hook tells Claude to use `gm` for multi-file changes, bug reports, reviews, refactors, investigations, prototypes, and pause/resume, so you can describe the task without naming a skill. In a repo with `CHECKLIST.md`, it also notes that the repo is managed by gmstack, and it lists any project playbooks (below) with their `when` lines.
 
-A design-only request goes directly to `plan` and stops with the proposal. If the user asks for both design and implementation, `gm` selects the delivery playbook even when the request names `plan`. For a lookup with one authoritative source, read it and cite the field or line. A request to diagnose a failure without edits goes to investigation. A request to fix the same failure goes to bug-fix and requires a reproduction. A standalone review ends with findings.
+A design-only request goes directly to `plan` and stops with the proposal. If the user asks for both design and implementation, `gm` selects the delivery playbook even when the request names `plan`. For a lookup with one authoritative source, read it and cite the field or line. A request to diagnose a failure without edits goes to investigation. A request to fix the same failure goes to bug-fix and requires a reproduction. A diff, commit, branch or PR review starts with `gm` even when the user names `review`. A standalone review ends with findings.
 
 The [execution rules](../skills/gm/SKILL.md#execution) cover all playbooks. On hosts without Claude Code's task or skill tools, track numbered steps in the session and read the named skill files directly. Independent review still requires a fresh reviewer. The bundled live evaluation runners use Claude Code.
 
-It is on by default. To turn it off:
+The hook is on by default. Choose the scope where you want to disable it.
 
 | Scope | How |
 |---|---|
@@ -100,6 +100,11 @@ For confirmed user changes outside scope, follow [external edits on resume](../s
 
 ## Delivery and follow-up
 
+Use the resolved workflow once. The [default loop](../skills/gm/SKILL.md#default-loop) applies only when no workflow matches. A workflow can impose stricter permissions. Permission to commit does not authorize a push.
+
+- The [init workflow](../skills/gm/playbooks/init.md) sets the order. Apply the [init evidence criteria](../skills/init/SKILL.md#step-4--verify-and-deliver) within that sequence. Keep the isolated controls and the clean project run separate. Cite a current scan only if it covers staged files and the actual candidate.
+- In the [standalone review workflow](../skills/gm/playbooks/review.md), step 2 only pins scope. Gather evidence and identify gaps before starting one round at step 5. Include any required specialists in that round. Apply requested fixes as separate delivery work after the verdict. During delivery send the verified snapshot directly to [review](../skills/review/SKILL.md). Follow the [after-review rules](../skills/gm/references/delivery.md#after-review) if it changes.
+
 Feature, bug-fix and refactor use [shared delivery](../skills/gm/references/delivery.md#shared-delivery). Keep needed baselines and pilot evidence. Check the diff and use manual cleanup only where needed. Run full verification on the final snapshot. Reuse a previous run only if the [conditions](../skills/gm/references/delivery.md#reusing-the-cleanup-run) still hold. Keep independent review on the same snapshot.
 
 For multi-package projects with generated entries, [workspace verification](../skills/verify/references/workspaces.md) supports targeted feedback and an explicit full delivery run. Use `workspace.mjs discover` to compare Git-visible entries with the existing package map or preview a first draft. Review the inferred Node and [Go module dependencies](../skills/verify/references/workspaces.md#go-module-dependencies) before incremental runs. After a handoff, [check local citations](../skills/checklist/references/recheck.md) and renew missing or stale evidence.
@@ -170,13 +175,11 @@ For native Skill/Read hosts or uncertain matches, run the script without argumen
 
 Principles (in `skills/gm/references/principles.md`): 12 optional considerations — smallest change, data shape first, prove it works, fix root causes, and more.
 
-## Experimental adaptive execution
+## Adaptive compatibility option
 
-This compatibility option adds a reminder to the standard workflow. It shares the same evidence requirements. It does not select local delivery.
+Leave `GMSTACK_ADAPTIVE` unset for ordinary work. Existing setups with `GMSTACK_ADAPTIVE=1` keep the [adaptive reminder](../skills/gm/references/adaptive.md) on `--start` for feature, bug-fix and refactor when there are no custom workflows, root CHECKLIST.md or active pilot. Every step, full verification and independent review still apply.
 
-Set `GMSTACK_ADAPTIVE=1` in the environment of the shell running `check-playbooks.mjs --start`. Clean feature, bug-fix and refactor starts append [adaptive guidance](../skills/gm/references/adaptive.md) when the repository has no root CHECKLIST.md and `GMSTACK_PILOT=1` is absent. Custom workflows retain normal discovery. Omit the variable for the default workflow.
-
-The agent checks scope and risk. A local change with one known verification entry can keep a compact evidence record. A pilot request, a required plan document, uncertainty or expanding scope calls for full execution. Every numbered step, full verification and independent review still apply. The CLI supplies instructions only. It cannot enforce the agent's choice.
+This option makes `--local` fall back to the full workflow. [Local delivery](#opt-in-local-delivery-on-shell-hosts) requires an explicit user request on a supported shell host.
 
 ## Feature and release-gate pilots
 

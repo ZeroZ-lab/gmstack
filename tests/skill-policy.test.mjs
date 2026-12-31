@@ -45,3 +45,55 @@ test("testing keeps regression evidence without forcing edits to working product
   assert.match(skill("tdd"), /isolated/i);
   assert.doesNotMatch(skill("plan"), /500 Chinese characters/);
 });
+
+test("session routing and direct gm entry keep the same exceptions for named requests", () => {
+  const hook = read("../hooks/routing.md");
+  const gm = skill("gm").split("## Execution")[0];
+  for (const entry of [hook, gm]) {
+    const line = re => entry.split("\n").find(row => re.test(row)) ?? "";
+    assert.match(line(/one-line/), /verif/i);
+    assert.match(line(/implementation/), /plan.*even if.*named/i);
+    assert.match(line(/diff.*review/i), /even if.*review.*named/i);
+    assert.match(line(/diagnosis/i), /investigation/i);
+    assert.match(line(/symptom/i), /bug-fix/);
+  }
+  assert.match(hook, /review .*gmstack:gm.*even if .*gmstack:review.*named[\s\S]*Other named skills/);
+  assert.match(hook, /without native Skill\/Read tools.*--local NAME.*alone.*incomplete output or errors/);
+  assert.match(gm, /default loop.*only.*no workflow matches/i);
+});
+
+test("review pins scope before gathering evidence and opens one initial round", () => {
+  const steps = books.get("review").steps.map(s => s.text);
+  assert.match(steps[1], /Pin the range/);
+  assert.match(steps[3], /verify/);
+  assert.deepEqual(steps.filter(step => /Dispatch the review/.test(step)), [steps[4]]);
+  const workflow = read("gm/playbooks/review.md");
+  assert.match(workflow, /step 2 .*scope only.*once.*step 5/i);
+  const caller = skill("review").split("## Reviewer")[0];
+  assert.match(caller, /fresh non-author/);
+  assert.match(caller, /BLOCKED: independent review/);
+  assert.match(caller, /delivery\.md#after-review/);
+  assert.match(read("gm/references/delivery.md"), /fresh independent review.*after any edit/);
+});
+
+test("init defines evidence for one clean run and checks scan coverage before the first commit", () => {
+  const init = skill("init");
+  const playbook = read("gm/playbooks/init.md");
+  assert.match(playbook, /init\/SKILL\.md#step-4/);
+  assert.match(playbook, /Ask the user before the initial commit\. Never push/);
+  assert.match(init, /one clean.*verif/i);
+  assert.match(init, /reuse.*approved scan.*staged.*current candidate/i);
+  assert.match(init, /history-only/i);
+  assert.match(init, /incompatible.*Count/i);
+});
+
+test("gm and standalone verify protect the same project controls", () => {
+  for (const name of ["gm", "verify"]) {
+    const policy = skill(name).split("\n").find(line => /explicit human approval/.test(line));
+    for (const item of ["lint", "type", "test", "coverage", "architecture", "ignore", "skip",
+      "disable", "test deletion", "verify entry", "CI", "CODEOWNERS"]) {
+      assert.ok(policy?.includes(item), name + " approval for " + item);
+    }
+    assert.match(policy, /Never weaken checks to pass/);
+  }
+});

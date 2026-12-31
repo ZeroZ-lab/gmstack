@@ -173,6 +173,8 @@ test("routingContext returns the hook guidance without Claude skill prefixes", a
   assert.match(text, /^<gmstack-routing>/);
   assert.match(text, /invoke `plan`/);
   assert.match(text, /invoke `gm`/);
+  assert.match(text, /review .*`gm` first even if `review` was named/);
+  assert.match(text, /implementation.*`gm` first.*`plan` was named/);
   assert.ok(!text.includes("gmstack:"));
   assert.equal(dshText(text), text);
 });
