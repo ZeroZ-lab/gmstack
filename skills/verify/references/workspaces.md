@@ -117,4 +117,6 @@ Choose a nonempty, non-secret profile identifier covering the dependency install
 - `.gmstack/reports/workspace-latest.json` points to the latest attempt. A failed or interrupted attempt supersedes older successes. Preserve earlier records when investigating failures.
 - Identity includes the worktree location, branch, HEAD, index, visible file contents, Node runtime, worker limit, selected graph and script hashes. Copied reports, later commits, changed commands, missing logs and changed log bytes invalidate the evidence. Ignored dependencies and external services require caller checks.
 
+Within one snapshot, Go import analysis hashes original file bytes before decoding or normalizing line endings. The candidate check verifies the file type, device, inode, mode, size and modification and status-change times before using that digest. It reads changed regular files again. No source digest carries over to another snapshot. Both a successful run and a successful log recheck still compare independent snapshots.
+
 Exit 0 means the requested operation succeeded. Exit 1 indicates failed checks or stale evidence. Exit 2 indicates configuration, input or execution setup errors. Local files cannot authenticate a result. Only trust reports produced and retained by a trusted runner.

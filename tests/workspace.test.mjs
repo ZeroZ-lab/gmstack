@@ -5,8 +5,9 @@ import { spawnSync, execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync, symlinkSync, appendFileSync, existsSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { render } from "../skills/init/scripts/verify-template.mjs";
+import { candidateId } from "../skills/gm/scripts/candidate.mjs";
 import { verificationScript } from "../skills/init/scripts/project.mjs";
 import { reportProblem } from "../skills/verify/scripts/report.mjs";
 import { dependencyOrder } from "../skills/verify/scripts/workspace-plan.mjs";
@@ -906,6 +907,63 @@ function implicitGoWorkspace(t) {
   data.put("go.work", "go 1.21\nuse (\n ./packages/api\n ./packages/lib\n)\n");
   return data;
 }
+
+test("Go source bytes are read once per workspace snapshot and rechecked independently", t => {
+  const { cwd, env, put, git, baseline, run } = implicitGoWorkspace(t);
+  put(api + "/use.go", '\ufeffpackage api\r\nimport _ "example.test/lib"\r\n');
+  baseline();
+  put(lib + "/value.go", "\ufeffpackage lib\r\nconst Value = 42\r\n");
+  git("add", lib + "/value.go");
+  put(lib + "/value.go", "\ufeffpackage lib\r\nconst Value = 43\r\n");
+  put(api + "/pending_test.go", "package api_test\n");
+  const probe = join(dirname(cwd), "observe.mjs"), counts = join(dirname(cwd), "reads.json");
+  writeFileSync(probe, `
+    import fs from "node:fs";
+    import { syncBuiltinESMExports } from "node:module";
+    const { readFileSync, openSync } = fs;
+    let sources = 0, extra = 0, inside = false, visits = 0;
+    fs.readFileSync = function (path, ...args) {
+      if (typeof path !== "string" || !path.endsWith(".go")) return readFileSync(path, ...args);
+      sources++;
+      inside = true;
+      try {
+        const bytes = readFileSync(path, ...args);
+        if (process.env.REWRITE_GO && path.endsWith("/lib/value.go") && ++visits === 2) {
+          fs.writeFileSync(path, bytes.toString().replace("43", "44"));
+        }
+        return bytes;
+      }
+      finally { inside = false; }
+    };
+    fs.openSync = function (path, ...args) {
+      if (!inside && typeof path === "string" && path.endsWith(".go")) extra++;
+      return openSync(path, ...args);
+    };
+    syncBuiltinESMExports();
+    process.on("exit", () => fs.writeFileSync(process.env.COUNTS, JSON.stringify({ sources, extra })));
+  `);
+  const id = candidateId(cwd);
+  const observe = (args, rewrite = "") => spawnSync(process.execPath,
+    ["--import", pathToFileURL(probe).href, script, ...args, "--profile", "fixture"], {
+      cwd, env: { ...env, COUNTS: counts, REWRITE_GO: rewrite }, encoding: "utf8",
+    });
+  for (const op of ["plan", "run", "check", "reuse"]) {
+    const args = op === "reuse" ? ["run", "--reuse"] : [op];
+    const result = observe(args);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    const data = JSON.parse(result.stdout);
+    assert.deepEqual(data.dependencies[api], [lib]);
+    if (op !== "plan") assert.equal(data.candidate, id);
+    if (op === "reuse") assert.equal(data.reused, true);
+    assert.deepEqual(JSON.parse(readFileSync(counts)), { sources: op === "plan" ? 3 : 6, extra: 0 }, op);
+  }
+  const changed = observe(["check"], "during second snapshot");
+  assert.equal(changed.status, 1, changed.stderr || changed.stdout);
+  assert.match(JSON.parse(changed.stdout).problem, /Candidate changed during recheck/);
+  assert.deepEqual(JSON.parse(readFileSync(counts)), { sources: 6, extra: 1 });
+  put(lib + "/value.go", "package lib\nconst Value = 43\n");
+  assert.equal(run("check", "--profile", "fixture").status, 1, "BOM and line endings affect the candidate");
+});
 
 test("Go workspace imports select a member and its consumers without a require directive", t => {
   const { run, put, baseline, calls, draft, cwd, env } = implicitGoWorkspace(t);

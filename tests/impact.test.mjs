@@ -569,12 +569,15 @@ test("Go import scanning skips comments, raw strings and similarly named externa
     ].join("\n"),
     "d/pkg.go": "package d\nimport \"example.org/project/a\"",
     "e/cgo.go": "package e\n/* hi */\nimport \"C\"\nimport \"example.org/project\"",
+    "f/long.go": "//" + "x".repeat(512 * 1024) + "\r\npackage f // comment\r\n\r\n" +
+      "/* one\n two */\nimport _ \"example.org/project\"",
   });
   const r = run("api.go");
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /1  a\/import\.go:8 <- \.\//);
   assert.match(r.stdout, /1  b\/import\.go:2 <- \.\//);
   assert.match(r.stdout, /1  e\/cgo\.go:4 <- \.\//);
+  assert.match(r.stdout, /1  f\/long\.go:6 <- \.\//);
   assert.match(r.stdout, /2  d\/pkg\.go:2 <- a\//);
   assert.doesNotMatch(r.stdout, /c\/not/);
 });

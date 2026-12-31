@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 import { gitReadOptions } from "./git-read.mjs";
 import { isLocalOutput } from "./local-output.mjs";
+import { readSource } from "./source-file.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import crypto, { createHash } from "node:crypto";
 import { closeSync, existsSync, lstatSync, openSync, readlinkSync, readSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,8 +33,33 @@ export function verificationRuntime() {
   return [process.platform, process.arch, process.version];
 }
 
+// One synchronous planning pass and its candidate share only raw digests
+// and file identities. A later snapshot always creates a fresh reader.
+export function planCandidate(root, inspect) {
+  const cwd = realpathSync(root);
+  const sources = new Map();
+  function remember(path, stat, bytes) {
+    const { dev, ino, mode, size, mtimeNs, ctimeNs } = stat;
+    // Node 20 before 20.12 lacks the one-shot API.
+    const digest = crypto.hash?.("sha256", bytes, "buffer") ?? createHash("sha256").update(bytes).digest();
+    sources.set(path, { dev, ino, mode, size, mtimeNs, ctimeNs, digest });
+  }
+  const read = (file, limit) => readSource(file, limit, cwd, remember);
+  const plan = inspect(read);
+  return { plan, candidate: identify(root, undefined, sources) };
+}
+
+function unchanged(before, after) {
+  return before.dev === after.dev && before.ino === after.ino && before.mode === after.mode &&
+    before.size === after.size && before.mtimeNs === after.mtimeNs && before.ctimeNs === after.ctimeNs;
+}
+
 // Identify the Git candidate inspected by both pilots, including staged-only changes.
 export function candidateId(root = process.cwd(), { profile } = {}) {
+  return identify(root, profile);
+}
+
+function identify(root, profile, sources) {
   const portable = profile !== undefined;
   if (portable && (typeof profile !== "string" || !profile.trim())) {
     throw new Error("portable candidate requires a nonempty verification profile");
@@ -115,14 +141,15 @@ export function candidateId(root = process.cwd(), { profile } = {}) {
       checkedDirectories.add(parent);
     }
     const file = join(cwd, path);
-    const stat = lstatSync(file, { throwIfNoEntry: false });
+    const prior = sources?.get(path);
+    const stat = lstatSync(file, { throwIfNoEntry: false, bigint: Boolean(prior) });
     if (!stat || stat.isDirectory()) {
       if (entry) rejectStaged(path);
       if (!portable) field(stat ? "directory" : "deleted");
       continue;
     }
     const symlink = stat.isSymbolicLink();
-    const executable = Boolean(stat.mode & 0o111);
+    const executable = Boolean(Number(stat.mode) & 0o111);
     if (!symlink && !stat.isFile()) throw new Error("unsupported candidate path: " + path);
     const link = symlink ? readlinkSync(file, { encoding: "buffer" }) : null;
     const mode = symlink ? "120000" : executable ? "100755" : "100644";
@@ -130,7 +157,10 @@ export function candidateId(root = process.cwd(), { profile } = {}) {
     // Compare raw bytes against the staged blob so filters and index flags cannot hide differences.
     const blob = entry ? createHash(objectFormat).update(`blob ${link?.length ?? stat.size}\0`) : null;
     if (link) blob?.update(link);
-    const bytes = link ?? hashFile(file, chunk, blob);
+    // The candidate walk still checks every parent, entry type and mode.
+    // Reopen a changed file or any file needing a staged blob comparison.
+    const reuse = !link && !blob && prior && unchanged(prior, stat);
+    const bytes = link ?? (reuse ? prior.digest : hashFile(file, chunk, blob));
     if (blob && blob.digest("hex") !== entry.oid) rejectStaged(path);
     if (portable) {
       field("worktree");

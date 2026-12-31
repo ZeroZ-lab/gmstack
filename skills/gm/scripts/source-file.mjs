@@ -1,19 +1,25 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+const utf8 = new TextDecoder("utf-8", { fatal: true });
+
 // Callers validate the project-relative path. Charge the original byte count,
 // including a UTF-8 BOM and CRLFs, even when the caller selects just one line.
-export function readSource(file, remaining, root = ".") {
+export function readSource(file, remaining, root = ".", observe) {
   let path = root, stat;
-  for (const part of file.split("/")) {
-    path = join(path, part);
-    stat = lstatSync(path);
+  const parts = file.split("/");
+  for (let i = 0; i < parts.length; i++) {
+    path = join(path, parts[i]);
+    stat = lstatSync(path, observe && i === parts.length - 1 ? { bigint: true } : undefined);
     if (stat.isSymbolicLink()) throw Error("Refusing symlink: " + path);
   }
   if (!stat.isFile() || stat.size > remaining) throw Error("Not a regular file or input limit exceeded: " + file);
   const bytes = readFileSync(path);
   if (bytes.length > remaining) throw Error("Input limit exceeded: " + file);
   if (bytes.includes(0)) throw Error("Binary input: " + file);
+  // A snapshot needs the original bytes before in-place CRLF compaction
+  // and BOM removal. Do not reuse a read whose size already changed.
+  if (observe && stat.size === BigInt(bytes.length)) observe(file, stat, bytes);
 
   // Compact CRLF in place. A split/join can allocate millions of strings
   // even in a small file. Other carriage returns belong to the source text.
@@ -25,7 +31,7 @@ export function readSource(file, remaining, root = ".") {
       if (bytes[i] !== 13 || bytes[i + 1] !== 10) bytes[size++] = bytes[i];
     }
   }
-  const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0, size));
+  const text = utf8.decode(bytes.subarray(0, size));
   return { text, size: bytes.length };
 }
 

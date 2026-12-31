@@ -1,6 +1,6 @@
 import { join, posix } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { candidateId, verificationRuntime } from "../../gm/scripts/candidate.mjs";
+import { planCandidate, verificationRuntime } from "../../gm/scripts/candidate.mjs";
 import { inspectMetadata } from "../../init/scripts/files.mjs";
 import { readReport, readWorkspaceReport } from "./log-reader.mjs";
 import { pendingPackageProblem, reportProblem } from "./report.mjs";
@@ -32,9 +32,9 @@ function validate(root, item, result) {
 }
 
 export function snapshot(root, options) {
-  const plan = workspacePlan(root, options.since, options.jobs);
+  const { plan, candidate } = planCandidate(root, read => workspacePlan(root, options.since, options.jobs, read));
   return { version: 1, runtime: verificationRuntime(), profile: options.profile ?? null,
-    worktree: digest(root), candidate: candidateId(root), ...plan };
+    worktree: digest(root), candidate, ...plan };
 }
 
 export function review(root, current, data) {

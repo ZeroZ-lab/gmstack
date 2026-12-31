@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.14.1
+
+- Hash Go source bytes during import analysis and reuse the digest only for the same unchanged regular file in that workspace snapshot. Check file identity and nanosecond timestamps again, reopen changed files and keep the before and after snapshots independent.
+- Avoid duplicate path checks during source reads and skip a second pass over Go line comments while preserving import line numbers. Leave candidate IDs, staged checks and workspace report formats unchanged.
+
 ## 1.14.0
 
 - Trace TypeScript consumers through declaration files, index entries and extension substitutions. Prefer TypeScript source and declarations when resolving a JavaScript specifier in TypeScript.

@@ -1,6 +1,6 @@
 import { posix } from "node:path";
 import { goImports, goModuleName } from "../../gm/scripts/go-impact.mjs";
-import { readSource, sourceLines } from "../../gm/scripts/source-file.mjs";
+import { sourceLines } from "../../gm/scripts/source-file.mjs";
 
 // Read one directive at a time. Local paths can be double-quoted. Do not
 // guess at string escapes, native path separators or incomplete groups.
@@ -65,9 +65,9 @@ function target(dir, name) {
   return posix.join(dir, name).replace(/\/$/, "");
 }
 
-function* moduleFiles(repo, visible, sources, paths) {
+function* moduleFiles(repo, visible, sources, paths, read) {
   let files = 0;
-  for (const { path, file } of sources()) {
+  for (const { path, file } of sources.files()) {
     if (!paths.has(path)) continue;
     const relative = path === "." ? file : file.slice(path.length + 1);
     const parts = relative.split("/");
@@ -80,10 +80,15 @@ function* moduleFiles(repo, visible, sources, paths) {
         break;
       }
     }
-    // The index can still list a file removed from the worktree.
-    if (nested || !repo.has(file)) continue;
-    if (++files > 10000) throw Error("Go source inventory exceeds 10000 files");
-    yield { path, file, relative };
+    if (nested) continue;
+    // Source reads already check every component. Only the directory index
+    // and paths beyond the read budget need a separate existence check.
+    if ((!read || files === 10000) && !repo.has(file)) continue;
+    if (files === 10000) throw Error("Go source inventory exceeds 10000 files");
+    const source = read?.(file);
+    if (read && !source) continue;
+    files++;
+    yield { path, relative, source };
   }
 }
 
@@ -104,11 +109,19 @@ function packageDirectories(repo, visible, sources, consumers) {
 
 // All modules listed in go.work are main modules. Their imports need not
 // appear in require directives. Include test imports without evaluating tags.
-function sourceImports(root, repo, visible, consumers, sources) {
+function sourceImports(repo, visible, consumers, sources) {
   let remaining = 64 * 1024 * 1024, directories;
-  for (const { path, file } of moduleFiles(repo, visible, sources, consumers)) {
+  function read(file) {
+    try { return sources.read(file, Math.min(remaining, 2 * 1024 * 1024)); }
+    catch (error) {
+      // Cached paths may have been deleted. A failed open after a successful
+      // path check still makes the source inventory unreliable.
+      if (error.syscall === "lstat" && ["ENOENT", "ENOTDIR"].includes(error.code)) return;
+      throw error;
+    }
+  }
+  for (const { path, source } of moduleFiles(repo, visible, sources, consumers, read)) {
     const entry = consumers.get(path);
-    const source = readSource(file, Math.min(remaining, 2 * 1024 * 1024), root);
     remaining -= source.size;
     for (const name of goImports(source.text).keys()) {
       if (name.length > 4096) return false;
@@ -133,7 +146,7 @@ function sourceImports(root, repo, visible, consumers, sources) {
   return true;
 }
 
-export function addGoImports(root, repo, visible, packages, sources) {
+export function addGoImports(repo, visible, packages, sources) {
   const modules = new Map(), workspaces = new Map();
   let unresolved = false;
   function moduleAt(path) {
@@ -230,7 +243,7 @@ export function addGoImports(root, repo, visible, packages, sources) {
   }
   if (consumers.size) {
     try {
-      if (!sourceImports(root, repo, visible, consumers, sources)) return true;
+      if (!sourceImports(repo, visible, consumers, sources)) return true;
     } catch {
       // Invalid source, links and inventory limits must not hide consumers.
       return true;

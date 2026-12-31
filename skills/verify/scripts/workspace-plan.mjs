@@ -8,6 +8,7 @@ import { guard } from "../../init/scripts/verify-template.mjs";
 import { checklistTier } from "../../checklist/scripts/checklist.mjs";
 import { scanLog } from "../../gm/scripts/journal.mjs";
 import { isLocalOutput } from "../../gm/scripts/local-output.mjs";
+import { readSource } from "../../gm/scripts/source-file.mjs";
 import { addGoImports } from "./go-workspace.mjs";
 import { policyProblem, scriptPolicy } from "./report.mjs";
 
@@ -106,22 +107,23 @@ function declarations(config) {
 // Lazy so repositories without a multi-module Go workspace pay no extra
 // Git or source-reading cost. Reuse the same bounded inventory if overlapping
 // module names require a second pass to locate package directories.
-function goSources(root, packages) {
+function goSources(root, packages, read = (file, limit) => readSource(file, limit, root)) {
   const args = ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ":(glob)**/*.go"];
   let names;
-  return function* () {
+  function* files() {
     names ??= decode(gitOutput(root, args, 4 * 1024 * 1024));
     for (const [file] of names.matchAll(/[^\0]+/g)) yield { path: owner(packages, file) ?? ".", file };
-  };
+  }
+  return { files, read };
 }
 
-function graph(packages, root, repo, visible) {
+function graph(packages, root, repo, visible, readGo) {
   for (const path of packages.keys()) {
     const parent = owner(packages, path);
     if (parent) throw Error("Overlapping packages: " + parent + " and " + path);
   }
   const unknownNode = addNodeImports(root, repo, packages);
-  const unknownGo = addGoImports(root, repo, visible, packages, goSources(root, packages));
+  const unknownGo = addGoImports(repo, visible, packages, goSources(root, packages, readGo));
   return { packages: dependencyOrder(packages), unresolved: unknownNode || unknownGo };
 }
 
@@ -361,12 +363,12 @@ export function discoverWorkspace(directory) {
   return { ...result, dependencies: Object.fromEntries(packages), unresolved, ...(localInputs && { localInputs }) };
 }
 
-export function workspacePlan(directory, since, jobs = 1) {
+export function workspacePlan(directory, since, jobs = 1, readGo) {
   if (!Number.isSafeInteger(jobs) || jobs < 1) throw Error("Expected a positive --jobs count");
   const { root, repo, visible, configured } = inspectWorkspace(directory);
   if (!configured) throw Error("Missing " + configFile + ". Preview a draft with workspace.mjs discover.");
   const raw = repo.read(configFile);
-  const { packages, unresolved } = graph(declarations(JSON.parse(raw)), root, repo, visible);
+  const { packages, unresolved } = graph(declarations(JSON.parse(raw)), root, repo, visible, readGo);
   const localInputs = verificationInputs(root, packages, visible);
   const mode = since === undefined ? "full" : "incremental";
   const base = since === undefined ? null :

@@ -2,10 +2,11 @@ import "./git-env.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { chmodSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, mkdirSync, renameSync, rmSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { candidateId, planCandidate } from "../skills/gm/scripts/candidate.mjs";
 
 const cli = fileURLToPath(new URL("../skills/gm/scripts/candidate.mjs", import.meta.url));
 function repo(t) {
@@ -59,6 +60,45 @@ test("candidate excludes untracked reports, trail and ignored files, but include
   assert.notEqual(tracked, base);
   writeFileSync(join(root, "reports/record"), "changed");
   assert.notEqual(id(), tracked);
+});
+
+test("a planned candidate rechecks source identity and never retains digests across plans", t => {
+  const { root, git } = repo(t);
+  const dir = join(root, "src"), file = join(dir, "entry.go");
+  const body = "\ufeffpackage app\r\nconst X = 1\r\n", stamp = 1700000000;
+  mkdirSync(dir);
+  writeFileSync(file, body);
+  git("add", ".");
+  for (const [name, change] of [
+    ["same size and mtime", () => {
+      writeFileSync(file, body.replace("1", "2"));
+      utimesSync(file, stamp, stamp);
+    }],
+    ["replace", () => {
+      writeFileSync(file + ".tmp", body.replace("1", "3"));
+      utimesSync(file + ".tmp", stamp, stamp);
+      renameSync(file + ".tmp", file);
+    }],
+    ["permission", () => chmodSync(file, 0o755)],
+    ["delete", () => unlinkSync(file)],
+    ["symlink", () => { unlinkSync(file); symlinkSync("missing", file); }],
+    ["directory", () => { unlinkSync(file); mkdirSync(file); }],
+    ["parent symlink", () => { rmSync(dir, { recursive: true }); symlinkSync("missing", dir); }],
+  ]) {
+    rmSync(dir, { force: true, recursive: true });
+    mkdirSync(dir);
+    writeFileSync(file, body, { mode: 0o644 });
+    utimesSync(file, stamp, stamp);
+    const initial = candidateId(root);
+    const result = planCandidate(root, read => {
+      const raw = read("src/entry.go", 1024);
+      assert.equal(raw.text, "package app\nconst X = 1\n");
+      assert.equal(raw.size, Buffer.byteLength(body));
+      change();
+    });
+    assert.notEqual(result.candidate, initial, name);
+    assert.equal(result.candidate, candidateId(root), name);
+  }
 });
 
 test("unstaged file-directory replacements remain identifiable", (t) => {

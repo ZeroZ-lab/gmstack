@@ -7,8 +7,10 @@ function* tokens(text) {
   const pattern = /\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:[^"\\\n]|\\[^\n])*"|`[^`]*`|[_\p{L}][_\p{L}\p{Nd}]*|./guy;
   let index = 0;
   for (const [value] of text.matchAll(pattern)) {
-    if (value === ";" || /^\s|^\/[*/]/.test(value)) {
-      for (let i = 0; i < value.length; i++) if (value[i] === "\n") index++;
+    // The newline after a line comment belongs to the next whitespace token.
+    if (value === ";" || value.startsWith("//")) continue;
+    if (/^\s|^\/\*/.test(value)) {
+      for (let i = 0; i < value.length; i++) if (value.charCodeAt(i) === 10) index++;
     } else yield { value, index };
   }
 }
