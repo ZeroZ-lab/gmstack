@@ -3,6 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { posix } from "node:path";
 import { goPackages } from "./go-impact.mjs";
+import { typescriptTarget } from "./ts-impact.mjs";
 import { readSource, sourceLines } from "./source-file.mjs";
 import { isLocalOutput } from "./local-output.mjs";
 
@@ -12,7 +13,8 @@ const help = `${usage}
 Run at the Git root with JS, TS, Python or Go source paths. Use --files0
 to supply a NUL-separated list of project-relative paths on stdin instead.
 For .go starts, include the nearest go.mod for each module. Use -s to find
-same-package names. Numbers show reverse import distance.
+same-package names. Include tsconfig.json and its local JSON bases for
+TypeScript path aliases. Numbers show reverse import distance.
 The arrow points to the imported file or Go package directory. An input is
 a direct dependency of a starting file. --callers-only omits input hints.
 A text match can be unrelated to the import graph.
@@ -26,6 +28,7 @@ Read up to 2 MiB per file and 64 MiB in total. Limit stdin to 16 MiB.
 Always check actual usage, dynamic registration and non-code consumers.`;
 const extensions = [".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts", ".cts"];
 const python = /\.(py|pyi)$/;
+const typescript = /\.(?:[cm]?ts|tsx)$/;
 const unsafe = /^[a-z]:|\/\/|[\\\x00-\x1f\x7f]|(?:^|\/)(?:\.\.?|\.git)(?:\/|$)/i;
 const testFile = /(?:^|\/)(?:__tests__|tests|specs)\/|(?:^|\/)test_|[._](?:test|spec)[.]/;
 
@@ -64,14 +67,15 @@ function options(args) {
 
 // Use an explicit, NUL-separated inventory for source archives. Never fall
 // back to walking an arbitrary directory when Git is unavailable.
-async function inventory(files0, includeGo, includeOther) {
+async function inventory(files0, includeGo, includeOther, includeConfigs) {
   const paths = new Set(), manifests = new Set(), maxBuffer = 16 * 1024 * 1024;
+  const configs = { roots: new Set(), bases: [] };
   function add(data, local = false) {
     // A BOM here belongs to the first filename. Avoid allocating a string
     // array for every entry, including unrelated files and duplicates.
     const list = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(data);
     if (list && !list.endsWith("\0")) throw Error("expected NUL-separated paths");
-    let start = 0;
+    let start = 0, bases, used = 1;
     while (start < list.length) {
       const end = list.indexOf("\0", start);
       const path = list.slice(start, end).replace(/^\.\/+/, "");
@@ -80,8 +84,17 @@ async function inventory(files0, includeGo, includeOther) {
       if (local && isLocalOutput(path)) continue;
       if (includeGo && (path === "go.mod" || path.endsWith("/go.mod"))) manifests.add(path);
       else if (includeGo && path.endsWith(".go")) paths.add(path);
-      else if (includeOther && (python.test(path) || extensions.includes(posix.extname(path)))) paths.add(path);
+      else if (includeConfigs && /\.jsonc?$/.test(path)) {
+        if (posix.basename(path) === "tsconfig.json") configs.roots.add(path);
+        else {
+          // Only extends needs arbitrary JSON names. Keep them NUL-delimited
+          // without retaining a string and a Set entry per unrelated file.
+          bases ??= Buffer.alloc(data.length + 1);
+          used += bases.write(path, used) + 1;
+        }
+      } else if (includeOther && (python.test(path) || extensions.includes(posix.extname(path)))) paths.add(path);
     }
+    if (bases) configs.bases.push(bases.subarray(0, used));
   }
   if (files0) {
     if (process.stdin.isTTY) throw Error("pipe a NUL-separated file list into --files0");
@@ -100,10 +113,11 @@ async function inventory(files0, includeGo, includeOther) {
     add(git("ls-files", "--cached", "-z"));
     add(git("ls-files", "--others", "--exclude-standard", "-z"), true);
   }
-  return { paths, manifests };
+  return { paths, manifests, configs };
 }
 
-function jsImports(path, lines, edge) {
+function jsImports(path, lines, edge, resolveTS) {
+  const typed = typescript.test(path);
   let prefix = "";
   let i = -1;
   for (const raw of lines) {
@@ -112,8 +126,14 @@ function jsImports(path, lines, edge) {
     const line = prefix + raw.replace(/(?:^|\s)\/\/.*$/, "");
     if (/^\s*(?:\/\*|\*)/.test(line)) continue;
     prefix = line.trimEnd().match(/\b(?:from|(?:import|require)(?:\s*\()?)$/)?.[0] || "";
-    const re = /\b(?:from\s*|(?:import|require)\s*(?:\(\s*)?)["'](\.{1,2}\/[^'"\\]+)["']/g;
+    const re = /\b(?:from\s*|(?:import|require)\s*(?:\(\s*)?)["']([^'"\\]+)["']/g;
     for (const [, spec] of line.matchAll(re)) {
+      if (typed) {
+        const target = resolveTS(path, spec);
+        if (target) edge(target, i);
+        continue;
+      }
+      if (!/^\.{1,2}\//.test(spec)) continue;
       const literal = posix.join(posix.dirname(path), spec);
       if (edge(literal, i)) continue;
       const base = posix.join(posix.dirname(path), spec.split(/[?#]/, 1)[0]);
@@ -202,7 +222,8 @@ async function main({ files, symbols, literals, depth, limit, files0, callersOnl
   const starts = [...files];
   const includeGo = starts.some(file => file.endsWith(".go"));
   const includeOther = symbols.size || literals.size || starts.some(file => !file.endsWith(".go"));
-  const { paths, manifests } = await inventory(files0, includeGo, includeOther);
+  const includeConfigs = starts.some(file => extensions.includes(posix.extname(file)));
+  const { paths, manifests, configs } = await inventory(files0, includeGo, includeOther, includeConfigs);
   const graph = new Map(), reached = new Map(), hits = new Map(), inputs = new Map();
   const unmatched = new Set([...symbols, ...[...literals].map(s => JSON.stringify(s))]);
   let remaining = 64 * 1024 * 1024;
@@ -218,6 +239,7 @@ async function main({ files, symbols, literals, depth, limit, files0, callersOnl
     if (skippedPaths.length < 10) skippedPaths.push(path);
   }
   const go = includeGo ? goPackages(manifests, paths, read, skip) : null;
+  const resolveTS = typescriptTarget(paths, configs, read, skip);
   const visit = path => {
     if (!paths.has(path)) throw Error("missing or unsupported source: " + path);
     const text = read(path);
@@ -235,7 +257,8 @@ async function main({ files, symbols, literals, depth, limit, files0, callersOnl
       return true;
     }
     if (path.endsWith(".go")) go.visit(path, text, link);
-    else (python.test(path) ? pyImports : jsImports)(path, sourceLines(text), edge);
+    else if (python.test(path)) pyImports(path, sourceLines(text), edge);
+    else jsImports(path, sourceLines(text), edge, resolveTS);
     if ((symbols.size || literals.size) && !files.has(path)) {
       const names = new Map();
       function record(key, n) {

@@ -64,6 +64,190 @@ test("Python src layout follows package re-exports, parent imports, and literal 
   assert.doesNotMatch(r.stdout, /other\/|neg\.py|RuntimeError/);
 });
 
+test("TypeScript follows declaration files, index entries and extension substitutions", t => {
+  const { run } = project(t, {
+    "lib.d.ts": "export type V = number;",
+    "esm.d.mts": "export type E = string;",
+    "common.d.cts": "export type C = boolean;",
+    "dir/index.d.ts": "export type D = string;",
+    "main.ts": [
+      'import type { V } from "./lib.js";', 'export type { E } from "./esm.mjs";',
+      'type T = import("./common.cjs").C;', 'import type { D } from "./dir";',
+    ].join("\n"),
+    "public.d.ts": 'export type { V } from "./lib";',
+    "tests/client.tsx": 'import type { V } from "../public";',
+    "other.ts": 'import "./library";',
+  });
+  const inputs = run("--json", "main.ts");
+  assert.equal(inputs.status, 0, inputs.stderr);
+  assert.deepEqual(JSON.parse(inputs.stdout).candidates.map(x => [x.kind, x.file, x.via.line]), [
+    ["input", "common.d.cts", 3], ["input", "dir/index.d.ts", 4], ["input", "esm.d.mts", 2], ["input", "lib.d.ts", 1],
+  ]);
+  const callers = run("--callers-only", "lib.d.ts");
+  assert.equal(callers.status, 0, callers.stderr);
+  assert.match(callers.stdout, /1  main\.ts:1 <- lib\.d\.ts/);
+  assert.match(callers.stdout, /1  public\.d\.ts:1 <- lib\.d\.ts/);
+  assert.match(callers.stdout, /2  tests\/client\.tsx:1 <- public\.d\.ts/);
+  assert.doesNotMatch(callers.stdout, /other\.ts/);
+});
+
+test("TypeScript resolves directory shorthand and declarations for asset types", t => {
+  const { run } = project(t, {
+    "pkg/index.d.ts": "", "pkg/styles.d.css.ts": "", "pkg/styles.css.ts": "",
+    "pkg/item.ts": 'import "."; import "./styles.css";',
+    "pkg/sub/item.ts": 'import "..";',
+  });
+  const result = run("--json", "pkg/item.ts");
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).candidates.map(row => row.file), ["pkg/index.d.ts", "pkg/styles.d.css.ts"]);
+  assert.match(run("pkg/index.d.ts").stdout, /1  pkg\/sub\/item\.ts:1/);
+});
+
+test("TypeScript prefers matching source, then declarations, then runtime files", t => {
+  const { run } = project(t, {
+    "src.ts": 'import type {} from "./a.js"; import type {} from "./b.js"; import "./c"; import "./d.jsx";',
+    "plain.js": 'require("./a.js")',
+    "a.ts": "", "a.tsx": "", "a.d.ts": "", "a.js": "",
+    "b.d.ts": "", "b.js": "", "c.js": "", "c/index.d.ts": "",
+    "d.tsx": "", "d.ts": "", "d.d.ts": "", "d.jsx": "",
+  });
+  const inputs = start => JSON.parse(run("--json", start).stdout).candidates.map(x => x.file);
+  assert.deepEqual(inputs("src.ts"), ["a.ts", "b.d.ts", "c.js", "d.tsx"]);
+  assert.deepEqual(inputs("plain.js"), ["a.js"]);
+});
+
+test("TypeScript paths use exact keys, the longest matching prefix and ordered fallback targets", t => {
+  const { run } = project(t, {
+    "tsconfig.json": `{
+      // Trailing commas and comment-like text inside strings are legal in JSONC.
+      "compilerOptions": { "baseUrl": "src", "paths": {
+        "@/*": ["general/*"], "@/ui/*": ["missing/*", /* fallback */ "ui/*", "general/ui/*"],
+        "@/ui/button": ["exact"], "#*.css": ["styles/*"], "@dotted": ["types/pkg.name"],
+      }, "sourceRoot": "https://example.test/a/*b*/,}", },
+    }`,
+    "src/main.ts": [
+      'import "@/ui/button";', 'export * from "@/ui/card.js";',
+      'import("#main.css");', 'import type {} from "@dotted";',
+      'import "plain";', 'require("./sibling");',
+    ].join("\n"),
+    "src/general/ui/button.ts": "", "src/general/ui/card.ts": "", "src/ui/button.ts": "",
+    "src/exact.ts": "", "src/ui/card.d.ts": "", "src/styles/main.ts": "",
+    "src/types/pkg.name.d.ts": "", "src/plain.ts": "", "src/sibling.ts": "",
+  });
+  const result = run("--json", "src/main.ts");
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).candidates.map(row => [row.file, row.via.line]), [
+    ["src/exact.ts", 1], ["src/plain.ts", 5], ["src/sibling.ts", 6],
+    ["src/styles/main.ts", 3], ["src/types/pkg.name.d.ts", 4], ["src/ui/card.d.ts", 2],
+  ]);
+  assert.match(run("src/ui/card.d.ts").stdout, /1  src\/main\.ts:2/);
+});
+
+test("TypeScript uses the nearest config and resolves inherited paths at their declaration", t => {
+  const { run } = project(t, {
+    "tsconfig.json": '{"compilerOptions":{"paths":{"@lib/*":["./root/*"]}}}',
+    "base/settings.json": '{"compilerOptions":{"paths":{"@lib/*":["../common/*"]}}}',
+    "app/tsconfig.json": '{"extends":["../tsconfig.json","../base/settings"]}',
+    "app/src/consumer.mts": 'import type {} from "@lib/mod.mjs";',
+    "app/sub/tsconfig.json": '{"extends":"../tsconfig","compilerOptions":{"paths":{"@lib/*":["./local/*"]}}}',
+    "app/sub/client.ts": 'import "@lib/mod.mjs";',
+    "app/sub/local/mod.mts": "", "common/mod.d.mts": "", "root/mod.mts": "",
+    "root.ts": 'import "@lib/mod.mjs";',
+    "plain/tsconfig.json": "{}", "plain/ignore.ts": 'import "@lib/mod.mjs";',
+  });
+  const clients = start => JSON.parse(run("--json", start).stdout).candidates.map(x => x.file);
+  assert.deepEqual(clients("common/mod.d.mts"), ["app/src/consumer.mts"]);
+  assert.deepEqual(clients("app/sub/local/mod.mts"), ["app/sub/client.ts"]);
+  assert.deepEqual(clients("root/mod.mts"), ["root.ts"]);
+});
+
+test("TypeScript aliases use only inventoried metadata and never execute project files", t => {
+  const { root, run, put } = project(t, {
+    "main.ts": 'import("@pkg/lib");',
+    "lib.ts": "throw Error('no execution')",
+    "tsconfig.json": '{"extends":"./base.json"}',
+    "base.json": '{"compilerOptions":{"paths":{"@pkg/*":["./*"]}}}',
+    "tsconfig.js": "throw Error('do not load')",
+  });
+  const archive = (...extra) => {
+    const r = spawnSync(process.execPath, [script, "--json", "--files0", "lib.ts"], {
+      cwd: root, encoding: "utf8", input: ["main.ts", "lib.ts", ...extra, ""].join("\0"),
+    });
+    return JSON.parse(r.stdout);
+  };
+  assert.deepEqual(archive().candidates, []);
+  const partial = archive("tsconfig.json");
+  assert.equal(partial.complete, false);
+  assert.deepEqual(partial.candidates, []);
+  assert.deepEqual(archive("tsconfig.json", "base.json").candidates.map(x => x.file), ["main.ts"]);
+  put(".git/info/exclude", "outside.ts\n");
+  put("outside.ts", 'import "@pkg/lib"');
+  const result = run("--json", "lib.ts");
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).candidates.map(x => x.file), ["main.ts"]);
+});
+
+test("TypeScript malformed, cyclic and linked settings report incomplete hints without leaking contents", t => {
+  const { root, put, run } = project(t, {
+    "main.ts": 'import "@lib"; import "./safe";',
+    "second.ts": 'import "@lib";',
+    "safe.ts": "", "lib.ts": "", "tsconfig.json": "{}",
+    "base.json": '{"extends":"./tsconfig.json"}',
+  });
+  const check = () => {
+    const result = run("--json", "safe.ts");
+    assert.equal(result.status, 1, result.stderr);
+    const data = JSON.parse(result.stdout);
+    assert.equal(data.complete, false);
+    assert.ok(data.skippedPaths.includes("tsconfig.json"));
+    assert.equal(data.skippedPaths.filter(p => p === "tsconfig.json").length, 1);
+    assert.deepEqual(data.candidates.map(x => x.file), ["main.ts"]);
+    assert.doesNotMatch(result.stdout + result.stderr, /PRIVATE/);
+  };
+  for (const data of [
+    "{ /* PRIVATE", Buffer.from([0xff]), " ".repeat(2 * 1024 * 1024 + 1),
+    '{"extends":"./base.json"}', '{"extends":"../PRIVATE.json"}', '{"extends":"PRIVATE/package"}', '{"extends":"./PRIVATE"}',
+    '{"compilerOptions":{"paths":{"@lib":"./PRIVATE"}}}',
+    '{"compilerOptions":{"paths":{"@lib":["../PRIVATE"]}}}',
+  ]) {
+    put("tsconfig.json", data);
+    check();
+  }
+  rmSync(join(root, "tsconfig.json"));
+  symlinkSync("base.json", join(root, "tsconfig.json"));
+  check();
+});
+
+test("TypeScript caches misses, bounds distinct alias searches and keeps relative imports", t => {
+  const paths = Object.fromEntries(Array.from({ length: 1000 }, (_, i) => ["pkg" + i + "/*", ["./lib/*"]]));
+  const { put, run } = project(t, {
+    "tsconfig.json": JSON.stringify({ compilerOptions: { paths } }),
+    "safe.ts": "", "main.ts": 'import "external";\n'.repeat(1100) + 'import "./safe";',
+  });
+  assert.equal(run("--json", "safe.ts").status, 0);
+  put("main.ts", Array.from({ length: 1100 }, (_, i) => 'import "external' + i + '";\n').join("") + 'import "./safe";');
+  const limited = run("--json", "safe.ts");
+  assert.equal(limited.status, 1, limited.stderr);
+  const data = JSON.parse(limited.stdout);
+  assert.deepEqual(data.skippedPaths, ["tsconfig.json"]);
+  assert.deepEqual(data.candidates.map(x => [x.file, x.line]), [["main.ts", 1101]]);
+});
+
+test("TypeScript path lookup handles inherited baseUrl and substitutions with literal dollar signs", t => {
+  const { run } = project(t, {
+    "base/options.json": '{"compilerOptions":{"baseUrl":"../src","paths":{"@/*":["*"]}}}',
+    "app/tsconfig.json": '{"extends":"../base/options"}',
+    "app/consumer.cts": 'import "@/symbols/$&.cjs"; import "@/entry.js?raw";',
+    "src/symbols/$&.d.cts": "", "src/entry.ts": "",
+    "app/nested/tsconfig.json": '{"extends":"../tsconfig.json","compilerOptions":{"baseUrl":"./here"}}',
+    "app/nested/main.ts": 'import "@/entry.js";', "app/nested/here/entry.ts": "",
+  });
+  const result = run("--json", "app/consumer.cts");
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).candidates.map(row => row.file), ["src/entry.ts", "src/symbols/$&.d.cts"]);
+  assert.match(run("app/nested/here/entry.ts").stdout, /1  app\/nested\/main\.ts:1/);
+});
+
 test("cycles terminate and limits declare incomplete output", t => {
   const { run, put } = project(t, {
     "api/index.ts": 'export * from "../main.js";',
@@ -475,6 +659,20 @@ test("files0 preserves a leading BOM in a path and handles millions of irrelevan
   for (const suffix of ["nested//go.mod\0", "go.mod", "x".repeat(16 * 1024 * 1024)]) {
     assert.equal(run(list + suffix).status, 2);
   }
+});
+
+test("TypeScript keeps arbitrary JSON base names in a bounded inventory under a small heap", t => {
+  const { root } = project(t, {
+    "tsconfig.json": '{"extends":"./shared/base"}',
+    "shared/base.json": '{"compilerOptions":{"paths":{"@lib":["../lib"]}}}',
+    "lib.d.ts": "", "main.ts": 'import "@lib";',
+  });
+  const names = Array.from({ length: 650000 }, (_, i) => "data/" + i + ".json\0").join("");
+  const input = "lib.d.ts\0main.ts\0tsconfig.json\0" + names + "./shared/base.json\0";
+  const result = spawnSync(process.execPath, ["--max-old-space-size=32", script, "--files0", "lib.d.ts"],
+    { cwd: root, input, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr.slice(-200));
+  assert.match(result.stdout, /1  main\.ts:1 <- lib\.d\.ts/);
 });
 
 test("large Go packages share one import edge per consumer under a small heap", t => {

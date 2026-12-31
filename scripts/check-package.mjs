@@ -58,6 +58,9 @@ try {
   put("library/go.mod", "module example.test/library\ngo 1.21\n");
   put("library/item.go", "package library\nfunc Item() {}\n");
   put("library/client/use.go", 'package client\nimport "example.test/library"\nfunc Use() { library.Item() }\n');
+  put("tsconfig.json", '{"compilerOptions":{"paths":{"@lib/*":["./library/*"]}}}\n');
+  put("library/item.d.ts", "export type Item = number;\n");
+  put("app/client.ts", 'import type { Item } from "@lib/item.js";\n');
   put(".gitignore", ".gmstack/reports/\n");
   const git = (...args) => execFileSync("git", ["-c", "core.hooksPath=/dev/null", ...args], { cwd, env });
   git("init", "-q");
@@ -71,6 +74,9 @@ try {
   assert.equal(hints.complete, true);
   assert.deepEqual(hints.candidates.map(({ file, distance }) => [file, distance]),
     [["library/client/use.go", 1], ["app/use.go", 2]]);
+  const types = JSON.parse(cli("gm/scripts/impact", 0, "--json", "library/item.d.ts"));
+  assert.equal(types.complete, true);
+  assert.deepEqual(types.candidates.map(({ file, target }) => [file, target]), [["app/client.ts", "library/item.d.ts"]]);
   assert.equal(cli("gm/scripts/source", 0, "library/item.go:2-2"), "library/item.go:2-2\nfunc Item() {}\n");
   const workspace = "verify/scripts/workspace", checker = "verify/scripts/check-report";
   const preview = JSON.parse(cli(workspace, 0, "discover"));

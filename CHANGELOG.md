@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.14.0
+
+- Trace TypeScript consumers through declaration files, index entries and extension substitutions. Prefer TypeScript source and declarations when resolving a JavaScript specifier in TypeScript.
+- Follow paths and baseUrl from the nearest inventoried tsconfig.json, including local JSONC inheritance, exact keys, wildcards and ordered fallbacks. Bound config reads and alias searches, report incomplete analysis and never execute project code.
+- Exercise declaration imports through an alias in the installed npm package.
+
 ## 1.13.6
 
 - Run the generated Gitleaks directory scan from inside the private copy so an excluded temporary parent cannot hide uncommitted files. Keep relative configurations, the project ignore file and the scanner executable anchored at the original root. Existing projects can review a fresh preview before updating their entry.

@@ -43,7 +43,7 @@ node scripts/bench-logs.mjs 96 5
 node scripts/bench-source.mjs 5
 ~~~
 
-The [package smoke test](../scripts/check-package.mjs) packs and installs the plugin offline in a disposable path with spaces. It exercises skill discovery, routing, source selection, Go impact tracing, workspace evidence, reuse and a synthetic finding under a child package. Pass the path to a trusted local npm archive to check an existing build.
+The [package smoke test](../scripts/check-package.mjs) packs and installs the plugin offline in a disposable path with spaces. It exercises skill discovery, routing, source selection, Go impact tracing, TypeScript aliases and declarations, workspace evidence, reuse and a synthetic finding under a child package. Pass the path to a trusted local npm archive to check an existing build.
 
 Before importing the plugin, the smoke test runs Gitleaks from inside the installation. An archive or an absolute path under `node_modules` can produce a successful scan of zero bytes. The [package scan rules](../scripts/package-scan.toml) extend the default rules with two coverage checks for public text in `package.json` and `skills/gm/SKILL.md`. Both must appear exactly once in the redacted JSON report. Scanner errors, missing controls and additional findings fail the check. For a finding, unpack the trusted archive into a fresh directory, enter `package/` and run `gitleaks dir --redact --ignore-gitleaks-allow .` to investigate with the default rules. CI uses Gitleaks 8.30.1.
 
