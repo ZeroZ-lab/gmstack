@@ -8,8 +8,10 @@ import { join } from "node:path";
 import { render } from "../skills/init/scripts/verify-template.mjs";
 import { isolateFixtureGit } from "./fixture-git.mjs";
 
-const root = mkdtempSync(join(tmpdir(), "gmstack-scan-test-"));
+const temp = mkdtempSync(join(tmpdir(), "gmstack-scan-test-"));
+const root = join(temp, "project");
 try {
+  mkdirSync(root);
   const env = isolateFixtureGit({ ...process.env });
   for (const key of ["GITLEAKS_CONFIG", "GITLEAKS_CONFIG_TOML"]) delete env[key];
   const git = (...args) => execFileSync("git", ["-c", "core.hooksPath=/dev/null", ...args], { cwd: root, env });
@@ -19,7 +21,8 @@ try {
   const pass = ["true"];
   put("scripts/verify.sh", render({ tier: "S", format: pass, lint: pass, typecheck: pass,
     build: null, test: pass, arch: pass, "secret-scan": ["gmstack_scan"] }));
-  put(".gitleaks.toml", '[[rules]]\nid="synthetic"\ndescription="test only"\nregex="GMSTACK_CONTROL_[0-9]{8}"\n');
+  const config = '[extend]\nuseDefault=true\n[[rules]]\nid="synthetic"\ndescription="test only"\nregex="GMSTACK_CONTROL_[0-9]{8}"\n';
+  put(".gitleaks.toml", config);
   put(".gitignore", ".gmstack/reports/\nignored.txt\n");
   const marker = "GMSTACK_CONTROL_" + "12345678";
   put("ignored.txt", marker);
@@ -34,9 +37,25 @@ try {
     if (expected) assert.match(log, /leaks found: 1/);
     console.log(label, "matched");
   }
+  // The default rules exclude node_modules. An absolute scan target under
+  // this parent can otherwise pass without inspecting any candidate bytes.
+  const scratch = join(temp, "node_modules", "build space");
+  mkdirSync(scratch, { recursive: true });
+  env.TMPDIR = scratch;
+  put(".git/info/exclude", "*\n");
+  verify("empty inventory", 0);
+  put(".git/info/exclude", ".gitleaksignore\nlocal rules.toml\n");
   verify("unborn clean", 0);
   put("new file", marker);
-  verify("untracked", 1);
+  verify("untracked under excluded temporary parent", 1);
+  put(".gitleaksignore", "new file:synthetic:1\n");
+  verify("ignored fingerprint outside the copy", 0);
+  // A different rule ID must still flag the same text despite that ignore.
+  put("local rules.toml", config.replace('id="synthetic"', 'id="override"'));
+  env.GITLEAKS_CONFIG = "./local rules.toml";
+  verify("relative config outside the copy", 1);
+  delete env.GITLEAKS_CONFIG;
+  rmSync(join(root, ".gitleaksignore"));
   mkdirSync(join(root, "nested/scripts"), { recursive: true });
   put("nested/scripts/verify.sh", readFileSync(join(root, "scripts/verify.sh")));
   verify("nested package sees sibling", 1, join(root, "nested"));
@@ -53,5 +72,5 @@ try {
   git("add", "new file");
   verify("history only", 1);
 } finally {
-  rmSync(root, { recursive: true, force: true });
+  rmSync(temp, { recursive: true, force: true });
 }

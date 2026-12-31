@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.6
+
+- Run the generated Gitleaks directory scan from inside the private copy so an excluded temporary parent cannot hide uncommitted files. Keep relative configurations, the project ignore file and the scanner executable anchored at the original root. Existing projects can review a fresh preview before updating their entry.
+- Check the default rules with a synthetic finding under an excluded temporary parent, an empty candidate list and ignored project settings.
+
 ## 1.13.5
 
 - Include Go workspace callers that import a local replacement required by another member. Respect unversioned go.work overrides, keep inactive replacements out of the graph and widen incremental checks for ambiguous providers.

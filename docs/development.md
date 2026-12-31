@@ -31,7 +31,7 @@ Import [the Git test setup](../tests/git-env.mjs) in suites that create disposab
 
 ### Scanner controls and benchmarks
 
-The [scanner control](../scripts/check-scan.mjs) uses an installed Gitleaks supporting `detect`, `git --staged` and `dir`. It initializes a temporary repository, configures a synthetic rule and checks redaction, ignored files, untracked files, sibling package coverage, staged-only changes, current files and history.
+The [scanner control](../scripts/check-scan.mjs) uses an installed Gitleaks supporting `detect`, `git --staged`, `dir` and `--gitleaks-ignore-path`. It adds a synthetic rule to the default rules and puts the temporary copy under `node_modules`. It checks an empty inventory, redaction, project ignores and relative configuration, untracked files, sibling package coverage, staged-only changes, current files and history.
 
 ~~~sh
 node scripts/check-scan.mjs

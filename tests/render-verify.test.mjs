@@ -205,6 +205,50 @@ exit 0
   scan(1);
 });
 
+test("directory scan uses the copy as its working directory and preserves project settings", t => {
+  const root = project(t);
+  const temp = project(t);
+  const scratch = join(temp, "node_modules", "build space");
+  mkdirSync(scratch, { recursive: true });
+  assert.equal(spawnSync("git", ["init", "-q"], { cwd: root }).status, 0);
+  writeFileSync(join(root, ".git/info/exclude"), "tools/\n*.toml\n.gitleaksignore\n");
+  writeFileSync(join(root, ".gitleaks.toml"), "default");
+  writeFileSync(join(root, "other rules.toml"), "explicit");
+  writeFileSync(join(root, ".gitleaksignore"), "project");
+  writeFileSync(join(root, "visible"), "candidate");
+  mkdirSync(join(root, "tools"));
+  writeFileSync(join(root, "tools/gitleaks"), `#!/bin/sh
+[ "$1" = dir ] || exit 0
+while [ "$#" -gt 1 ]; do
+  if [ "$1" = --gitleaks-ignore-path ]; then shift; ignore=$1; fi
+  shift
+done
+[ "$1" = . ] && [ "$(cat visible)" = candidate ] && [ ! -d .git ] || exit 21
+[ ! -e .gitleaksignore ] && [ "$(cat "$ignore/.gitleaksignore")" = project ] || exit 22
+if [ "$EXPECT" = inline ]; then
+  [ "$GITLEAKS_CONFIG_TOML" = inline ] && [ -z "$GITLEAKS_CONFIG" ] || exit 23
+else
+  [ "$(cat "$GITLEAKS_CONFIG")" = "$EXPECT" ] || exit 24
+fi
+echo "checked $EXPECT"
+`, { mode: 0o755 });
+  const script = render(pipeline({ "secret-scan": ["gmstack_scan"] }), root).stdout;
+  const env = { ...process.env, TMPDIR: scratch, PATH: "./tools:" + process.env.PATH };
+  delete env.GITLEAKS_CONFIG;
+  delete env.GITLEAKS_CONFIG_TOML;
+  for (const settings of [
+    { EXPECT: "default" },
+    { EXPECT: "explicit", GITLEAKS_CONFIG: "./other rules.toml" },
+    { EXPECT: "explicit", GITLEAKS_CONFIG: join(root, "other rules.toml") },
+    { EXPECT: "inline", GITLEAKS_CONFIG_TOML: "inline" },
+  ]) {
+    const result = verify(root, script, { ...env, ...settings });
+    assert.equal(result.status, 0, result.log);
+    assert.ok(result.log.includes("checked " + settings.EXPECT));
+    assert.deepEqual(readdirSync(scratch), []);
+  }
+});
+
 test("bulk scan copies regular candidate paths literally without following replaced parents", t => {
   const root = project(t);
   const git = (...args) => {

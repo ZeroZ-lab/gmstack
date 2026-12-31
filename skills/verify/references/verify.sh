@@ -105,10 +105,23 @@ gmstack_scan() (
   else
     echo "No regular candidate files"
   fi
+  # Resolve project settings and a relative PATH before moving into the copy.
+  project=$PWD
   if [ -f .gitleaks.toml ] && [ -z "${GITLEAKS_CONFIG:-}${GITLEAKS_CONFIG_TOML:-}" ]; then
-    export GITLEAKS_CONFIG="$PWD/.gitleaks.toml"
+    export GITLEAKS_CONFIG="$project/.gitleaks.toml"
   fi
-  gitleaks dir --no-banner --redact "$tmp/tree"
+  case "${GITLEAKS_CONFIG:-}" in
+    ""|/*) ;;
+    *) export GITLEAKS_CONFIG="$project/$GITLEAKS_CONFIG" ;;
+  esac
+  scanner=$(command -v gitleaks) || { echo "Missing gitleaks" >&2; exit 127; }
+  case "$scanner" in /*) ;; *) scanner="$project/$scanner" ;; esac
+  # An absolute target under an excluded ancestor (e.g. node_modules) can
+  # pass with zero bytes scanned. Only expose candidate-relative paths.
+  (
+    cd "$tmp/tree" || exit 2
+    "$scanner" dir --no-banner --redact --gitleaks-ignore-path "$project" .
+  )
 )
 
 run_step format      npm run format:check
