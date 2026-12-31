@@ -19,7 +19,7 @@ function words(line) {
   return fields;
 }
 
-function references(text, dir) {
+function references(text, dir, overrides) {
   const required = new Set(), replacements = new Map(), uses = new Set();
   let group;
   for (const line of sourceLines(text)) {
@@ -44,6 +44,9 @@ function references(text, dir) {
     } else if (kind === "replace") {
       const arrow = args.indexOf("=>");
       if (arrow !== 1 && arrow !== 2) return;
+      // An unversioned go.work directive overrides all member replacements
+      // for this name, even when it points to a remote module.
+      if (arrow === 1) overrides?.add(args[0]);
       // A version on the right denotes a module, not a local directory.
       if (args.length === arrow + 3 && /^v[0-9]/.test(args.at(-1)) &&
           !/^(?:\.{1,2}\/|\/)/.test(args[arrow + 1])) continue;
@@ -87,10 +90,10 @@ function* moduleFiles(repo, visible, sources, paths) {
 // A longer module path does not guarantee it contains a given package.
 // Index Git paths only, never open a path assembled from an import string.
 function packageDirectories(repo, visible, sources, consumers) {
-  const groups = new Set(Array.from(consumers.values(), entry => entry.members));
+  const groups = new Set(Array.from(consumers.values(), entry => entry.providers));
   const dirs = new Map();
-  for (const members of groups) {
-    for (const path of members.values()) dirs.set(path, new Set());
+  for (const providers of groups) {
+    for (const path of providers.values()) if (path) dirs.set(path, new Set());
   }
   // Go's ambiguity check counts directories with only test files too.
   for (const { path, relative } of moduleFiles(repo, visible, sources, dirs)) {
@@ -111,7 +114,8 @@ function sourceImports(root, repo, visible, consumers, sources) {
       if (name.length > 4096) return false;
       const matches = [];
       for (let end = name.length; end > 0; end = name.lastIndexOf("/", end - 1)) {
-        const target = entry.members.get(name.slice(0, end));
+        const target = entry.providers.get(name.slice(0, end));
+        if (target === null) return false;
         if (target) matches.push({ target, dir: name.slice(end + 1) || "." });
       }
       if (!matches.length) continue;
@@ -150,14 +154,15 @@ export function addGoImports(root, repo, visible, packages, sources) {
   }
 
   function workspace(dir, file) {
+    const overrides = new Set();
     let refs;
-    try { refs = references(repo.read(file), dir); }
+    try { refs = references(repo.read(file), dir, overrides); }
     catch { unresolved = true; return; }
     if (!refs) {
       unresolved = true;
       return;
     }
-    const members = new Map();
+    const members = new Map(), required = new Set();
     for (const use of refs.uses) {
       const path = target(dir, use);
       const mod = path === "." ? moduleAt(".") : modules.get(path);
@@ -166,13 +171,24 @@ export function addGoImports(root, repo, visible, packages, sources) {
         continue;
       }
       members.set(mod.name, path);
+      for (const name of mod.required) required.add(name);
       // Member replacements can also affect a different workspace module.
       for (const [name, dirs] of mod.replacements) {
+        if (overrides.has(name)) continue;
         if (!refs.replacements.has(name)) refs.replacements.set(name, new Set());
         for (const dest of dirs) refs.replacements.get(name).add(dest);
       }
     }
-    return { members, replacements: refs.replacements };
+    // A requirement in any main module can enable a local replacement for
+    // all members. The replacement itself does not become a main module.
+    const providers = new Map(members);
+    for (const [name, dirs] of refs.replacements) {
+      if (!required.has(name) || members.has(name)) continue;
+      const [path] = dirs;
+      // Don't guess a version or inspect an undeclared or hidden module.
+      providers.set(name, dirs.size === 1 && modules.has(path) ? path : null);
+    }
+    return { members, providers, replacements: refs.replacements };
   }
   function nearest(path) {
     for (let dir = path; ; dir = posix.dirname(dir)) {
@@ -198,19 +214,19 @@ export function addGoImports(root, repo, visible, packages, sources) {
       if (packages.has(dir)) edges.add(dir);
       else unresolved = true;
     }
-    // No source scan is needed when every other member is already required.
-    let otherMembers = active ? work.members.size - 1 : 0;
+    // Skip source reads only when require already covers every provider.
+    let remaining = active ? work.providers.size - 1 : 0;
     for (const name of mod.required) {
-      if (active && work.members.has(name) && name !== mod.name) {
-        add(work.members.get(name));
-        otherMembers--;
+      if (active && name !== mod.name && work.providers.has(name)) {
+        if (work.members.has(name)) add(work.members.get(name));
+        remaining--;
       }
       // Include possible version-specific targets conservatively. The
       // planner has no module cache and does not perform version selection.
       for (const dir of replacements.get(name) ?? []) add(dir);
     }
     packages.set(path, [...edges]);
-    if (otherMembers) consumers.set(path, { members: work.members, inferred: new Set() });
+    if (remaining) consumers.set(path, { providers: work.providers, inferred: new Set() });
   }
   if (consumers.size) {
     try {

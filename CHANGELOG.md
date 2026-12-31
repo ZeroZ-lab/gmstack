@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.5
+
+- Include Go workspace callers that import a local replacement required by another member. Respect unversioned go.work overrides, keep inactive replacements out of the graph and widen incremental checks for ambiguous providers.
+
 ## 1.13.4
 
 - Update the npm, Claude Code and Codex version metadata. Plugin behavior is unchanged from 1.13.3.

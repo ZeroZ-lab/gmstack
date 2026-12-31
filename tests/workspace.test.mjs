@@ -926,6 +926,88 @@ test("Go workspace imports select a member and its consumers without a require d
   assert.equal(calls(), "");
 });
 
+for (const at of ["go.work", "member"]) {
+  test("Go imports use a peer's requirement with a local replacement in " + at, t => {
+    const { run, put, baseline, calls, draft, entry } = implicitGoWorkspace(t);
+    entry("extra");
+    draft.packages.push({ path: "extra", dependsOn: [] });
+    put(".gmstack/workspace.json", JSON.stringify(draft));
+    put("go.work", "go 1.21\nuse (\n ./packages/api\n ./apps/other\n)\n" +
+      (at === "go.work" ? "replace example.test/lib => ./packages/lib\n" : ""));
+    put(other + "/go.mod", "module example.test/host\nrequire example.test/lib v0.1.0\n" +
+      (at === "member" ? "replace example.test/lib => ../../packages/lib\n" : ""));
+    put(api + "/use_test.go", 'package api_test\nimport _ "example.test/lib/num"\n');
+    put(lib + "/num/value.go", "package num\n");
+    baseline();
+    const preview = run("discover");
+    assert.equal(preview.status, 0, preview.stderr);
+    assert.deepEqual(preview.data.draft, draft);
+    assert.equal(preview.data.unresolved, false);
+    assert.deepEqual(preview.data.dependencies[api], [lib]);
+    assert.deepEqual(preview.data.dependencies[other], [lib]);
+    const plan = run("plan", "--since", "HEAD");
+    assert.deepEqual(plan.data.selected, [lib, api, app, other, "."]);
+    // Requiring every other main module must not suppress the source scan.
+    put(api + "/go.mod", "module example.test/api\nrequire example.test/host v0.1.0\n");
+    assert.deepEqual(run("discover").data.dependencies[api], [other, lib]);
+    put(api + "/use_test.go", 'package api_test\nimport _ "example.test/library/num"\n');
+    assert.deepEqual(run("discover").data.dependencies[api], [other]);
+    assert.equal(calls(), "");
+  });
+}
+
+test("Go imports only use local replacements enabled by the active workspace", t => {
+  const { run, put, calls } = implicitGoWorkspace(t);
+  put("go.work", "go 1.21\nuse (\n .\n ./packages/api\n)\nreplace example.test/lib => ./packages/lib\n");
+  put("go.mod", "module example.test/host\n");
+  put(other + "/go.mod", "module example.test/other\nrequire example.test/lib v0.1.0\n");
+  put(api + "/client.go", 'package api\nimport _ "example.test/lib"\n');
+  put(lib + "/value.go", 'package lib\nimport _ "example.test/api"\n');
+  assert.deepEqual(run("discover").data.dependencies[api], []);
+  put("go.mod", "module example.test/host\nrequire example.test/lib v0.1.0\n");
+  const preview = run("discover");
+  assert.equal(preview.status, 0, preview.stderr);
+  assert.equal(preview.data.unresolved, false);
+  assert.deepEqual(preview.data.dependencies[api], [lib]);
+  assert.deepEqual(preview.data.dependencies[lib], [], "a replacement is not a workspace member");
+  put("go.work", "go 1.21\nuse (\n .\n ./packages/api\n)\nreplace example.test/lib => ../outside\n");
+  assert.equal(run("discover").data.unresolved, true);
+  assert.equal(calls(), "");
+});
+
+test("Go workspace replacements override member rules and ambiguous versions widen checks", t => {
+  const { run, put, baseline, calls } = implicitGoWorkspace(t);
+  const work = "go 1.21\nuse (\n ./packages/api\n ./apps/other\n)\n";
+  put(other + "/go.mod", "module example.test/host\nrequire example.test/lib v0.1.0\n" +
+    "replace example.test/lib v0.1.0 => ../../apps/web\n");
+  put(app + "/go.mod", "module example.test/lib\n");
+  put(api + "/client.go", 'package api\nimport _ "example.test/lib"\n');
+  put("go.work", work + "replace example.test/lib => ./packages/lib\n");
+  const local = run("discover");
+  assert.equal(local.data.unresolved, false);
+  assert.deepEqual(local.data.dependencies[api], [lib]);
+  assert.deepEqual(local.data.dependencies[other], [lib]);
+  put("go.work", work + "replace example.test/lib => example.test/remote v0.1.0\n");
+  const remote = run("discover");
+  assert.deepEqual(remote.data.dependencies[api], []);
+  assert.deepEqual(remote.data.dependencies[other], []);
+  put("go.work", work + "replace example.test/lib v0.2.0 => ./packages/lib\n");
+  baseline();
+  assert.equal(run("plan", "--since", "HEAD").data.reason, "unresolved local dependency");
+  assert.equal(calls(), "");
+});
+
+test("Go imports disambiguate overlapping members and required replacements by package directory", t => {
+  const { run, put, calls } = overlappingGoModules(t);
+  put("go.work", "go 1.21\nuse (\n ./packages/api\n ./apps/other\n)\nreplace example.test/lib => ./packages/lib\n");
+  put(other + "/go.mod", "module example.test/lib/inner\nrequire example.test/lib v0.1.0\n");
+  put(lib + "/inner/tool/value.go", "package tool\n");
+  assert.deepEqual(run("discover").data.dependencies[api], [lib]);
+  put(other + "/tool/value.go", "package tool\n");
+  assert.equal(run("discover").data.unresolved, true);
+  assert.equal(calls(), "");
+});
+
 function overlappingGoModules(t) {
   const data = implicitGoWorkspace(t);
   data.put(other + "/go.mod", "module example.test/lib/inner\ngo 1.21\n");
