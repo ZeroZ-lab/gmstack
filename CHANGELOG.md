@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.14.3
+
+- Omit unchanged guides during combined feature and source reads with `--seen-context`. When all three match, return the same output, diagnostics and exit status as `source.mjs`. Retain seen markers for guidance-only reads and workflow resolution.
+- Use the first read for any needed guidance and plain source reads for follow-ups. Load shared delivery rules only when missing. Preserve every numbered step and verify the installed helper against two files.
+
 ## 1.14.2
 
 - Recognize complete `--start` workflows with context IDs in routing and flow evaluation. Validate returned blocks and keep marker-only output, failed commands and discovery listings out of the read count.

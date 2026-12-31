@@ -78,6 +78,11 @@ try {
   assert.equal(types.complete, true);
   assert.deepEqual(types.candidates.map(({ file, target }) => [file, target]), [["app/client.ts", "library/item.d.ts"]]);
   assert.equal(cli("gm/scripts/source", 0, "library/item.go:2-2"), "library/item.go:2-2\nfunc Item() {}\n");
+  const first = cli("gm/scripts/feature-context", 0, "--context-ids", "library/item.go:2-2");
+  const seen = [...first.matchAll(/^Context #([a-f0-9]{32})$/gm)].flatMap(m => ["--seen-context", m[1]]);
+  assert.equal(seen.length, 6);
+  assert.equal(cli("gm/scripts/feature-context", 0, ...seen, "library/item.d.ts:1-1"),
+    "library/item.d.ts:1-1\nexport type Item = number;\n");
   const workspace = "verify/scripts/workspace", checker = "verify/scripts/check-report";
   const preview = JSON.parse(cli(workspace, 0, "discover"));
   assert.deepEqual(preview.added, []);

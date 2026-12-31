@@ -337,10 +337,37 @@ test("an incomplete plugin cannot return partial feature instructions", () => {
   const script = join(dir, "feature-context.mjs");
   cpSync(resolve(BUNDLED, "../scripts/feature-context.mjs"), script);
   cpSync(resolve(BUNDLED, "../../plan"), join(root, "plan"), { recursive: true });
+  const help = spawnSync("node", [script, "--help"], { encoding: "utf8" });
+  assert.equal(help.status, 0, help.stderr);
+  assert.match(help.stdout, /source\.mjs/);
   const result = spawnSync("node", [script], { encoding: "utf8" });
   assert.notEqual(result.status, 0);
   assert.equal(result.stdout, "");
   assert.match(result.stderr, /tdd/);
+});
+
+test("changed feature guides return in full while unchanged guides stay out of source output", () => {
+  const { root } = setup();
+  const dir = join(root, "skills");
+  for (const skill of ["gm", "plan", "tdd"]) cpSync(resolve(BUNDLED, "../../" + skill), join(dir, skill), { recursive: true });
+  const file = join(dir, "tdd/SKILL.md");
+  writeFileSync(join(root, "code.js"), "original();\n");
+  const run = (...flags) => spawnSync(process.execPath, [join(dir, "gm/scripts/feature-context.mjs"),
+    ...flags, "code.js:1-1"], { cwd: root, encoding: "utf8" });
+  const first = run("--context-ids");
+  const seen = [...first.stdout.matchAll(/^Context #([a-f0-9]{32})$/gm)].flatMap(m => ["--seen-context", m[1]]);
+  assert.equal(seen.length, 6);
+  writeFileSync(file, readFileSync(file, "utf8") + "\nNew test rule.\n");
+  const next = run(...seen);
+  assert.equal(next.status, 0, next.stderr);
+  assert.match(next.stdout, /# TDD\n[\s\S]*New test rule\.\n\nContext #[0-9a-f]{32}/);
+  assert.doesNotMatch(next.stdout, /^# Plan$|^# Good tests$| = seen #/m);
+  assert.ok(!seen.includes(next.stdout.match(/^Context #(.+)$/m)[1]));
+  assert.ok(next.stdout.endsWith("code.js:1-1\noriginal();\n"));
+  rmSync(file);
+  const missing = run(...seen);
+  assert.notEqual(missing.status, 0);
+  assert.equal(missing.stdout, "");
 });
 
 test("init defines project boundaries before scaffolding and checks enforcement before handoff", () => {

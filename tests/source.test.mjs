@@ -113,6 +113,32 @@ test("feature context suppresses only matching guides while refreshing source an
   assert.equal(batch("--seen-context", "invalid").status, 2);
 });
 
+test("a fully visible guide set returns exactly the source command result", t => {
+  const { cwd, put, run } = fixture(t, "oldValue();\n");
+  put("b.js", "newValue();\n");
+  const batch = (...args) => spawnSync(process.execPath, [context, ...args], { cwd, encoding: "utf8" });
+  const first = batch("--context-ids", "--ids", "a.js:1-1");
+  assert.equal(first.status, 0, first.stderr);
+  const ids = [...first.stdout.matchAll(/^Context #([0-9a-f]{32})$/gm)].map(m => m[1]);
+  assert.equal(ids.length, 3);
+  const known = ids.flatMap(id => ["--seen-context", id]);
+  const rangeID = first.stdout.match(/^a\.js:1-1 #([0-9a-f]{32})$/m)[1];
+  for (const args of [["b.js:1-1"], ["--ids", "b.js:1-1"], ["--seen", rangeID, "a.js:1-1", "b.js:1-1"],
+    ["-s", "newValue,missing", "b.js"], ["--max-bytes", "2", "a.js:1-1"], ["../outside:1-1"]]) {
+    const expected = run(...args);
+    const actual = batch(...known, ...args);
+    assert.equal(actual.status, expected.status, args.join(" "));
+    assert.equal(actual.stderr, expected.stderr);
+    assert.equal(actual.stdout, expected.stdout);
+  }
+  const partial = batch("--seen-context", ids[1], "b.js:1-1");
+  assert.equal(partial.status, 0);
+  assert.match(partial.stdout, /^# Plan$/m);
+  assert.match(partial.stdout, /^# Good tests$/m);
+  assert.doesNotMatch(partial.stdout, /^# TDD$| = seen #/m);
+  assert.equal(batch(...known).stdout.match(/ = seen #/g).length, 3);
+});
+
 test("dense matches stay within the heap budget and do not suppress later small ranges", t => {
   const { cwd } = fixture(t, "x\n".repeat(1000000) + "\n最后()\r\n");
   const r = spawnSync(process.execPath, ["--max-old-space-size=32", script, "-s", "x", "-C", "0",

@@ -2,7 +2,7 @@
 
 **When**: something is broken, throwing, wrong, or failing — even when the cause looks obvious. If the user wants only a diagnosis, use [investigation](investigation.md).
 
-**Start**: before step 1, create the task list and follow [shared delivery](../references/delivery.md#shared-delivery). Read it now if absent below.
+**Start**: before step 1, create the task list and follow [shared delivery](../references/delivery.md#shared-delivery) once. Load missing rules.
 
 If a safe local project check includes the reported incident, run it on unchanged production code before narrowing the reproduction. Distinguish a setup failure from the symptom. Use documented local recovery when available and retry. Inspect the failing step even if the wrapper exits zero. Keep the setup and original evidence for handoff. If the check is unsafe, expensive or unavailable, record why and use the smallest faithful reproduction.
 

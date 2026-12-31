@@ -20,21 +20,29 @@ Session hints follow the same precedence as [project playbooks](../skills/gm/ref
 
 ### Avoid rereading the same instructions
 
-For a repeated lookup in one conversation, set `gm` to the installed gm skill directory and run the following from the project root.
+Use native Skill and Read tools when available. Keep a complete visible workflow and its shared rules for the current task. If `--start` supplied `Delivery checks`, use that copy. After `--show` or a truncated response, load any missing rules. Follow project requirements for explicit invocations.
+
+For a shell host without native tools, set `gm` to the installed gm skill directory. For an unambiguous feature, run the resolver alone first. Check its exit status and output before investigating.
 
 ~~~sh
-node "$gm/scripts/check-playbooks.mjs" --context-ids --start feature
-node "$gm/scripts/feature-context.mjs" --context-ids --ids src/entry.mjs:1-25
+node "$gm/scripts/check-playbooks.mjs" --start feature
 ~~~
 
-An instruction block ends with `Context #` and a 32-character ID. For each block still visible, prepend `--seen-context ID` on a later call. Omit the hash sign. For example, given a shared delivery ID, a guide ID and a separate source range ID, run
+When planning and test guidance is needed, combine it with the first bounded read. For later reads, or if the guidance is already available, use `source.mjs` directly. Adapt the paths and ranges to the project.
+
+~~~sh
+node "$gm/scripts/feature-context.mjs" src/entry.mjs:1-25
+node "$gm/scripts/source.mjs" src/parser.mjs:1-20
+~~~
+
+To check for changes on later calls, request IDs up front with `check-playbooks.mjs --context-ids --start feature` or `feature-context.mjs --context-ids src/entry.mjs:1-25`. Each instruction block ends with `Context #` and a 32-character ID. On a later call, prepend `--seen-context ID` for each complete block still visible. Use the IDs from earlier calls without hash signs.
 
 ~~~sh
 node "$gm/scripts/check-playbooks.mjs" --seen-context "$delivery" --start bug-fix
-node "$gm/scripts/feature-context.mjs" --seen-context "$guide" --seen "$range" src/entry.mjs:1-25
+node "$gm/scripts/feature-context.mjs" --seen-context "$plan" --seen-context "$tdd" --seen-context "$examples" src/parser.mjs:1-20
 ~~~
 
-Repeat the flags for additional blocks. Changed content returns in full. The workflow helper always reports custom discovery and problems. The feature helper preserves source diagnostics and exit status. The tools store no session cache. Omit seen IDs after a context reset or handoff, or whenever the original instructions are unavailable. Use the normal resolver for custom workflows and local delivery.
+Workflow resolution still checks extensions. An unchanged block gets a seen marker. When requesting source, the feature helper omits matching guides entirely and returns changed or missing guides in full. If all match, the output and exit status match `source.mjs`. Source range IDs use the separate `--ids` and `--seen ID` options. No session state is saved. Omit all seen IDs after a handoff, reset or loss of context. Use normal discovery for custom workflows and local delivery.
 
 ## Planning
 
@@ -137,15 +145,9 @@ Read the result for **each** variant. Exit 0 means all variants survived. Exit 1
 
 ### Feature implementation
 
-Choose the investigation tools that fit the project. For an optional bounded source read with planning and test guidance, set `gm` to the installed gm skill directory and adapt the symbol and paths.
+For [bounded reads](#avoid-rereading-the-same-instructions), use `-s parse src/parser.js tests/parser.test.js` to search by symbol instead of line ranges. `feature-context.mjs` without source arguments prints the planning and test guidance with an example. It omits chat-only formatting and negative examples. Consult the linked originals when those matter.
 
-```sh
-node "$gm/scripts/feature-context.mjs" --ids -s parse src/parser.js tests/parser.test.js
-```
-
-The command loads the installed plan, TDD and good-test rules, then runs `source.mjs` with the same arguments. With no arguments it prints guidance and an example only.
-
-For follow-up reads, `source.mjs` accepts `--seen ID` for each still-visible block. Identical blocks retain file and line references. Changed content prints again. Check gaps after a nonzero exit or truncated output. The byte budget covers source blocks only. Inspect the fresh diff and verify separately.
+Pass `--seen ID` to `source.mjs` for each still-visible range. Unchanged content retains file and line references. Changed content prints again. Check gaps after a nonzero exit or truncated output. The byte budget covers source blocks only. Inspect the fresh diff and verify separately.
 
 Link each acceptance criterion to its test and real-entry results. Use existing project reports to avoid duplicate bookkeeping.
 

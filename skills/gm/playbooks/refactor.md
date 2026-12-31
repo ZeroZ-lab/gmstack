@@ -2,7 +2,7 @@
 
 **When**: restructuring code without changing what it does — renaming, extracting, moving, simplifying, replacing an internal API, migrating callers.
 
-**Start**: before step 1, create the task list and follow [shared delivery](../references/delivery.md#shared-delivery). Read it now if absent below.
+**Start**: before step 1, create the task list and follow [shared delivery](../references/delivery.md#shared-delivery) once. Load missing rules.
 
 The contract is **behavior unchanged**, proven by tests that ran before and after. A refactor that changes behavior is a feature or a fix: stop and switch playbooks.
 

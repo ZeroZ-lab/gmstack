@@ -2,9 +2,9 @@
 
 **When**: adding new behavior — a feature, an option, an endpoint, a screen.
 
-**Start**: before step 1, create the task list and follow [shared delivery](../references/delivery.md#shared-delivery). Read it now if absent below.
+**Start**: before step 1, create the task list and follow [shared delivery](../references/delivery.md#shared-delivery) once. Load missing rules.
 
-Step 3: check interfaces, dependency rules and callers. Optional tools include git grep -l, `source.mjs` for bounded reads and `feature-context.mjs` for plan and test guidance. Follow up missing or truncated evidence.
+At step 3 check interfaces, dependency rules and callers. Optional shell tools include git grep -l, `feature-context.mjs` for initial plan and test guidance, then `source.mjs`. Follow up missing or truncated evidence.
 
 Run final verification alone with its own exit and log unless reusing an eligible run.
 
