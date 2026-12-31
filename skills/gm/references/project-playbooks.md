@@ -13,25 +13,34 @@ Use a regular Markdown file for each playbook. Keep the project directory and it
 
 ## Frontmatter
 
-```markdown
----
-extends: feature, bug-fix
-when: the change touches the public CLI's flags or output
----
-```
-
 - `extends` — the bundled playbooks this one changes, comma-separated. Leave it empty (`extends:`) for a standalone playbook.
 - `when` — one sentence naming the requests it serves. Mark a nonmatching addition `skip: when does not apply`. For a nonmatching replacement, run the original step shown under `Otherwise`.
 
 ## Changing a bundled playbook
 
-The body is a list of changes. Each starts with a verb in bold and a quoted run of the bundled step's own words, then the new text:
+Each example is a whole file. For a rule that applies to several playbooks, quote wording unique to one step in **each** target. Save this one as `.gmstack/playbooks/cli-review.md`.
 
 ```markdown
+---
+extends: feature, bug-fix
+when: the change touches the public CLI's flags or output
+---
+
+- **Before** "Independent review with": Include the before and after CLI output in the review evidence.
+```
+
+Use a separate file for anchors specific to one playbook. For example, save the following as `.gmstack/playbooks/feature-docs.md`.
+
+```markdown
+---
+extends: feature
+when: a new CLI flag affects the public documentation
+---
+
 - **Before** "Investigate: read the code": Read `docs/cli.md` for the current flag style.
 - **After** "Update docs the feature changes": Regenerate `docs/cli.md` with `npm run docs`.
 - **In** "Update docs the feature changes": also add a runnable example under `examples/`.
-- **Replace** "Commit only if the user": Commit with a `Signed-off-by` trailer, only if the user allows it.
+- **Replace** "Commit only if the user": Only with permission, commit small verified units with their tests and a `Signed-off-by` trailer. Never push.
 ```
 
 | Verb | Effect |

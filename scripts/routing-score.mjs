@@ -5,6 +5,12 @@ export function scoreRouting(out, work, expect) {
   const skills = new Set();
   const playbooks = new Set();
   const reads = new Set();
+  // Count successful selections separately from the first-route verdict.
+  const loaded = new Set(), repeated = [];
+  function record(key) {
+    if (loaded.has(key)) repeated.push(key);
+    loaded.add(key);
+  }
   const { calls, said } = parseTrace(out);
   let direct = true;
   let firstRoute;
@@ -20,12 +26,14 @@ export function scoreRouting(out, work, expect) {
     if (file) reads.add(resolve(work, file));
     if (skill) {
       skills.add(skill);
+      record("skill:" + skill);
       if (skill !== "gm") firstRoute ??= { skill };
     }
     if (playbook || showing) {
       const resolved = showing ? resolvedPlaybook(command, result.content) : undefined;
       // A start/local listing or fallback still needs discovery and --show.
       if (!resolved && !playbook && !command.includes("--show")) continue;
+      if (playbook || resolved) record("playbook:" + (playbook ?? resolved.name));
       const show = resolved?.mode === "--show" ? resolved.name : undefined;
       firstRoute ??= { playbook: playbook ?? resolved?.name, viaGM: skills.has("gm"), show };
       if (playbook) playbooks.add(playbook);
@@ -43,5 +51,5 @@ export function scoreRouting(out, work, expect) {
   // Split "|" only outside parentheses so a say: regex can use alternation.
   const alternatives = expect.split(/\|(?![^(]*\))/);
   const pass = alternatives.some(alt => alt.split("&").every(meets));
-  return { pass, skills: [...skills], playbooks: [...playbooks] };
+  return { pass, skills: [...skills], playbooks: [...playbooks], repeated };
 }

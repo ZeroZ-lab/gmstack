@@ -2,11 +2,18 @@
 // The original case directories must still exist for absolute lookup paths.
 import { readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
+import { parseArgs } from "node:util";
 import { scoreRouting } from "./routing-score.mjs";
 
 const { cases } = JSON.parse(readFileSync(new URL("../evals/routing.json", import.meta.url), "utf8"));
-const dir = realpathSync(process.argv[2]);
-for (const c of cases) {
+const { values, positionals } = parseArgs({ allowPositionals: true, options: { only: { type: "string" } } });
+const ids = values.only?.split(",");
+if (positionals.length !== 1 || ids?.some(id => !cases.some(c => c.id === id))) {
+  console.error("usage: replay-routing.mjs <session-directory> [--only id,id] (use known case IDs)");
+  process.exit(2);
+}
+const dir = realpathSync(positionals[0]);
+for (const c of cases.filter(c => !ids || ids.includes(c.id))) {
   const events = readFileSync(join(dir, c.id + ".jsonl"), "utf8").trim().split("\n").map(line => JSON.parse(line));
   const prompt = readFileSync(join(dir, c.id + ".prompt"), "utf8");
   if (!prompt.trimEnd().endsWith("Request: " + c.prompt) || events.at(-1)?.type !== "turn.completed")

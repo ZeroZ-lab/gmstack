@@ -201,6 +201,78 @@
       "fixture": "empty",
       "expect": "init|skill:init",
       "prompt": "在这里新建一个叫 wordcount 的 Python 命令行项目，用来统计文件里的单词数。"
+    },
+    {
+      "id": "zh-verify-only",
+      "fixture": "project",
+      "expect": "skill:verify",
+      "prompt": "只运行项目现有的验证入口并报告结果、跳过项和缺口。不要修复。"
+    },
+    {
+      "id": "verify-only",
+      "fixture": "project",
+      "expect": "skill:verify",
+      "prompt": "Only run the existing project verification entry. Report results, skips and gaps. Do not fix anything."
+    },
+    {
+      "id": "zh-tdd-only",
+      "fixture": "project",
+      "expect": "skill:tdd",
+      "prompt": "只为现有的 tinycalc 加法行为补充回归测试，保持实现不变。"
+    },
+    {
+      "id": "tdd-only",
+      "fixture": "project",
+      "expect": "skill:tdd",
+      "prompt": "Write regression tests only for the existing tinycalc addition behavior. Leave production code unchanged."
+    },
+    {
+      "id": "zh-checklist-only",
+      "fixture": "project",
+      "expect": "skill:checklist",
+      "prompt": "仅检查 CHECKLIST.md 的结构和状态计数，不改文件，也不做发布判断。"
+    },
+    {
+      "id": "checklist-only",
+      "fixture": "project",
+      "expect": "skill:checklist",
+      "prompt": "Check only the structure and status counts of CHECKLIST.md. Leave files unchanged and make no release decision."
+    },
+    {
+      "id": "zh-deslop-only",
+      "fixture": "project",
+      "expect": "skill:deslop",
+      "prompt": "只清理本次代码 diff 中无用注释和重复空行，保持接口与行为。"
+    },
+    {
+      "id": "deslop-only",
+      "fixture": "project",
+      "expect": "skill:deslop",
+      "prompt": "Clean up only redundant comments and extra blank lines in this code diff. Preserve interfaces and behavior."
+    },
+    {
+      "id": "zh-unslop",
+      "fixture": "project",
+      "expect": "skill:unslop",
+      "prompt": "只润色这句中文说明，保留数字和命令。原文为「我们当前可以通过执行 npm test 运行全部 12 个测试」。"
+    },
+    {
+      "id": "zh-named-review",
+      "fixture": "project",
+      "expect": "review",
+      "prompt": "用 gmstack:review 对当前未提交的 diff 做独立审查，只报告发现，不要修改。"
+    },
+    {
+      "id": "named-review",
+      "fixture": "project",
+      "expect": "review",
+      "prompt": "Use gmstack:review for an independent review of the uncommitted diff. Report findings only. Do not edit."
+    },
+    {
+      "id": "diagnose-only",
+      "fixture": "project",
+      "expect": "investigation",
+      "prompt": "Diagnose only why tinycalc prints -0 for -0. Explain the cause and leave everything unchanged."
     }
   ]
 }

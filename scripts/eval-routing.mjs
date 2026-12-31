@@ -43,10 +43,10 @@ async function runCase(c) {
 }
 
 const results = await runCases(selected, concurrency, runCase);
-console.log("| Case | Expect | Result | Skills invoked | Playbooks read |");
-console.log("|---|---|---|---|---|");
+console.log("| Case | Expect | Result | Skills invoked | Playbooks read | Repeat loads |");
+console.log("|---|---|---|---|---|---|");
 for (const r of results) {
-  console.log(`| ${r.id} | ${r.expect.replaceAll("|", "\\|")} | ${r.incomplete ? "INCOMPLETE" : r.pass ? "PASS" : "FAIL"} | ${r.skills.join(", ") || "-"} | ${r.playbooks.join(", ") || "-"} |`);
+  console.log(`| ${r.id} | ${r.expect.replaceAll("|", "\\|")} | ${r.incomplete ? "INCOMPLETE" : r.pass ? "PASS" : "FAIL"} | ${r.skills.join(", ") || "-"} | ${r.playbooks.join(", ") || "-"} | ${r.repeated.join(", ") || "-"} |`);
 }
 const scored = results.filter((r) => !r.incomplete);
 const passed = scored.filter((r) => r.pass).length;

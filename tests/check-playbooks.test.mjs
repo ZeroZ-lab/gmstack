@@ -232,14 +232,20 @@ test("CLI: exit 1 and no resolved playbook when there are problems; exit 0 other
   assert.match(r4.stderr, /"x" extends feature .*run --show feature/);
 });
 
-test("the examples in references/project-playbooks.md anchor on the current bundled steps", () => {
+test("every project playbook example works as copied, including every declared target", () => {
   const doc = readFileSync(resolve(here, "../skills/gm/references/project-playbooks.md"), "utf8");
   const blocks = [...doc.matchAll(/```markdown\n([\s\S]*?)```/g)].map((m) => m[1]);
-  const changes = blocks.find((b) => b.includes("**Before**"));
-  const standalone = blocks.find((b) => /^extends:\s*$/m.test(b));
-  assert.ok(changes && standalone, "doc examples not found");
-  const r = run({ "doc-example.md": pb("extends: feature\nwhen: doc example", changes.trim()), "release-notes.md": standalone });
+  const r = run(Object.fromEntries(blocks.map((text, i) => ["example-" + i + ".md", text])));
   assert.deepEqual(r.problems, []);
+  assert.equal(r.playbooks.length, blocks.length);
+  assert.ok(r.playbooks.some(p => !p.bases.length && resolvePlaybook(r, p.name).includes("1. ")));
+  assert.ok(r.playbooks.some(p => p.bases.length > 1));
+  const verbs = new Set();
+  for (const p of r.playbooks) for (const change of p.changes) {
+    verbs.add(change.verb);
+    for (const name of p.bases) assert.ok(resolvePlaybook(r, name).includes(change.text), name);
+  }
+  assert.deepEqual(verbs, new Set(["Before", "After", "In", "Replace"]));
 });
 
 test("new playbooks override only same-name legacy files", () => {

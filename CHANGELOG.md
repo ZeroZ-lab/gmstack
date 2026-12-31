@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.14.2
+
+- Recognize complete `--start` workflows with context IDs in routing and flow evaluation. Validate returned blocks and keep marker-only output, failed commands and discovery listings out of the read count.
+- Report repeated loads separately from routing results. Expand bilingual coverage for standalone tasks and named reviews. Select archived routing cases explicitly with `--only`.
+- Provide complete project playbook examples and test every quoted change against all its targets.
+
 ## 1.14.1
 
 - Hash Go source bytes during import analysis and reuse the digest only for the same unchanged regular file in that workspace snapshot. Check file identity and nanosecond timestamps again, reopen changed files and keep the before and after snapshots independent.
