@@ -11,7 +11,7 @@ import { checklistBody } from "./checklist-fixture.mjs";
 
 const cli = fileURLToPath(new URL("../skills/checklist/scripts/recheck.mjs", import.meta.url));
 
-function fixture(t) {
+function fixture(t, nodeArgs = []) {
   const cwd = mkdtempSync(join(tmpdir(), "gm-recheck-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const put = (path, text) => writeFileSync(join(cwd, path), text);
@@ -29,7 +29,7 @@ function fixture(t) {
       "|---|---|---|---|---|---|", ...Array.from({ length: 6 }, (_, i) =>
         `| GATE-0${i + 1} | test | Yes | PASS | ${evidence[i] ?? head + " · README.md:1"} | @owner |`)].join("\n");
     put("CHECKLIST.md", text);
-    const r = spawnSync(process.execPath, [cli, "--json", ...args], { cwd, encoding: "utf8" });
+    const r = spawnSync(process.execPath, [...nodeArgs, cli, "--json", ...args], { cwd, encoding: "utf8" });
     assert.equal(readFileSync(join(cwd, "CHECKLIST.md"), "utf8"), text);
     return { ...r, data: r.stdout && JSON.parse(r.stdout) };
   };
@@ -88,6 +88,87 @@ test("optional log digests expose edits and citations outside the candidate stay
   }
   assert.doesNotMatch(result.stdout, /replacement|local\.txt|test\.log/);
 });
+
+// Observe only the fixture log inside the child running recheck. Rotate it with
+// equal-length contents and restored mtime, either on close or on the next row.
+function observeLog(t, rotate = "never") {
+  const { head, run, put } = fixture(t, ["--import", "./.gmstack/reports/watch.mjs"]);
+  put(".gmstack/reports/watch.mjs", `
+    import fs from "node:fs";
+    import { syncBuiltinESMExports } from "node:module";
+    import { resolve } from "node:path";
+    const file = resolve(".gmstack/reports/test.log");
+    const { openSync, closeSync, lstatSync } = fs;
+    const rotate = ${JSON.stringify(rotate)};
+    if (rotate !== "never") fs.utimesSync(file, 1700000000, 1700000000);
+    let opens = 0, first, changed = false;
+    function replace() {
+      changed = true;
+      const prior = fs.statSync(file);
+      fs.writeFileSync(file + ".next", Buffer.alloc(prior.size, 65));
+      fs.utimesSync(file + ".next", prior.atime, prior.mtime);
+      fs.renameSync(file + ".next", file);
+    }
+    fs.openSync = (path, ...args) => {
+      const fd = openSync(path, ...args);
+      if (path === file && ++opens === 1) first = fd;
+      return fd;
+    };
+    fs.closeSync = fd => {
+      closeSync(fd);
+      if (rotate === "during" && !changed && fd === first) replace();
+    };
+    fs.lstatSync = (path, ...args) => {
+      if (rotate === "between" && !changed && opens && path === resolve("README.md")) replace();
+      return lstatSync(path, ...args);
+    };
+    syncBuiltinESMExports();
+    process.on("exit", () => console.error("log opens:", opens));
+  `);
+  const hash = createHash("sha256").update("observed result\n").digest("hex");
+  const citation = head + " · npm test · exit=0 · .gmstack/reports/test.log";
+  return { head, run, hash, citation, full: citation + " · sha256:" + hash };
+}
+
+test("one ordinary log read per audit still checks each row's digest, age and revision", t => {
+  const { head, run, hash, full } = observeLog(t);
+  const rows = [full + " · tests", full.replace(".gmstack/", "./.gmstack/"),
+    full.replace(hash, "0".repeat(64)), full + " · 2001-01-01",
+    full.replace(head, "2001-01-01"), full.replace("npm test", "npm test  ")];
+  const result = run(rows, "--max-age-days", "90");
+  assert.equal(result.status, 1, result.stderr);
+  assert.equal(result.data.formatProblems, 0);
+  assert.deepEqual(result.data.rows.map(r => r.reasons), [
+    [], [], ["changed_log"], ["expired"], ["date_only", "expired"], [],
+  ]);
+  assert.match(result.stderr, /log opens: 1\b/);
+  const again = run(rows.map((_, i) => full + " · check " + i));
+  assert.equal(again.status, 0, again.stdout);
+  assert.match(again.stderr, /log opens: 1\b/);
+});
+
+test("ordinary digests cannot stand in for managed report checks or force reading logs without a digest", t => {
+  const { run, hash, full, citation } = observeLog(t);
+  assert.match(run([citation, citation + " · note"]).stderr, /log opens: 0\b/);
+  const managed = full.replace("npm test", 'node "$workspace" run');
+  const r = run([full, managed, citation, full.replace(hash, "abc"), managed, full]);
+  assert.deepEqual(r.data.rows.map(row => row.reasons), [
+    [], ["invalid_report"], [], ["invalid_digest"], ["invalid_report"], [],
+  ]);
+  assert.match(r.stderr, /log opens: 2\b/);
+});
+
+for (const when of ["between", "during"]) {
+  test("a log replaced " + when + " checks invalidates even identical citations", t => {
+    const { run, head, full } = observeLog(t, when);
+    const r = run([full, head + " · README.md:1", full, full + " · note"]);
+    assert.equal(r.status, 1, r.stderr);
+    assert.deepEqual(r.data.rows.map(row => row.reasons), [
+      when === "during" ? ["unreadable"] : [], [], ["changed_log"], ["changed_log"], [], [],
+    ]);
+    assert.match(r.stderr, /log opens: 2\b/);
+  });
+}
 
 test("quoted command citations require the appropriate single or workspace report", t => {
   const { git, put, run, cwd } = fixture(t);

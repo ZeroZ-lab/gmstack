@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { gitReadOptions } from "./git-read.mjs";
 import { isLocalOutput } from "./local-output.mjs";
-import { readSource } from "./source-file.mjs";
+import { readSource, sameFileVersion } from "./source-file.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
 import crypto, { createHash } from "node:crypto";
 import { closeSync, existsSync, lstatSync, openSync, readlinkSync, readSync, realpathSync } from "node:fs";
@@ -47,11 +47,6 @@ export function planCandidate(root, inspect) {
   const read = (file, limit) => readSource(file, limit, cwd, remember);
   const plan = inspect(read);
   return { plan, candidate: identify(root, undefined, sources) };
-}
-
-function unchanged(before, after) {
-  return before.dev === after.dev && before.ino === after.ino && before.mode === after.mode &&
-    before.size === after.size && before.mtimeNs === after.mtimeNs && before.ctimeNs === after.ctimeNs;
 }
 
 // Identify the Git candidate inspected by both pilots, including staged-only changes.
@@ -159,7 +154,7 @@ function identify(root, profile, sources) {
     if (link) blob?.update(link);
     // The candidate walk still checks every parent, entry type and mode.
     // Reopen a changed file or any file needing a staged blob comparison.
-    const reuse = !link && !blob && prior && unchanged(prior, stat);
+    const reuse = !link && !blob && prior && sameFileVersion(prior, stat);
     const bytes = link ?? (reuse ? prior.digest : hashFile(file, chunk, blob));
     if (blob && blob.digest("hex") !== entry.oid) rejectStaged(path);
     if (portable) {

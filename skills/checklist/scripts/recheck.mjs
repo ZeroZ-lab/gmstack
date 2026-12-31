@@ -6,6 +6,7 @@ import { closeSync, lstatSync, openSync, readFileSync, readSync, realpathSync } 
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { isLocalOutput } from "../../gm/scripts/local-output.mjs";
+import { sameFileVersion } from "../../gm/scripts/source-file.mjs";
 import { scanLog } from "../../gm/scripts/journal.mjs";
 import { inspectDelivery } from "../../verify/scripts/delivery-report.mjs";
 import { analyzeChecklist } from "./checklist.mjs";
@@ -18,7 +19,7 @@ function fileAt(root, relative) {
       return { issue: "unsafe_path" };
     }
     path = join(path, part);
-    info = lstatSync(path, { throwIfNoEntry: false });
+    info = lstatSync(path, { throwIfNoEntry: false, bigint: true });
     if (!info) return { issue: "missing" };
     if (info.isSymbolicLink()) return { issue: "unsafe_path" };
   }
@@ -83,33 +84,43 @@ function revisions(root, days) {
   return { checkRevision, tracked };
 }
 
+// Keep a single version of each file for this audit. Recheck the path even
+// for identical citations so replacements invalidate all prior observations.
+function observations({ path, info }, files) {
+  const prior = files.get(path);
+  if (prior && sameFileVersion(prior.info, info)) return prior;
+  const state = { info, lines: 1, offset: 0 };
+  files.set(path, state);
+  return state;
+}
+
 // Read only as far as the highest requested line. Resume there for other
 // citations of the same source, without retaining any of its contents.
-function hasLine({ path, info }, number, sources) {
-  if (!Number.isSafeInteger(number) || number > info.size) return false;
-  const state = sources.get(path) ?? { lines: 1, offset: 0 };
+function hasLine({ path, info }, number, state) {
+  const size = Number(info.size);
+  if (!Number.isSafeInteger(size)) throw Error("Source exceeds addressable range");
+  if (!Number.isSafeInteger(number) || number > size) return false;
   if (number <= state.lines) return true;
-  if (state.offset >= info.size) return false;
+  if (state.offset >= size) return false;
   const buffer = Buffer.allocUnsafe(64 * 1024);
   const fd = openSync(path, "r");
   try {
-    while (state.lines < number && state.offset < info.size) {
-      const n = readSync(fd, buffer, 0, Math.min(buffer.length, info.size - state.offset), state.offset);
+    while (state.lines < number && state.offset < size) {
+      const n = readSync(fd, buffer, 0, Math.min(buffer.length, size - state.offset), state.offset);
       if (!n) throw Error("Source changed during citation check");
       // A trailing LF ends a line without starting an additional empty one.
       for (let i = 0; i < n; i++) {
-        if (buffer[i] === 10 && state.offset + i + 1 < info.size) state.lines++;
+        if (buffer[i] === 10 && state.offset + i + 1 < size) state.lines++;
       }
       state.offset += n;
     }
   } finally {
     closeSync(fd);
   }
-  sources.set(path, state);
   return number <= state.lines;
 }
 
-function citation(root, text, tier, tracked, sources) {
+function citation(root, text, tier, tracked, files) {
   if (/\bhttps?:\/\/|\bPR\s+#[1-9]/i.test(text)) return "remote_review";
   const fields = text.split("·").map(field => field.trim());
   const index = fields.findIndex(field => /^exit\s*=\s*0$/i.test(field));
@@ -126,10 +137,11 @@ function citation(root, text, tier, tracked, sources) {
   if (file.issue === "missing") return command ? "missing_log" : "missing_file";
   if (file.issue) return file.issue;
   if (!file.info.size) return command ? "empty_log" : "missing_line";
+  const state = observations(file, files);
   if (!command) {
     if (!tracked.has(path.replace(/^\.\//, ""))) return "untracked_reference";
     const first = Number(line[2]), last = Number(line[3] ?? line[2]);
-    if (last < first || !hasLine(file, last, sources)) return "missing_line";
+    if (last < first || !hasLine(file, last, state)) return "missing_line";
   } else {
     const digests = fields.filter(value => /^sha256:/i.test(value));
     if (digests.length > 1 || (digests.length && !/^sha256:[0-9a-f]{64}$/i.test(digests[0]))) return "invalid_digest";
@@ -138,8 +150,17 @@ function citation(root, text, tier, tracked, sources) {
     const workspace = /(?:^|[\s/])(?:workspace\.mjs|\$workspace|\$\{workspace\})\s+run(?:\s|$)/.test(invocation);
     const managed = workspace || /(?:^|\s)(?:\.\/)?scripts\/verify\.sh(?:\s|$)/.test(invocation);
     const digest = digests.length > 0;
-    const result = managed ? inspectDelivery(root, file.path, { tier, requireWorkspace: workspace, digest }) :
-      digest ? scanLog(file.path) : {};
+    if (!managed && !digest) return;
+    // Only ordinary log hashes are shared across different citations. Managed
+    // checks also depend on the invocation, policy and workspace reports.
+    let result = managed ? state.reports?.get(text) : state.log;
+    if (!result) {
+      result = managed ? inspectDelivery(root, file.path, { tier, requireWorkspace: workspace, digest }) :
+        scanLog(file.path);
+      if (!sameFileVersion(file.info, lstatSync(file.path, { bigint: true }))) throw Error("Log changed during scan");
+      if (managed) (state.reports ??= new Map()).set(text, result);
+      else state.log = { hash: result.hash };
+    }
     if (digest && "sha256:" + result.hash !== digests[0].toLowerCase()) return "changed_log";
     if (result.problem) return "invalid_report";
   }
@@ -150,13 +171,12 @@ function audit(root, days) {
   if (input.issue) throw Error("Expected a regular root CHECKLIST.md");
   const list = analyzeChecklist(readFileSync(input.path, "utf8"));
   const { checkRevision, tracked } = revisions(root, days);
-  const citations = new Map(), sources = new Map();
+  const files = new Map();
   const rows = list.rows.filter(row => row.status === "PASS").map(({ id, line, evidence }) => {
     const text = evidence.replaceAll("`", "").trim();
     const issues = checkRevision(text);
     try {
-      if (!citations.has(text)) citations.set(text, citation(root, text, list.tier, tracked, sources));
-      const reference = citations.get(text);
+      const reference = citation(root, text, list.tier, tracked, files);
       if (reference) issues.push(reference);
     } catch { issues.push("unreadable"); }
     return { id, line, reasons: [...new Set(issues)] };

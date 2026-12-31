@@ -16,9 +16,12 @@ The optional age limit is a positive number of days selected for the review. The
 | `missing_file`, `missing_line`, `untracked_reference`, `unsafe_path` | Open the committed file and confirm its location and relevance. Use project-relative regular files. |
 | `missing_log`, `empty_log`, `changed_log`, `invalid_digest`, `invalid_report` | Obtain the original trusted result or rerun verification. |
 | `remote_review`, `manual_review`, `ambiguous_reference` | Open the source with authorized access and check its scope. |
+| `unreadable` | Check permissions and whether the file changed during the scan. Retry with stable inputs. |
 | `expired`, `future_date` | Check the observation date and review policy. |
 
 Use the usual `commit · command · exit=0 · relative/log` format. Optionally append `· sha256:` followed by the 64 hexadecimal digits of the observed log digest. A digest detects later changes to that file. Without a digest, a general command citation can only establish that a nonempty log exists. Recognized verification commands receive additional [report checks](../../verify/references/verify-contract.md#check-a-report). Cite `scripts/verify.sh` for a single entry or `node "$workspace" run` for a full workspace run. Quoted paths are supported. Review aliases and wrappers manually.
+
+In one audit, ordinary commands citing the same unchanged log can share a digest scan. Each row still has its own expected value, date, revision and coverage. Replacements invalidate the cached digest. Managed reports retain separate checks. Recheck each claim against the original evidence even when several rows cite one run.
 
 The drift check ignores changes limited to CHECKLIST.md and untracked local output directories. Review the checklist wording, tier, tags and scope separately. Git cannot establish changes to ignored dependencies or external systems. A visible change can trigger follow-up for unrelated rows. A clean result cannot establish authorship, correctness, approval or release readiness.
 

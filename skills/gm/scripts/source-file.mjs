@@ -3,6 +3,13 @@ import { join } from "node:path";
 
 const utf8 = new TextDecoder("utf-8", { fatal: true });
 
+// Compare bigint stats only within a single synchronous pass. Ignore atime,
+// which our own reads can change.
+export function sameFileVersion(before, after) {
+  return before.dev === after.dev && before.ino === after.ino && before.mode === after.mode &&
+    before.size === after.size && before.mtimeNs === after.mtimeNs && before.ctimeNs === after.ctimeNs;
+}
+
 // Callers validate the project-relative path. Charge the original byte count,
 // including a UTF-8 BOM and CRLFs, even when the caller selects just one line.
 export function readSource(file, remaining, root = ".", observe) {

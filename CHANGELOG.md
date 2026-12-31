@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.14.4
+
+- Reuse a stable ordinary command log's SHA-256 within one checklist recheck, even across distinct notes. Check every row's expected digest, revision and age separately. Keep managed reports isolated and skip content reads for ordinary citations without a digest.
+- Recheck file identity even on identical citations. Invalidate prior observations after replacement and flag a log that changes during a scan. No results persist across audits.
+
 ## 1.14.3
 
 - Omit unchanged guides during combined feature and source reads with `--seen-context`. When all three match, return the same output, diagnostics and exit status as `source.mjs`. Retain seen markers for guidance-only reads and workflow resolution.
